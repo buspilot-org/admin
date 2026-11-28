@@ -8,8 +8,20 @@ export const DEFAULT_COLOR = '00777F'
  * is set and valid ("RRGGBB"), otherwise the brand primary.
  */
 export function routeColor(color: string | null | undefined): string {
-  return color && /^[0-9A-Fa-f]{6}$/.test(color) ? color : DEFAULT_COLOR
+  return color && HEX6.test(color) ? color : DEFAULT_COLOR
 }
+
+/**
+ * Text colour on a route's colour: its GTFS `route_text_color` only together
+ * with its own valid `route_color`; with the primary fallback, the better of
+ * black and white (a stored 000000 would fail AA on primary).
+ */
+export function routeTextColor(color: string | null | undefined, textColor: string | null | undefined): string {
+  if (color && HEX6.test(color) && textColor && HEX6.test(textColor)) return textColor
+  return bestTextColor(routeColor(color))
+}
+
+const HEX6 = /^[0-9A-Fa-f]{6}$/
 
 /** "1E6FD9" or "#1e6fd9" → "1E6FD9"; null if not a 6-digit hex colour. */
 export function normalizeHex(input: string | null | undefined): string | null {

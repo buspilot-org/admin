@@ -27,4 +27,13 @@ describe('InviteSheet', () => {
     expect(url).toBe('buspilot.org/join')
     expect(url).not.toContain('ABCDE')
   })
+
+  it('cuts the short address before the code wherever the join URL puts it', async () => {
+    for (const joinUrl of ['https://buspilot.org/join/ABCDE-FGHJK', 'https://buspilot.org/join?code=ABCDE-FGHJK']) {
+      const wrapper = await mountSuspended(InviteSheet, {
+        props: { code: 'ABCDE-FGHJK', joinUrl, operatorName: 'X', audienceName: 'Y' },
+      })
+      expect(wrapper.find('[data-testid="invite-url"]').text()).toBe('buspilot.org/join')
+    }
+  })
 })

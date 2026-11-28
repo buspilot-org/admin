@@ -23,10 +23,11 @@ const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {
 
 // The short address printed under the QR code (brand QR board: always print
 // the short URL; brand#4 D8): host and path only, e.g. buspilot.org/join. The
-// code stays in the QR code (URL fragment) and in the code field below.
+// code stays in the QR code and in the code field below: the address is cut
+// before the code, wherever the configured join URL puts it.
 const shortUrl = computed(() => {
   try {
-    const url = new URL(props.joinUrl)
+    const url = new URL(props.joinUrl.split(props.code)[0]!)
     return `${url.host}${url.pathname}`.replace(/\/$/, '')
   }
   catch {
