@@ -41,6 +41,12 @@ export default defineNuxtConfig({
   ssr: false,
   devtools: { enabled: false },
 
+  // Always a plain static build. Without this, Nitro detects Cloudflare's
+  // build environment (Workers Builds) and switches to its cloudflare-module
+  // server preset, which redirects `wrangler deploy` away from wrangler.jsonc
+  // to a generated config with a server entry this SPA doesn't have.
+  nitro: { preset: 'static' },
+
   modules: ['@nuxt/eslint', '@nuxtjs/supabase', '@nuxtjs/i18n', 'vuetify-nuxt-module'],
 
   css: ['@mdi/font/css/materialdesignicons.css', 'maplibre-gl/dist/maplibre-gl.css', '~/assets/fonts.css', '~/assets/brand/tokens.css', '~/assets/main.css'],
