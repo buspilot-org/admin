@@ -192,7 +192,16 @@ function liveTimes(inst: InstanceRow) {
   return `${fmt(from)}–${fmt(to)}`
 }
 
-const statusColor: Record<string, string> = { planned: 'default', active: 'primary', completed: 'success', cancelled: 'error' }
+/** The status chip of [inst] (brand status colours) and its text. */
+function chip(inst: InstanceRow) {
+  const minutes = delay({ ...inst, start_time: inst.trip?.start_time ?? null })
+  const unknown = warnings.value.some(w => w.tripInstanceId === inst.id)
+  const status = chipStatus(inst, minutes, unknown)
+  const label = status === 'delayed'
+    ? t('liveStatus.delayed', { n: minutes })
+    : ['onTime', 'arriving', 'unknown'].includes(status) ? t(`liveStatus.${status}`) : t(`tripStatus.${status}`)
+  return { status, label }
+}
 
 // Live trips
 const canCreateLive = computed(() => !isDriver.value || (ownVehicleIds.value?.length ?? 0) > 0)
@@ -282,7 +291,7 @@ async function cancelLive() {
               <td class="tabular">{{ liveTimes(inst) }}</td>
               <td class="tabular">{{ plannedOf(inst.id).length }}</td>
               <td class="tabular">{{ inst.visible_until ? `${dateInTimeZone(new Date(inst.visible_until), op.timezone.value)} ${formatClock(inst.visible_until, op.timezone.value)}` : '—' }}</td>
-              <td><v-chip size="small" :color="statusColor[inst.status]" variant="tonal">{{ t(`tripStatus.${inst.status}`) }}</v-chip></td>
+              <td><StatusChip :status="chip(inst).status">{{ chip(inst).label }}</StatusChip></td>
               <td class="text-right text-no-wrap">
                 <template v-if="inst.status === 'planned' || inst.status === 'active'">
                   <v-btn size="small" variant="text" icon="mdi-pencil" :aria-label="t('common.edit')" data-testid="edit-live-trip" @click="openLive(inst)" />
@@ -318,7 +327,7 @@ async function cancelLive() {
                     <span v-if="inst.route" class="color-swatch mr-1" :style="{ background: `#${inst.route.color ?? '888888'}` }" />
                     {{ inst.route ? text(inst.route.name) : '—' }}
                   </td>
-                  <td><v-chip size="small" :color="statusColor[inst.status]" variant="tonal">{{ t(`tripStatus.${inst.status}`) }}</v-chip></td>
+                  <td><StatusChip :status="chip(inst).status">{{ chip(inst).label }}</StatusChip></td>
                   <td>{{ stopName(inst, currentStopSequence(inst)) ?? '—' }}</td>
                   <td class="tabular">
                     <template v-if="delay(inst) !== null">{{ t('today.minutes', { n: delay(inst) }) }}</template>

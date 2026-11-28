@@ -8,8 +8,8 @@
     "deleted": "Gelöscht",
     "done": "Fertig",
     "edit": "Bearbeiten",
-    "error": "Etwas ist schiefgegangen: {message}",
-    "loadFailed": "Daten konnten nicht geladen werden: {message}",
+    "error": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal. ({message})",
+    "loadFailed": "Die Daten konnten nicht geladen werden. Bitte warten Sie kurz und versuchen Sie es noch einmal. ({message})",
     "no": "Nein",
     "yes": "Ja",
     "refresh": "Aktualisieren",
@@ -26,7 +26,8 @@
     "settings": "Betreiber-Einstellungen",
     "account": "Konto",
     "language": "Sprache",
-    "menu": "Menü"
+    "menu": "Menü",
+    "adminBadge": "Verwaltung"
   },
   "roles": {
     "owner": "Inhaber",
@@ -100,6 +101,12 @@
     "completed": "Beendet",
     "cancelled": "Fällt aus"
   },
+  "liveStatus": {
+    "onTime": "Pünktlich",
+    "delayed": "{n} Min. später",
+    "arriving": "Kommt gleich",
+    "unknown": "Position unbekannt"
+  },
   "weekday": {
     "short": {
       "0": "Mo",
@@ -158,7 +165,7 @@
     "servedTwice": "zweimal bedient",
     "noLocation": "Kein Ort",
     "map": "Linienkarte",
-    "mapFailed": "Die Karte konnte nicht angezeigt werden.",
+    "mapFailed": "Die Karte konnte nicht angezeigt werden. Bitte laden Sie die Seite neu.",
     "noShape": "Für diesen Verlauf ist noch keine Linie gezeichnet."
   },
   "schedule": {

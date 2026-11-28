@@ -1,6 +1,9 @@
 <script setup lang="ts">
 // Printable invite sheet: code, QR code and short instructions in ja/en/de.
-// Rendered at creation, because the code is shown only once.
+// Rendered at creation, because the code is shown only once. Brand QR board:
+// the Buspilot symbol and name at the top, the operator's name so people
+// know who put it up, and the QR code in the brand style. Always light
+// (printed on white), so the light token values are used.
 import { useI18n } from 'vue-i18n'
 
 defineProps<{
@@ -22,6 +25,10 @@ const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {
 <template>
   <article class="invite-sheet" data-testid="invite-sheet">
     <header class="invite-sheet__header">
+      <div class="invite-sheet__brand">
+        <img src="/favicon.svg" alt="" width="24" height="24">
+        <span lang="ja">バスパイロット</span>
+      </div>
       <div class="invite-sheet__operator">{{ operatorName }}</div>
       <div class="invite-sheet__audience">{{ audienceName }}</div>
       <div v-if="label" class="invite-sheet__label">{{ label }}</div>
@@ -49,16 +56,24 @@ const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {
 <style scoped>
 .invite-sheet {
   background: #fff;
-  color: #111;
+  color: #1b2633;
   padding: 24px;
   max-width: 720px;
   font-size: 13px;
   line-height: 1.5;
 }
 .invite-sheet__header {
-  border-bottom: 2px solid #111;
+  border-bottom: 2px solid #1b2633;
   padding-bottom: 8px;
   margin-bottom: 16px;
+}
+.invite-sheet__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
 }
 .invite-sheet__operator {
   font-size: 20px;
@@ -68,7 +83,7 @@ const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {
   font-size: 16px;
 }
 .invite-sheet__label {
-  color: #555;
+  color: #4a5666;
 }
 .invite-sheet__main {
   display: flex;
@@ -77,7 +92,7 @@ const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {
   margin-bottom: 16px;
 }
 .invite-sheet__code-label {
-  color: #555;
+  color: #4a5666;
 }
 .invite-sheet__code {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -86,7 +101,7 @@ const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {
   letter-spacing: 0.08em;
 }
 .invite-sheet__lang {
-  border-top: 1px solid #ccc;
+  border-top: 1px solid #e1e4e0;
   padding-top: 8px;
   margin-top: 8px;
 }
@@ -100,6 +115,6 @@ const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {
 }
 .invite-sheet__lang p {
   margin: 0;
-  color: #444;
+  color: #4a5666;
 }
 </style>

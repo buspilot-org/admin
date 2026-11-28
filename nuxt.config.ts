@@ -22,6 +22,17 @@ function vuetifyColors(c: typeof brand.light, error?: string) {
     // Warnings (delays, stale positions) use the brand's delayed colour.
     'warning': c.delayed,
     'on-warning': c.onStatus,
+    // The other brand tokens, for components that take a theme colour.
+    'accent': c.accent,
+    'on-accent': c.onAccent,
+    'primary-tint': c.primaryTint,
+    'on-primary-tint': c.onPrimaryTint,
+    'text-muted': c.textMuted,
+    'border': c.border,
+    'arriving': c.arriving,
+    'on-arriving': c.onAccent,
+    'unknown': c.unknown,
+    'on-unknown': c.onStatus,
   }
 }
 
@@ -44,7 +55,8 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: brand.dark.background, media: '(prefers-color-scheme: dark)' },
       ],
       link: [
-        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        // favicon.ico holds 16, 32 and 48 px.
+        { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         { rel: 'manifest', href: '/site.webmanifest' },

@@ -20,10 +20,6 @@ async function signOut() {
 <template>
   <v-layout>
   <v-navigation-drawer v-model="drawer" :width="232">
-    <div class="pa-4 d-flex align-center ga-2">
-      <img src="/favicon.svg" alt="" width="28" height="28">
-      <span class="text-h6 brand-wordmark">Buspilot</span>
-    </div>
     <v-list nav density="comfortable">
       <v-list-item
         v-for="item in nav"
@@ -43,6 +39,12 @@ async function signOut() {
 
   <v-app-bar flat border="b" density="comfortable">
     <v-app-bar-nav-icon :aria-label="t('nav.menu')" @click="drawer = !drawer" />
+    <!-- Symbol, wordmark and the 管理画面 badge (brand Web board). -->
+    <NuxtLink to="/" class="brand-lockup mr-4" aria-label="Buspilot">
+      <img src="/favicon.svg" alt="" width="28" height="28">
+      <span class="brand-wordmark d-none d-sm-inline">Buspilot</span>
+      <span class="brand-badge d-none d-md-inline">{{ t('nav.adminBadge') }}</span>
+    </NuxtLink>
     <OperatorSwitcher />
     <v-spacer />
     <v-menu>

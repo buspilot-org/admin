@@ -8,8 +8,8 @@
     "deleted": "削除しました",
     "done": "完了",
     "edit": "編集",
-    "error": "エラーが発生しました：{message}",
-    "loadFailed": "データを読み込めませんでした：{message}",
+    "error": "うまくいきませんでした。もう一度お試しください。（{message}）",
+    "loadFailed": "データを読み込めませんでした。少し待ってから、もう一度お試しください。（{message}）",
     "no": "いいえ",
     "yes": "はい",
     "refresh": "更新",
@@ -26,7 +26,8 @@
     "settings": "事業者設定",
     "account": "アカウント",
     "language": "言語",
-    "menu": "メニュー"
+    "menu": "メニュー",
+    "adminBadge": "管理画面"
   },
   "roles": {
     "owner": "オーナー",
@@ -100,6 +101,12 @@
     "completed": "終了",
     "cancelled": "運休"
   },
+  "liveStatus": {
+    "onTime": "時刻どおり",
+    "delayed": "遅れ {n}分",
+    "arriving": "まもなく到着",
+    "unknown": "位置不明"
+  },
   "weekday": {
     "short": {
       "0": "月",
@@ -158,7 +165,7 @@
     "servedTwice": "2回停車",
     "noLocation": "位置なし",
     "map": "路線図",
-    "mapFailed": "地図を表示できませんでした。",
+    "mapFailed": "地図を表示できませんでした。ページを再読み込みしてください。",
     "noShape": "この経路の線はまだ描かれていません。"
   },
   "schedule": {

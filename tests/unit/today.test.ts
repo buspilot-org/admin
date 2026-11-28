@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { computeWarnings, currentStopSequence, delayMinutes, groupByVehicle } from '../../app/utils/today'
-import type { InstanceLike } from '../../app/utils/today'
+import { chipStatus, computeWarnings, currentStopSequence, DELAY_THRESHOLD_MINUTES, delayMinutes, groupByVehicle } from '../../app/utils/today'
+import type { InstanceLike, StopEventLike } from '../../app/utils/today'
 
 const base: InstanceLike = {
   id: 'i1',
@@ -77,5 +77,26 @@ describe('groupByVehicle', () => {
     const groups = groupByVehicle([{ vehicle_id: null, n: 1 }, { vehicle_id: 'a', n: 2 }, { vehicle_id: 'a', n: 3 }])
     expect([...groups.keys()]).toEqual(['a', null])
     expect(groups.get('a')!.map(x => x.n)).toEqual([2, 3])
+  })
+})
+
+describe('chipStatus (brand status chips)', () => {
+  const active = (states: StopEventLike['state'][]) => ({
+    status: 'active' as const,
+    stop_events: states.map((state, i) => ({ stop_sequence: i + 1, state, eta: null })),
+  })
+
+  it('shows the trip status when not running', () => {
+    for (const status of ['planned', 'completed', 'cancelled'] as const) {
+      expect(chipStatus({ status, stop_events: [] }, 10, true)).toBe(status)
+    }
+  })
+
+  it('unknown position wins, then arriving, then delayed from 3 minutes, else on time', () => {
+    expect(chipStatus(active(['passed', 'approaching']), 10, true)).toBe('unknown')
+    expect(chipStatus(active(['passed', 'approaching', 'upcoming']), 10, false)).toBe('arriving')
+    expect(chipStatus(active(['passed', 'upcoming', 'approaching']), DELAY_THRESHOLD_MINUTES, false)).toBe('delayed')
+    expect(chipStatus(active(['passed', 'upcoming']), DELAY_THRESHOLD_MINUTES - 1, false)).toBe('onTime')
+    expect(chipStatus(active(['upcoming']), null, false)).toBe('onTime')
   })
 })
