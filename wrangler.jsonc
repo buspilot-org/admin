@@ -1,0 +1,26 @@
+// Cloudflare Worker for the admin console at https://office.buspilot.org.
+// Static assets only: there is no Worker script, so every request is served
+// straight from the asset store without running code. Workers Builds builds
+// it from this repository (build: `pnpm generate`, deploy:
+// `pnpm exec wrangler deploy`); see the README, "Hosting".
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "buspilot-office",
+  "compatibility_date": "2026-11-18",
+  "assets": {
+    // Output of `pnpm generate` (Nuxt, ssr: false), including the _headers
+    // file that scripts/write-headers.mjs writes after the build.
+    "directory": "./.output/public",
+    // A single-page app: unknown paths get index.html, and the Vue router
+    // shows the page (or its own not-found view).
+    "not_found_handling": "single-page-application",
+    // No trailing-slash redirects (/login -> /login/): the Vue router owns
+    // the paths, and the Supabase sign-in redirect expects /login exactly.
+    "html_handling": "none"
+  },
+  // Previews of other branches run on workers.dev; production is only on the
+  // custom domain.
+  "workers_dev": true,
+  "preview_urls": true,
+  "routes": [{ "pattern": "office.buspilot.org", "custom_domain": true }]
+}

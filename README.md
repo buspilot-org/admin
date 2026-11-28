@@ -75,6 +75,15 @@ They build and start the console unless one already runs on port 3100 (or set `E
 
 The console is a static single-page app (`ssr: false`); `NUXT_PUBLIC_*` values are read at build time for a static deployment.
 
+## Hosting
+
+The console runs at **https://office.buspilot.org** as a Cloudflare Worker with static assets (`wrangler.jsonc`, Worker `buspilot-office`). There is no Worker script: Cloudflare serves the files of `.output/public` directly, and unknown paths get `index.html` (`not_found_handling: "single-page-application"`), so the Vue router shows the page.
+
+- **Deploys:** Workers Builds builds this repository. A push to `main` deploys to production; other branches get a preview URL on `workers.dev`. Build command `pnpm generate`, deploy command `pnpm exec wrangler deploy` (previews: `pnpm exec wrangler versions upload`).
+- **Build variables** (Worker settings → Build → Variables, not in the repository): `SUPABASE_URL` and `SUPABASE_KEY` of the hosted project (buspilot-demo). Both are public by design; row-level security protects the data. `NUXT_PUBLIC_MAP_STYLE_URL` once production uses its own tile provider.
+- **Security headers:** `pnpm generate` runs `scripts/write-headers.mjs`, which writes `.output/public/_headers`: a Content Security Policy that allows only this site, the configured Supabase project (HTTPS and Realtime) and the map host, with SHA-256 hashes of Nuxt's two inline scripts (runtime config and import map) computed from the built pages; plus `nosniff`, a referrer policy, a permissions policy, `noindex`, and long caching for the hashed files in `/_nuxt/`.
+- **Try it locally like production:** `SUPABASE_URL=… SUPABASE_KEY=… pnpm generate`, then `pnpm exec wrangler dev` serves the build with the same headers (http://localhost:8787). The end-to-end tests run against it with `E2E_BASE_URL`.
+
 ### Layout
 
 `app/pages` one file per screen, `app/components` dialogs and shared pieces (map, QR code, invite sheet, translatable text field), `app/composables` operator and role state, `app/utils` pure logic (calendars, times in the operator's time zone, WKB geometry from PostgREST, contrast, warnings) with unit tests, `i18n/locales` ja (default), en, de.
