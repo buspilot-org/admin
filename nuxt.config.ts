@@ -4,11 +4,11 @@
 import brand from './app/assets/brand/colors.json'
 
 // Vuetify themes from the Buspilot brand tokens (app/assets/brand/).
-// error is not a brand token; dark mode gets a lighter red so that error text
-// on the dark surface meets WCAG AA (Vuetify's #CF6679 is 4.4:1 there).
-function vuetifyColors(c: typeof brand.light, error?: string) {
+// error is the brand's calm crimson (brand#4 D1), not Vuetify's red.
+function vuetifyColors(c: typeof brand.light) {
   return {
-    ...(error ? { error } : {}),
+    'error': c.error,
+    'on-error': c.onStatus,
     'primary': c.primary,
     'on-primary': c.onPrimary,
     'secondary': c.primaryStrong,
@@ -126,7 +126,7 @@ export default defineNuxtConfig({
           },
           dark: {
             dark: true,
-            colors: vuetifyColors(brand.dark, '#F2808E'),
+            colors: vuetifyColors(brand.dark),
           },
         },
       },

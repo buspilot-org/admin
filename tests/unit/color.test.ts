@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestTextColor, contrastLevel, contrastRatio, DEFAULT_COLOR, normalizeHex } from '../../app/utils/color'
+import { bestTextColor, contrastLevel, contrastRatio, DEFAULT_COLOR, normalizeHex, routeColor } from '../../app/utils/color'
 
 describe('colour contrast', () => {
   it('normalises hex colours', () => {
@@ -33,5 +33,15 @@ describe('colour contrast', () => {
     expect(DEFAULT_COLOR).toBe('00777F')
     expect(bestTextColor(DEFAULT_COLOR)).toBe('FFFFFF')
     expect(contrastRatio(DEFAULT_COLOR, 'FFFFFF')).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('routeColor (brand#4 D7)', () => {
+  it('uses the GTFS route colour when set, else the brand primary', () => {
+    expect(routeColor('E60012')).toBe('E60012')
+    expect(routeColor(null)).toBe(DEFAULT_COLOR)
+    expect(routeColor('')).toBe(DEFAULT_COLOR)
+    expect(routeColor('red')).toBe(DEFAULT_COLOR)
+    expect(DEFAULT_COLOR).toBe('00777F')
   })
 })

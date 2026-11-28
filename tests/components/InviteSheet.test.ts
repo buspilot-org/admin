@@ -22,5 +22,9 @@ describe('InviteSheet', () => {
     expect(langs).toEqual(['ja', 'en', 'de'])
     expect(wrapper.text()).toContain('April letter')
     expect(wrapper.text()).toContain('Gültig bis 2027-03-31')
+    // The short address under the QR code, without the code (brand#4 D8).
+    const url = wrapper.find('[data-testid="invite-url"]').text()
+    expect(url).toBe('buspilot.org/join')
+    expect(url).not.toContain('ABCDE')
   })
 })

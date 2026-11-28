@@ -31,7 +31,10 @@
     "arrivingText": "#6B4E00",
     "unknown": "#6B7480",
     "unknownTint": "#ECEEF0",
-    "unknownText": "#4A5666"
+    "unknownText": "#4A5666",
+    "error": "#B42335",
+    "errorTint": "#FBE9EB",
+    "errorText": "#9B1C2C"
   },
   "dark": {
     "primary": "#3FB6BD",
@@ -58,6 +61,9 @@
     "arrivingText": "#FFCF4D",
     "unknown": "#8A96A3",
     "unknownTint": "#232F33",
-    "unknownText": "#A9B8BA"
+    "unknownText": "#A9B8BA",
+    "error": "#FF7A85",
+    "errorTint": "#3A1519",
+    "errorText": "#FF9AA2"
   }
 }

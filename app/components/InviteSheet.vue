@@ -6,7 +6,7 @@
 // (printed on white), so the light token values are used.
 import { useI18n } from 'vue-i18n'
 
-defineProps<{
+const props = defineProps<{
   code: string
   joinUrl: string
   operatorName: string
@@ -20,6 +20,19 @@ const { t } = useI18n()
 const SHEET_LANGUAGES = ['ja', 'en', 'de'] as const
 type SheetLanguage = typeof SHEET_LANGUAGES[number]
 const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {}) => t(key, named, { locale: lang })
+
+// The short address printed under the QR code (brand QR board: always print
+// the short URL; brand#4 D8): host and path only, e.g. buspilot.org/join. The
+// code stays in the QR code (URL fragment) and in the code field below.
+const shortUrl = computed(() => {
+  try {
+    const url = new URL(props.joinUrl)
+    return `${url.host}${url.pathname}`.replace(/\/$/, '')
+  }
+  catch {
+    return ''
+  }
+})
 </script>
 
 <template>
@@ -34,7 +47,10 @@ const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {
       <div v-if="label" class="invite-sheet__label">{{ label }}</div>
     </header>
     <div class="invite-sheet__main">
-      <QrCode :value="joinUrl" :size="200" :label="t('invite.qrLabel')" />
+      <figure class="invite-sheet__qr">
+        <QrCode :value="joinUrl" :size="200" :label="t('invite.qrLabel')" />
+        <figcaption v-if="shortUrl" class="invite-sheet__url" data-testid="invite-url">{{ shortUrl }}</figcaption>
+      </figure>
       <div>
         <div class="invite-sheet__code-label">{{ SHEET_LANGUAGES.map(l => tl('sheet.code', l)).join(' / ') }}</div>
         <div class="invite-sheet__code" data-testid="invite-code">{{ code }}</div>
@@ -90,6 +106,16 @@ const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {
   gap: 24px;
   align-items: center;
   margin-bottom: 16px;
+}
+.invite-sheet__qr {
+  margin: 0;
+  text-align: center;
+}
+.invite-sheet__url {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1b2633;
 }
 .invite-sheet__code-label {
   color: #4a5666;

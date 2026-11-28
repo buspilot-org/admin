@@ -292,7 +292,7 @@ const rangeLabel = (start: string, end: string) => (start === end ? start : `${s
               <tr v-for="row in previewTrips" :key="row.trip.id">
                 <td class="tabular" style="width: 6rem">{{ formatTimeOfDay(row.trip.start_time) }}</td>
                 <td>
-                  <span v-if="row.pattern?.route" class="color-swatch mr-1" :style="{ background: `#${row.pattern.route.color ?? '888888'}` }" />
+                  <span v-if="row.pattern?.route" class="color-swatch mr-1" :style="{ background: `#${routeColor(row.pattern.route.color)}` }" />
                   {{ row.pattern?.route ? text(row.pattern.route.name) : '' }} · {{ row.pattern?.name }}
                 </td>
                 <td>{{ calendarName(row.trip.service_calendar_id) }}</td>

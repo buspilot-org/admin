@@ -27,6 +27,9 @@
   --bp-unknown: #6B7480;
   --bp-unknown-tint: #ECEEF0;
   --bp-unknown-text: #4A5666;
+  --bp-error: #B42335;
+  --bp-error-tint: #FBE9EB;
+  --bp-error-text: #9B1C2C;
 }
 
 [data-theme="dark"] {
@@ -55,6 +58,9 @@
   --bp-unknown: #8A96A3;
   --bp-unknown-tint: #232F33;
   --bp-unknown-text: #A9B8BA;
+  --bp-error: #FF7A85;
+  --bp-error-tint: #3A1519;
+  --bp-error-text: #FF9AA2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -84,5 +90,8 @@
     --bp-unknown: #8A96A3;
     --bp-unknown-tint: #232F33;
     --bp-unknown-text: #A9B8BA;
+    --bp-error: #FF7A85;
+    --bp-error-tint: #3A1519;
+    --bp-error-text: #FF9AA2;
   }
 }

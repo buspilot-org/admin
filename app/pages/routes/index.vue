@@ -61,7 +61,7 @@ async function created(id: string) {
                 <v-chip
                   size="small"
                   label
-                  :style="{ background: `#${r.color ?? '888888'}`, color: `#${r.text_color ?? bestTextColor(r.color ?? '888888')}` }"
+                  :style="{ background: `#${routeColor(r.color)}`, color: `#${r.text_color ?? bestTextColor(routeColor(r.color))}` }"
                 >
                   {{ r.short_name || '—' }}
                 </v-chip>

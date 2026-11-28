@@ -288,7 +288,7 @@ async function cancelLive() {
               <td>
                 {{ tripLabel(inst) }}
                 <div v-if="inst.route" class="text-caption text-medium-emphasis">
-                  <span class="color-swatch mr-1" :style="{ background: `#${inst.route.color ?? '888888'}` }" />{{ text(inst.route.name) }}
+                  <span class="color-swatch mr-1" :style="{ background: `#${routeColor(inst.route.color)}` }" />{{ text(inst.route.name) }}
                 </div>
               </td>
               <td class="tabular">{{ inst.service_date === today ? t('live.today') : inst.service_date }}</td>
@@ -329,7 +329,7 @@ async function cancelLive() {
                 <tr v-for="inst in list" :key="inst.id">
                   <td class="tabular">{{ tripLabel(inst) }}</td>
                   <td>
-                    <span v-if="inst.route" class="color-swatch mr-1" :style="{ background: `#${inst.route.color ?? '888888'}` }" />
+                    <span v-if="inst.route" class="color-swatch mr-1" :style="{ background: `#${routeColor(inst.route.color)}` }" />
                     {{ inst.route ? text(inst.route.name) : '—' }}
                   </td>
                   <td><StatusChip :status="chip(inst).status">{{ chip(inst).label }}</StatusChip></td>
@@ -358,7 +358,7 @@ async function cancelLive() {
             <tr v-for="trip in plannedOnly" :key="trip.id">
               <td class="tabular" style="width: 6rem">{{ formatTimeOfDay(trip.start_time) }}</td>
               <td>
-                <span v-if="trip.route" class="color-swatch mr-1" :style="{ background: `#${trip.route.color ?? '888888'}` }" />
+                <span v-if="trip.route" class="color-swatch mr-1" :style="{ background: `#${routeColor(trip.route.color)}` }" />
                 {{ trip.route ? text(trip.route.name) : '' }} · {{ trip.pattern }}
               </td>
             </tr>

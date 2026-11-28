@@ -3,6 +3,14 @@
 /** Default operator and route colour: the Buspilot brand colour (asagi). */
 export const DEFAULT_COLOR = '00777F'
 
+/**
+ * The colour to draw a route in (brand#4 D7): its GTFS `route_color` when one
+ * is set and valid ("RRGGBB"), otherwise the brand primary.
+ */
+export function routeColor(color: string | null | undefined): string {
+  return color && /^[0-9A-Fa-f]{6}$/.test(color) ? color : DEFAULT_COLOR
+}
+
 /** "1E6FD9" or "#1e6fd9" → "1E6FD9"; null if not a 6-digit hex colour. */
 export function normalizeHex(input: string | null | undefined): string | null {
   if (!input) return null
