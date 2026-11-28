@@ -27,7 +27,7 @@ const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {
     <header class="invite-sheet__header">
       <div class="invite-sheet__brand">
         <img src="/favicon.svg" alt="" width="24" height="24">
-        <span lang="ja">バスパイロット</span>
+        <span>Buspilot · <span lang="ja">バスパイロット</span></span>
       </div>
       <div class="invite-sheet__operator">{{ operatorName }}</div>
       <div class="invite-sheet__audience">{{ audienceName }}</div>

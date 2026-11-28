@@ -114,14 +114,18 @@ export const DELAY_THRESHOLD_MINUTES = 3
 
 /** What a running trip's status chip says (brand Colour and Web boards). */
 export type LiveStatus = 'onTime' | 'delayed' | 'arriving' | 'unknown'
-/** Every status chip: a running trip's live status, or the trip's status. */
-export type ChipStatus = LiveStatus | 'planned' | 'completed' | 'cancelled'
+/**
+ * Every status chip: a running trip's live status, or the trip's status.
+ * 'active' (運行中) is for a running trip whose delay is not known yet.
+ */
+export type ChipStatus = LiveStatus | 'active' | 'planned' | 'completed' | 'cancelled'
 
 /**
  * The chip for [inst]: for an active trip 位置不明 (off route or no recent
  * position), まもなく到着 (approaching its next stop), 遅れ N分 (late by
- * DELAY_THRESHOLD_MINUTES or more) or 時刻どおり, in that order; otherwise
- * the trip status. [delay] is the trip's delay in minutes, if known.
+ * DELAY_THRESHOLD_MINUTES or more) or 時刻どおり, in that order, the same
+ * order as the rider app; 運行中 while the delay is not known. Otherwise the
+ * trip status. [delay] is the trip's delay in minutes, if known.
  */
 export function chipStatus(
   inst: Pick<InstanceLike, 'status' | 'stop_events'>,
@@ -134,6 +138,7 @@ export function chipStatus(
     .sort((a, b) => a.stop_sequence - b.stop_sequence)
     .find(e => e.state === 'upcoming' || e.state === 'approaching')
   if (next?.state === 'approaching') return 'arriving'
-  if (delay !== null && delay >= DELAY_THRESHOLD_MINUTES) return 'delayed'
+  if (delay === null) return 'active'
+  if (delay >= DELAY_THRESHOLD_MINUTES) return 'delayed'
   return 'onTime'
 }

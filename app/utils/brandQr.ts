@@ -25,13 +25,17 @@ export interface BrandQr {
   svg: string
   /** Modules per side, quiet zone included. */
   size: number
-  /** Side of the area kept free for the symbol, in modules. */
+  /** Side of the area kept free for the symbol, in modules (0: no symbol). */
   logoModules: number
 }
 
 /**
  * The QR code for [value] as SVG markup in the brand style. The symbol
- * covers about 5 % of the code, well within what level H restores (30 %).
+ * hides only data modules: about 6–13 % of them, well within what level H
+ * restores (30 %). Where it would cover a function pattern (the centre
+ * alignment pattern from version 7, for values longer than about 55
+ * characters, or format bits in versions 1–2), the code is drawn without
+ * the symbol: error correction cannot restore function patterns.
  */
 export function brandQr(value: string): BrandQr {
   const qr = encode(value, { ecc: 'H', border: QUIET_ZONE })
@@ -43,8 +47,19 @@ export function brandQr(value: string): BrandQr {
   let logo = Math.round(inner * 0.22)
   if (logo % 2 === 0) logo += 1
   const logoStart = (n - logo) / 2
-  const inLogo = (x: number, y: number) =>
+  const inBox = (x: number, y: number) =>
     x >= logoStart - 1 && x < logoStart + logo + 1 && y >= logoStart - 1 && y < logoStart + logo + 1
+  let hidesFunction = false
+  for (let y = 0; y < n && !hidesFunction; y++) {
+    for (let x = 0; x < n; x++) {
+      if (inBox(x, y) && qr.types[y]![x] !== QrCodeDataType.Data) {
+        hidesFunction = true
+        break
+      }
+    }
+  }
+  if (hidesFunction) logo = 0
+  const inLogo = (x: number, y: number) => logo > 0 && inBox(x, y)
 
   // Data, timing and alignment modules: one path, one run per row segment.
   let modules = ''
@@ -80,7 +95,7 @@ export function brandQr(value: string): BrandQr {
     + `<path d="${modules}" fill="${DARK}"/>`
     + `<path d="${rings}" fill="${DARK}" fill-rule="evenodd" shape-rendering="geometricPrecision"/>`
     + `<path d="${centres}" fill="${ASAGI}" shape-rendering="geometricPrecision"/>`
-    + `<svg x="${logoStart}" y="${logoStart}" width="${logo}" height="${logo}" viewBox="0 0 48 48" shape-rendering="geometricPrecision">${SYMBOL}</svg>`
+    + (logo > 0 ? `<svg x="${logoStart}" y="${logoStart}" width="${logo}" height="${logo}" viewBox="0 0 48 48" shape-rendering="geometricPrecision">${SYMBOL}</svg>` : '')
     + '</svg>'
   return { svg, size: n, logoModules: logo }
 }

@@ -14,6 +14,7 @@ const tone = computed<ChipTone>(() => props.tone ?? ({
   delayed: 'delayed',
   arriving: 'arriving',
   unknown: 'unknown',
+  active: 'primary',
   planned: 'primary',
   completed: 'unknown',
   // Not a brand colour yet (brand#4, decision D1): Vuetify's error tint.
@@ -57,7 +58,8 @@ const tone = computed<ChipTone>(() => props.tone ?? ({
   color: var(--bp-on-primary-tint);
 }
 .status-chip--error {
-  background: rgb(var(--v-theme-error) / 12%);
+  /* Vuetify's theme variables are "r,g,b" lists. */
+  background: rgba(var(--v-theme-error), 0.12);
   color: rgb(var(--v-theme-error));
 }
 </style>

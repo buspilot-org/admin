@@ -6,7 +6,7 @@
 // run): the server filters trip instances; the schedule fallback follows the
 // same rule with the driver's own driver_vehicle rows.
 import type { Database } from '~/types/database.types'
-import type { InstanceLike, Warning } from '~/utils/today'
+import type { ChipStatus, InstanceLike, Warning } from '~/utils/today'
 import type { PlannedStop } from '~/utils/liveTrip'
 import type { LiveTripRow } from '~/components/LiveTripDialog.vue'
 
@@ -192,16 +192,21 @@ function liveTimes(inst: InstanceRow) {
   return `${fmt(from)}–${fmt(to)}`
 }
 
-/** The status chip of [inst] (brand status colours) and its text. */
-function chip(inst: InstanceRow) {
-  const minutes = delay({ ...inst, start_time: inst.trip?.start_time ?? null })
-  const unknown = warnings.value.some(w => w.tripInstanceId === inst.id)
-  const status = chipStatus(inst, minutes, unknown)
-  const label = status === 'delayed'
-    ? t('liveStatus.delayed', { n: minutes })
-    : ['onTime', 'arriving', 'unknown'].includes(status) ? t(`liveStatus.${status}`) : t(`tripStatus.${status}`)
-  return { status, label }
-}
+/** The status chip of every listed trip (brand status colours) and its text. */
+const chips = computed(() => {
+  const unknown = new Set(warnings.value.map(w => w.tripInstanceId))
+  const map = new Map<string, { status: ChipStatus, label: string }>()
+  for (const inst of [...instances.value, ...upcomingLive.value]) {
+    const minutes = delay({ ...inst, start_time: inst.trip?.start_time ?? null })
+    const status = chipStatus(inst, minutes, unknown.has(inst.id))
+    const label = status === 'delayed'
+      ? t('liveStatus.delayed', { n: minutes })
+      : ['onTime', 'arriving', 'unknown'].includes(status) ? t(`liveStatus.${status}`) : t(`tripStatus.${status}`)
+    map.set(inst.id, { status, label })
+  }
+  return map
+})
+const chip = (inst: { id: string }) => chips.value.get(inst.id) ?? { status: 'planned' as ChipStatus, label: '' }
 
 // Live trips
 const canCreateLive = computed(() => !isDriver.value || (ownVehicleIds.value?.length ?? 0) > 0)

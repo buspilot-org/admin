@@ -97,6 +97,13 @@ describe('chipStatus (brand status chips)', () => {
     expect(chipStatus(active(['passed', 'approaching', 'upcoming']), 10, false)).toBe('arriving')
     expect(chipStatus(active(['passed', 'upcoming', 'approaching']), DELAY_THRESHOLD_MINUTES, false)).toBe('delayed')
     expect(chipStatus(active(['passed', 'upcoming']), DELAY_THRESHOLD_MINUTES - 1, false)).toBe('onTime')
-    expect(chipStatus(active(['upcoming']), null, false)).toBe('onTime')
+    expect(chipStatus(active(['upcoming']), 0, false)).toBe('onTime')
+  })
+
+  it('says only "running" while the delay is not known', () => {
+    expect(chipStatus(active(['upcoming']), null, false)).toBe('active')
+    // Unknown position and arriving do not need the delay.
+    expect(chipStatus(active(['upcoming']), null, true)).toBe('unknown')
+    expect(chipStatus(active(['approaching']), null, false)).toBe('arriving')
   })
 })

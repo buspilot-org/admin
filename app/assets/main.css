@@ -74,7 +74,9 @@ body {
  * Type scale (brand tokens/typography.json, web sizes in px) over Vuetify's
  * defaults: title 28/800, subtitle 22/700, body 17/500 with line height 1.7,
  * label 14/700, caption 13/500 (the smallest size). Headings use letter
- * spacing 0.
+ * spacing 0. The subtitle size applies to section headings (h2) only, so
+ * that dialogs and the app bar keep their hierarchy; secondary text
+ * (text-body-2) stays at the label size.
  */
 .v-application .text-h4,
 .v-application .text-h5 {
@@ -84,8 +86,8 @@ body {
   letter-spacing: 0 !important;
 }
 
-.v-application .text-h6,
-.v-application .text-subtitle-1 {
+.v-application h2.text-h6,
+.v-application h2.text-subtitle-1 {
   font-size: 22px !important;
   font-weight: 700 !important;
   line-height: 1.5 !important;
@@ -100,11 +102,17 @@ body {
   letter-spacing: 0 !important;
 }
 
-.v-application .text-body-1,
-.v-application .text-body-2 {
+.v-application .text-body-1 {
   font-size: 17px !important;
   font-weight: 500 !important;
   line-height: 1.7 !important;
+  letter-spacing: 0 !important;
+}
+
+.v-application .text-body-2 {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
   letter-spacing: 0 !important;
 }
 

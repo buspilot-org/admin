@@ -103,7 +103,7 @@
   },
   "liveStatus": {
     "onTime": "Pünktlich",
-    "delayed": "{n} Min. später",
+    "delayed": "{n} Min. verspätet",
     "arriving": "Kommt gleich",
     "unknown": "Position unbekannt"
   },
