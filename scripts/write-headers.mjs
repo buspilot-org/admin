@@ -1,0 +1,100 @@
+// Writes .output/public/_headers after `nuxt generate`.
+//
+// Cloudflare serves the static build with these headers (Workers static
+// assets read _headers like Pages does). The Content Security Policy only
+// allows what the console needs:
+// - scripts from this site, plus Nuxt's one inline script (the runtime config),
+//   allowed by its SHA-256 hash, which is computed here from the built pages;
+// - API, Realtime and Storage requests to the configured Supabase project;
+// - map styles, tiles, fonts and sprites from the configured map host.
+// Inline styles stay allowed: Vuetify sets its theme with a <style> element
+// and style attributes.
+
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const out = '.output/public'
+
+function htmlFiles(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name)
+    if (statSync(path).isDirectory()) return name === '_nuxt' ? [] : htmlFiles(path)
+    return name.endsWith('.html') ? [path] : []
+  })
+}
+
+// Inline scripts that CSP checks: no src attribute. That includes the import
+// map (type="importmap"), which CSP treats like a script. JSON data blocks
+// (application/json, application/ld+json) are not executed and need no hash.
+// The hashes change with every build (the config contains the build ID), so
+// they must come from the same build that is deployed.
+const hashes = new Set()
+for (const file of htmlFiles(out)) {
+  const html = readFileSync(file, 'utf8')
+  for (const [, attrs, body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+    if (/\bsrc=/.test(attrs)) continue
+    const type = attrs.match(/\btype="([^"]*)"/)?.[1]
+    if (type && /json$/.test(type)) continue
+    hashes.add(`'sha256-${createHash('sha256').update(body).digest('base64')}'`)
+  }
+}
+if (hashes.size === 0) throw new Error(`no inline script found in ${out}; did nuxt generate run?`)
+
+// The Supabase project and the map style as the build embedded them (Nuxt's
+// runtime config in index.html), so the policy always matches the build,
+// whether the values came from .env, SUPABASE_URL or NUXT_PUBLIC_* variables.
+const config = readFileSync(join(out, 'index.html'), 'utf8').match(/window\.__NUXT__\.config=([\s\S]*?)<\/script>/)?.[1]
+if (!config) throw new Error('runtime config not found in index.html')
+
+function embeddedOrigin(pattern, name) {
+  const url = config.match(pattern)?.[1]
+  try {
+    return new URL(url).origin
+  }
+  catch {
+    throw new Error(`${name} in the built config is not a URL: ${JSON.stringify(url)}; set it for the build`)
+  }
+}
+
+const supabase = embeddedOrigin(/supabase:\{url:"([^"]*)"/, 'supabase.url (SUPABASE_URL)')
+const realtime = supabase.replace(/^http/, 'ws')
+// Only the style's own host is allowed. A map provider that serves tiles,
+// glyphs or sprites from other hosts needs those added here.
+const map = embeddedOrigin(/mapStyleUrl:"([^"]*)"/, 'mapStyleUrl (NUXT_PUBLIC_MAP_STYLE_URL)')
+
+const csp = [
+  `default-src 'self'`,
+  `script-src 'self' ${[...hashes].join(' ')}`,
+  `style-src 'self' 'unsafe-inline'`,
+  `img-src 'self' data: blob: ${supabase} ${map}`,
+  `font-src 'self'`,
+  `connect-src 'self' ${supabase} ${realtime} ${map}`,
+  // MapLibre runs its workers from blob: URLs.
+  `worker-src 'self' blob:`,
+  `object-src 'none'`,
+  `base-uri 'self'`,
+  `form-action 'self'`,
+  `frame-ancestors 'none'`,
+].join('; ')
+
+const headers = `# Written by scripts/write-headers.mjs after nuxt generate. Do not edit.
+/*
+  Content-Security-Policy: ${csp}
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Robots-Tag: noindex
+`
+// No long-lived Cache-Control for /_nuxt/*: with the SPA fallback, a chunk
+// that a newer deploy removed is answered with index.html, and an "immutable"
+// rule would make browsers keep that HTML under the chunk's URL for a year.
+// Cloudflare's default (revalidate with ETag) is cheap enough.
+
+// Cloudflare's limit for one header line in _headers.
+for (const line of headers.split('\n')) {
+  if (line.length > 2000) throw new Error(`_headers line longer than 2,000 characters: ${line.slice(0, 60)}…`)
+}
+
+writeFileSync(join(out, '_headers'), headers)
+console.log(`wrote ${out}/_headers (${hashes.size} inline script hash${hashes.size === 1 ? '' : 'es'})`)

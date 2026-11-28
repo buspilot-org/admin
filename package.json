@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "nuxt dev --port 3100",
     "build": "nuxt build",
-    "generate": "nuxt generate",
+    "generate": "nuxt generate && node scripts/write-headers.mjs",
     "preview": "nuxt preview --port 3100",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
@@ -42,7 +42,8 @@
     "supabase": "3.3.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.1",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.3.14",
+    "wrangler": "4.166.0"
   },
   "packageManager": "pnpm@12.14.0"
 }

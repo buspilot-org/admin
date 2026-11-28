@@ -1,5 +1,6 @@
 allowBuilds:
   esbuild: true
+  workerd: true
 minimumReleaseAgeExclude:
   - '@supabase/cli-darwin-arm64@3.3.0'
   - '@supabase/cli-darwin-x64@3.3.0'

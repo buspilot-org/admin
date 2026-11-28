@@ -33,3 +33,7 @@ playwright/.auth
 
 # Local agent tooling
 .claude/
+
+# Cloudflare Wrangler
+.wrangler/
+.dev.vars*
