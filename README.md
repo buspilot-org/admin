@@ -79,10 +79,18 @@ The console is a static single-page app (`ssr: false`); `NUXT_PUBLIC_*` values a
 
 The console runs at **https://office.buspilot.org** as a Cloudflare Worker with static assets (`wrangler.jsonc`, Worker `buspilot-office`). There is no Worker script: Cloudflare serves the files of `.output/public` directly, and unknown paths get `index.html` (`not_found_handling: "single-page-application"`), so the Vue router shows the page.
 
-- **Deploys:** Workers Builds builds this repository. A push to `main` deploys to production; other branches get a preview URL on `workers.dev`. Build command `pnpm generate`, deploy command `pnpm exec wrangler deploy` (previews: `pnpm exec wrangler versions upload`).
-- **Build variables** (Worker settings → Build → Variables, not in the repository): `SUPABASE_URL` and `SUPABASE_KEY` of the hosted project (buspilot-demo). Both are public by design; row-level security protects the data. `NUXT_PUBLIC_MAP_STYLE_URL` once production uses its own tile provider.
-- **Security headers:** `pnpm generate` runs `scripts/write-headers.mjs`, which writes `.output/public/_headers`: a Content Security Policy that allows only this site, the configured Supabase project (HTTPS and Realtime) and the map host, with SHA-256 hashes of Nuxt's two inline scripts (runtime config and import map) computed from the built pages; plus `nosniff`, a referrer policy, a permissions policy, `noindex`, and long caching for the hashed files in `/_nuxt/`.
-- **Try it locally like production:** `SUPABASE_URL=… SUPABASE_KEY=… pnpm generate`, then `pnpm exec wrangler dev` serves the build with the same headers (http://localhost:8787). The end-to-end tests run against it with `E2E_BASE_URL`.
+- **Deploys:** Workers Builds builds this repository. A push to `main` deploys to production at office.buspilot.org only (`workers_dev: false`). Build command `pnpm generate`, deploy command `pnpm exec wrangler deploy`. For other branches set the **preview command** to `pnpm exec wrangler preview`; each branch then gets a stable preview URL on `workers.dev` (sent with `X-Robots-Tag: noindex`). Previews never change the custom domain.
+- **Build variables** (Worker settings → Build → Variables, not in the repository): `SUPABASE_URL` and `SUPABASE_KEY` of the hosted project (buspilot-demo). Both are public by design; row-level security protects the data. Previews are built with the same variables, so a branch preview talks to the same project, and preview URLs are public; put them behind Cloudflare Access if that matters.
+- **Security headers:** `pnpm generate` runs `scripts/write-headers.mjs`, which writes `.output/public/_headers`. It sets a Content Security Policy that allows only:
+  - this site;
+  - the Supabase project and map style host the build embedded (read from the built runtime config, HTTPS and Realtime);
+  - Nuxt's two inline scripts (runtime config and import map), by their SHA-256 hashes computed from the built pages.
+
+  It also sets `nosniff`, a referrer policy, a permissions policy and `noindex`. Two consequences:
+  - A map provider that serves tiles, glyphs or sprites from other hosts than its style URL needs those hosts added to the script.
+  - Branding images must be on the project's own Storage, since other image hosts are blocked.
+- **Try it locally like production:** `pnpm generate` (with `.env` or `SUPABASE_URL`/`SUPABASE_KEY` set), then `pnpm exec wrangler dev` serves the build with the same headers (http://localhost:8787). The end-to-end tests run against it with `E2E_BASE_URL`.
+- **After the first deploy**, check that the headers also reach SPA routes: `curl -I https://office.buspilot.org/routes` should show the `content-security-policy` header.
 
 ### Layout
 

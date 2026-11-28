@@ -27,6 +27,8 @@ function htmlFiles(dir) {
 // Inline scripts that CSP checks: no src attribute. That includes the import
 // map (type="importmap"), which CSP treats like a script. JSON data blocks
 // (application/json, application/ld+json) are not executed and need no hash.
+// The hashes change with every build (the config contains the build ID), so
+// they must come from the same build that is deployed.
 const hashes = new Set()
 for (const file of htmlFiles(out)) {
   const html = readFileSync(file, 'utf8')
@@ -39,20 +41,27 @@ for (const file of htmlFiles(out)) {
 }
 if (hashes.size === 0) throw new Error(`no inline script found in ${out}; did nuxt generate run?`)
 
-function origin(url, name) {
+// The Supabase project and the map style as the build embedded them (Nuxt's
+// runtime config in index.html), so the policy always matches the build,
+// whether the values came from .env, SUPABASE_URL or NUXT_PUBLIC_* variables.
+const config = readFileSync(join(out, 'index.html'), 'utf8').match(/window\.__NUXT__\.config=([\s\S]*?)<\/script>/)?.[1]
+if (!config) throw new Error('runtime config not found in index.html')
+
+function embeddedOrigin(pattern, name) {
+  const url = config.match(pattern)?.[1]
   try {
     return new URL(url).origin
   }
   catch {
-    throw new Error(`${name} is not a URL: ${JSON.stringify(url)}`)
+    throw new Error(`${name} in the built config is not a URL: ${JSON.stringify(url)}; set it for the build`)
   }
 }
 
-if (!process.env.SUPABASE_URL) throw new Error('SUPABASE_URL is not set (the build needs it too)')
-const supabase = origin(process.env.SUPABASE_URL, 'SUPABASE_URL')
+const supabase = embeddedOrigin(/supabase:\{url:"([^"]*)"/, 'supabase.url (SUPABASE_URL)')
 const realtime = supabase.replace(/^http/, 'ws')
-// Same default as runtimeConfig.public.mapStyleUrl in nuxt.config.ts.
-const map = origin(process.env.NUXT_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty', 'NUXT_PUBLIC_MAP_STYLE_URL')
+// Only the style's own host is allowed. A map provider that serves tiles,
+// glyphs or sprites from other hosts needs those added here.
+const map = embeddedOrigin(/mapStyleUrl:"([^"]*)"/, 'mapStyleUrl (NUXT_PUBLIC_MAP_STYLE_URL)')
 
 const csp = [
   `default-src 'self'`,
@@ -74,12 +83,18 @@ const headers = `# Written by scripts/write-headers.mjs after nuxt generate. Do 
   Content-Security-Policy: ${csp}
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Robots-Tag: noindex
-
-/_nuxt/*
-  Cache-Control: public, max-age=31536000, immutable
 `
+// No long-lived Cache-Control for /_nuxt/*: with the SPA fallback, a chunk
+// that a newer deploy removed is answered with index.html, and an "immutable"
+// rule would make browsers keep that HTML under the chunk's URL for a year.
+// Cloudflare's default (revalidate with ETag) is cheap enough.
+
+// Cloudflare's limit for one header line in _headers.
+for (const line of headers.split('\n')) {
+  if (line.length > 2000) throw new Error(`_headers line longer than 2,000 characters: ${line.slice(0, 60)}…`)
+}
 
 writeFileSync(join(out, '_headers'), headers)
 console.log(`wrote ${out}/_headers (${hashes.size} inline script hash${hashes.size === 1 ? '' : 'es'})`)

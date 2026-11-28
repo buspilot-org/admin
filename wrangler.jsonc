@@ -18,9 +18,9 @@
     // the paths, and the Supabase sign-in redirect expects /login exactly.
     "html_handling": "none"
   },
-  // Previews of other branches run on workers.dev; production is only on the
-  // custom domain.
-  "workers_dev": true,
+  // Production only on the custom domain, not also on workers.dev. Preview
+  // URLs of other branches still work (they don't need the workers.dev route).
+  "workers_dev": false,
   "preview_urls": true,
   "routes": [{ "pattern": "office.buspilot.org", "custom_domain": true }]
 }
