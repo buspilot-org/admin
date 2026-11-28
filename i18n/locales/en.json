@@ -8,8 +8,8 @@
     "deleted": "Deleted",
     "done": "Done",
     "edit": "Edit",
-    "error": "Something went wrong: {message}",
-    "loadFailed": "Could not load data: {message}",
+    "error": "That did not work. Please try again. ({message})",
+    "loadFailed": "The data could not be loaded. Please wait a moment and try again. ({message})",
     "no": "No",
     "yes": "Yes",
     "refresh": "Refresh",
@@ -26,7 +26,8 @@
     "settings": "Operator settings",
     "account": "Account",
     "language": "Language",
-    "menu": "Menu"
+    "menu": "Menu",
+    "adminBadge": "Admin"
   },
   "roles": {
     "owner": "Owner",
@@ -100,6 +101,12 @@
     "completed": "Finished",
     "cancelled": "Cancelled"
   },
+  "liveStatus": {
+    "onTime": "On time",
+    "delayed": "{n} min late",
+    "arriving": "Arriving soon",
+    "unknown": "Position unknown"
+  },
   "weekday": {
     "short": {
       "0": "Mon",
@@ -158,7 +165,7 @@
     "servedTwice": "served twice",
     "noLocation": "No location",
     "map": "Route map",
-    "mapFailed": "The map could not be shown.",
+    "mapFailed": "The map could not be shown. Please reload the page.",
     "noShape": "No line drawn for this pattern yet."
   },
   "schedule": {

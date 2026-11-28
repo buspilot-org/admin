@@ -6,7 +6,7 @@
 // run): the server filters trip instances; the schedule fallback follows the
 // same rule with the driver's own driver_vehicle rows.
 import type { Database } from '~/types/database.types'
-import type { InstanceLike, Warning } from '~/utils/today'
+import type { ChipStatus, InstanceLike, Warning } from '~/utils/today'
 import type { PlannedStop } from '~/utils/liveTrip'
 import type { LiveTripRow } from '~/components/LiveTripDialog.vue'
 
@@ -192,7 +192,21 @@ function liveTimes(inst: InstanceRow) {
   return `${fmt(from)}–${fmt(to)}`
 }
 
-const statusColor: Record<string, string> = { planned: 'default', active: 'primary', completed: 'success', cancelled: 'error' }
+/** The status chip of every listed trip (brand status colours) and its text. */
+const chips = computed(() => {
+  const unknown = new Set(warnings.value.map(w => w.tripInstanceId))
+  const map = new Map<string, { status: ChipStatus, label: string }>()
+  for (const inst of [...instances.value, ...upcomingLive.value]) {
+    const minutes = delay({ ...inst, start_time: inst.trip?.start_time ?? null })
+    const status = chipStatus(inst, minutes, unknown.has(inst.id))
+    const label = status === 'delayed'
+      ? t('liveStatus.delayed', { n: minutes })
+      : ['onTime', 'arriving', 'unknown'].includes(status) ? t(`liveStatus.${status}`) : t(`tripStatus.${status}`)
+    map.set(inst.id, { status, label })
+  }
+  return map
+})
+const chip = (inst: { id: string }) => chips.value.get(inst.id) ?? { status: 'planned' as ChipStatus, label: '' }
 
 // Live trips
 const canCreateLive = computed(() => !isDriver.value || (ownVehicleIds.value?.length ?? 0) > 0)
@@ -274,7 +288,7 @@ async function cancelLive() {
               <td>
                 {{ tripLabel(inst) }}
                 <div v-if="inst.route" class="text-caption text-medium-emphasis">
-                  <span class="color-swatch mr-1" :style="{ background: `#${inst.route.color ?? '888888'}` }" />{{ text(inst.route.name) }}
+                  <span class="color-swatch mr-1" :style="{ background: `#${routeColor(inst.route.color)}` }" />{{ text(inst.route.name) }}
                 </div>
               </td>
               <td class="tabular">{{ inst.service_date === today ? t('live.today') : inst.service_date }}</td>
@@ -282,7 +296,7 @@ async function cancelLive() {
               <td class="tabular">{{ liveTimes(inst) }}</td>
               <td class="tabular">{{ plannedOf(inst.id).length }}</td>
               <td class="tabular">{{ inst.visible_until ? `${dateInTimeZone(new Date(inst.visible_until), op.timezone.value)} ${formatClock(inst.visible_until, op.timezone.value)}` : '—' }}</td>
-              <td><v-chip size="small" :color="statusColor[inst.status]" variant="tonal">{{ t(`tripStatus.${inst.status}`) }}</v-chip></td>
+              <td><StatusChip :status="chip(inst).status">{{ chip(inst).label }}</StatusChip></td>
               <td class="text-right text-no-wrap">
                 <template v-if="inst.status === 'planned' || inst.status === 'active'">
                   <v-btn size="small" variant="text" icon="mdi-pencil" :aria-label="t('common.edit')" data-testid="edit-live-trip" @click="openLive(inst)" />
@@ -315,10 +329,10 @@ async function cancelLive() {
                 <tr v-for="inst in list" :key="inst.id">
                   <td class="tabular">{{ tripLabel(inst) }}</td>
                   <td>
-                    <span v-if="inst.route" class="color-swatch mr-1" :style="{ background: `#${inst.route.color ?? '888888'}` }" />
+                    <span v-if="inst.route" class="color-swatch mr-1" :style="{ background: `#${routeColor(inst.route.color)}` }" />
                     {{ inst.route ? text(inst.route.name) : '—' }}
                   </td>
-                  <td><v-chip size="small" :color="statusColor[inst.status]" variant="tonal">{{ t(`tripStatus.${inst.status}`) }}</v-chip></td>
+                  <td><StatusChip :status="chip(inst).status">{{ chip(inst).label }}</StatusChip></td>
                   <td>{{ stopName(inst, currentStopSequence(inst)) ?? '—' }}</td>
                   <td class="tabular">
                     <template v-if="delay(inst) !== null">{{ t('today.minutes', { n: delay(inst) }) }}</template>
@@ -344,7 +358,7 @@ async function cancelLive() {
             <tr v-for="trip in plannedOnly" :key="trip.id">
               <td class="tabular" style="width: 6rem">{{ formatTimeOfDay(trip.start_time) }}</td>
               <td>
-                <span v-if="trip.route" class="color-swatch mr-1" :style="{ background: `#${trip.route.color ?? '888888'}` }" />
+                <span v-if="trip.route" class="color-swatch mr-1" :style="{ background: `#${routeColor(trip.route.color)}` }" />
                 {{ trip.route ? text(trip.route.name) : '' }} · {{ trip.pattern }}
               </td>
             </tr>

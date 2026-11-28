@@ -8,6 +8,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { LngLat } from '~/utils/wkb'
 import { bbox } from '~/utils/wkb'
 import { DEFAULT_COLOR } from '~/utils/color'
+import brand from '~/assets/brand/colors.json'
 
 export interface MapStop {
   sequence: number
@@ -74,19 +75,22 @@ function render() {
     line.setData(lineFeature())
     stops.setData(stopFeatures())
     map.setPaintProperty('route-line', 'line-color', color)
-    map.setPaintProperty('route-stops', 'circle-stroke-color', color)
   }
   else {
     map.addSource('route-line', { type: 'geojson', data: lineFeature() })
     map.addSource('route-stops', { type: 'geojson', data: stopFeatures() })
-    map.addLayer({ id: 'route-line', type: 'line', source: 'route-line', paint: { 'line-color': color, 'line-width': 5 }, layout: { 'line-join': 'round', 'line-cap': 'round' } })
-    map.addLayer({ id: 'route-stops', type: 'circle', source: 'route-stops', paint: { 'circle-radius': 7, 'circle-color': '#ffffff', 'circle-stroke-width': 3, 'circle-stroke-color': color } })
+    // Brand README, Map markers: the route 6 px wide with a 2 px white casing,
+    // stops 18 px, white with a 3 px ring in the text colour. The basemap is
+    // light in both themes, so the light colours are used.
+    map.addLayer({ id: 'route-casing', type: 'line', source: 'route-line', paint: { 'line-color': '#FFFFFF', 'line-width': 10 }, layout: { 'line-join': 'round', 'line-cap': 'round' } })
+    map.addLayer({ id: 'route-line', type: 'line', source: 'route-line', paint: { 'line-color': color, 'line-width': 6 }, layout: { 'line-join': 'round', 'line-cap': 'round' } })
+    map.addLayer({ id: 'route-stops', type: 'circle', source: 'route-stops', paint: { 'circle-radius': 6, 'circle-color': '#FFFFFF', 'circle-stroke-width': 3, 'circle-stroke-color': brand.light.text } })
     map.addLayer({
       id: 'route-stop-labels',
       type: 'symbol',
       source: 'route-stops',
       layout: { 'text-field': ['get', 'label'], 'text-size': 13, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-font': ['Noto Sans Regular'] },
-      paint: { 'text-color': '#1b1b1b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+      paint: { 'text-color': brand.light.text, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 },
     })
   }
   fit()

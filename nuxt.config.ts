@@ -4,11 +4,11 @@
 import brand from './app/assets/brand/colors.json'
 
 // Vuetify themes from the Buspilot brand tokens (app/assets/brand/).
-// error is not a brand token; dark mode gets a lighter red so that error text
-// on the dark surface meets WCAG AA (Vuetify's #CF6679 is 4.4:1 there).
-function vuetifyColors(c: typeof brand.light, error?: string) {
+// error is the brand's calm crimson (brand#4 D1), not Vuetify's red.
+function vuetifyColors(c: typeof brand.light) {
   return {
-    ...(error ? { error } : {}),
+    'error': c.error,
+    'on-error': c.onStatus,
     'primary': c.primary,
     'on-primary': c.onPrimary,
     'secondary': c.primaryStrong,
@@ -22,6 +22,17 @@ function vuetifyColors(c: typeof brand.light, error?: string) {
     // Warnings (delays, stale positions) use the brand's delayed colour.
     'warning': c.delayed,
     'on-warning': c.onStatus,
+    // The other brand tokens, for components that take a theme colour.
+    'accent': c.accent,
+    'on-accent': c.onAccent,
+    'primary-tint': c.primaryTint,
+    'on-primary-tint': c.onPrimaryTint,
+    'text-muted': c.textMuted,
+    'border': c.border,
+    'arriving': c.arriving,
+    'on-arriving': c.onAccent,
+    'unknown': c.unknown,
+    'on-unknown': c.onStatus,
   }
 }
 
@@ -44,7 +55,8 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: brand.dark.background, media: '(prefers-color-scheme: dark)' },
       ],
       link: [
-        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        // favicon.ico holds 16, 32 and 48 px.
+        { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         { rel: 'manifest', href: '/site.webmanifest' },
@@ -114,7 +126,7 @@ export default defineNuxtConfig({
           },
           dark: {
             dark: true,
-            colors: vuetifyColors(brand.dark, '#F2808E'),
+            colors: vuetifyColors(brand.dark),
           },
         },
       },

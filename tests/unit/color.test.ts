@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestTextColor, contrastLevel, contrastRatio, DEFAULT_COLOR, normalizeHex } from '../../app/utils/color'
+import { bestTextColor, contrastLevel, contrastRatio, DEFAULT_COLOR, normalizeHex, routeColor, routeTextColor } from '../../app/utils/color'
 
 describe('colour contrast', () => {
   it('normalises hex colours', () => {
@@ -33,5 +33,24 @@ describe('colour contrast', () => {
     expect(DEFAULT_COLOR).toBe('00777F')
     expect(bestTextColor(DEFAULT_COLOR)).toBe('FFFFFF')
     expect(contrastRatio(DEFAULT_COLOR, 'FFFFFF')).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('routeColor (brand#4 D7)', () => {
+  it('uses the GTFS route colour when set, else the brand primary', () => {
+    expect(routeColor('E60012')).toBe('E60012')
+    expect(routeColor(null)).toBe(DEFAULT_COLOR)
+    expect(routeColor('')).toBe(DEFAULT_COLOR)
+    expect(routeColor('red')).toBe(DEFAULT_COLOR)
+    expect(DEFAULT_COLOR).toBe('00777F')
+  })
+})
+
+describe('routeTextColor', () => {
+  it('keeps the GTFS text colour only with the route\'s own colour', () => {
+    expect(routeTextColor('E60012', 'FFFFFF')).toBe('FFFFFF')
+    // GTFS default 000000 on the primary fallback would fail AA: white instead.
+    expect(routeTextColor(null, '000000')).toBe('FFFFFF')
+    expect(routeTextColor('E60012', 'bad')).toBe(bestTextColor('E60012'))
   })
 })

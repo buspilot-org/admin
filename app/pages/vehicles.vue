@@ -52,16 +52,17 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
 
 function stateOf(v: VehicleRow) {
   const s = states.value.find(x => x.vehicle_id === v.id)
-  if (!s) return { label: t('vehicles.state.noData'), color: 'default', detail: '' }
+  if (!s) return { label: t('vehicles.state.noData'), tone: 'unknown' as const, detail: '' }
   const age = (now.value.getTime() - new Date(s.recorded_at).getTime()) / 1000
   const trip = activeTrips.value.find(x => x.id === s.trip_instance_id)
   const detail = t('vehicles.lastPosition', { time: formatClock(s.recorded_at, op.timezone.value), date: dateInTimeZone(new Date(s.recorded_at), op.timezone.value) })
   if (trip?.status === 'active') {
     return age > Number(config.public.stalePositionSeconds)
-      ? { label: t('vehicles.state.stale'), color: 'warning', detail }
-      : { label: t('vehicles.state.onTrip'), color: 'primary', detail }
+      // No recent position: the brand's "unknown" grey, not the delayed orange.
+      ? { label: t('vehicles.state.stale'), tone: 'unknown' as const, detail }
+      : { label: t('vehicles.state.onTrip'), tone: 'primary' as const, detail }
   }
-  return { label: t('vehicles.state.idle'), color: 'default', detail }
+  return { label: t('vehicles.state.idle'), tone: 'unknown' as const, detail }
 }
 
 // Drivers
@@ -136,7 +137,7 @@ async function save() {
               <span v-else class="text-medium-emphasis">{{ t('vehicles.noTracker') }}</span>
             </td>
             <td>
-              <v-chip size="small" variant="tonal" :color="stateOf(v).color">{{ stateOf(v).label }}</v-chip>
+              <StatusChip :tone="stateOf(v).tone">{{ stateOf(v).label }}</StatusChip>
               <div v-if="stateOf(v).detail" class="text-caption text-medium-emphasis">{{ stateOf(v).detail }}</div>
             </td>
             <td>

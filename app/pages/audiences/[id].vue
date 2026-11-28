@@ -154,7 +154,7 @@ async function deleteAudience() {
               <tbody>
                 <tr v-for="r in routes" :key="r.id">
                   <td>
-                    <span class="color-swatch mr-1" :style="{ background: `#${r.color ?? '888888'}` }" />
+                    <span class="color-swatch mr-1" :style="{ background: `#${routeColor(r.color)}` }" />
                     {{ text(r.name) }}
                     <div class="text-caption text-medium-emphasis">{{ t(`visibility.${routeVisibility(r)}`) }}</div>
                   </td>
