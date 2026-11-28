@@ -50,7 +50,7 @@ Emails go to Mailpit (<http://127.0.0.1:55324>): the sign-in email carries the 6
 | `pnpm typecheck` | `vue-tsc` through `nuxt typecheck` |
 | `pnpm test` | Vitest: unit tests (`tests/unit`) and component tests in a Nuxt environment (`tests/components`) |
 | `pnpm test:e2e` | Playwright against the local Supabase seed (see below) |
-| `pnpm build` / `pnpm generate` | Production build / static site in `.output/public` |
+| `pnpm generate` | Static site in `.output/public`, with the `_headers` file (CSP). This is what Cloudflare deploys. (`pnpm build` builds the same files without `_headers`; use `generate`.) |
 | `pnpm db:types` | Regenerate `app/types/database.types.ts` from the local database |
 
 ### End-to-end tests
@@ -62,7 +62,7 @@ pnpm exec playwright install chromium
 SUPABASE_SECRET_KEY=$(cd ../server && npx supabase status -o json | jq -r .SECRET_KEY) pnpm test:e2e
 ```
 
-They build and start the console unless one already runs on port 3100 (or set `E2E_BASE_URL`). A local Supabase serves Storage over http, which `operator.branding` rejects (https URLs only), so locally the logo test checks the upload and the console's warning instead of saving.
+They build the static site (`pnpm generate`) and serve it with `wrangler dev` on port 3100, the same way Cloudflare serves office.buspilot.org (SPA fallback, `_headers`), unless a console already runs there (or set `E2E_BASE_URL`). The Supabase URL and key come from `.env`. A local Supabase serves Storage over http, which `operator.branding` rejects (https URLs only), so locally the logo test checks the upload and the console's warning instead of saving.
 
 ### Configuration
 
