@@ -22,7 +22,10 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: 'pnpm build && pnpm preview',
+        // The static build served like production: Cloudflare's local
+        // runtime with the same SPA fallback and _headers (CSP) as
+        // office.buspilot.org. Supabase settings come from .env.
+        command: 'pnpm generate && pnpm exec wrangler dev --port 3100',
         url: baseURL,
         reuseExistingServer: true,
         timeout: 240_000,
