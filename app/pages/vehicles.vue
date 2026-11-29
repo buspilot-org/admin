@@ -165,7 +165,10 @@ async function save() {
             <td v-if="showTrackers" class="tabular" data-testid="vehicle-tracker">
               <span v-if="v.traccar_device_id">{{ v.traccar_device_id }}</span>
               <span v-else-if="hasTracker(v)" class="text-medium-emphasis">{{ t('vehicles.trackerNotSet') }}</span>
-              <span v-else class="text-medium-emphasis" :aria-label="t('vehicles.noTracker')">—</span>
+              <template v-else>
+                <span class="text-medium-emphasis" aria-hidden="true">—</span>
+                <span class="d-sr-only">{{ t('vehicles.noTracker') }}</span>
+              </template>
             </td>
             <td data-testid="vehicle-sign-in">
               <StatusChip :tone="v.sign_in_required ? 'primary' : 'unknown'">{{ v.sign_in_required ? t('vehicles.signInRequired') : t('vehicles.noSignIn') }}</StatusChip>

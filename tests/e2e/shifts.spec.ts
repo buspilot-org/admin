@@ -142,9 +142,11 @@ test('tracker ID: plain words, only for vehicles with a tracker', async ({ page 
   const table = page.getByTestId('vehicles-table')
   await expect(table.locator('thead')).toContainText('位置情報端末 ID')
   await expect(page.locator('body')).not.toContainText(/traccar/i)
-  if (bus!.traccar_device_id) await expect(table.locator('tbody tr').filter({ hasText: 'Bus 1' }).getByTestId('vehicle-tracker')).toContainText(bus!.traccar_device_id)
+  expect(bus!.traccar_device_id).toBeTruthy()
+  await expect(table.locator('tbody tr').filter({ hasText: 'Bus 1' }).getByTestId('vehicle-tracker')).toContainText(bus!.traccar_device_id!)
   const row = table.locator('tbody tr').filter({ hasText: name })
-  await expect(row.getByTestId('vehicle-tracker')).toHaveText('—')
+  await expect(row.getByTestId('vehicle-tracker')).toContainText('—')
+  await expect(row.getByTestId('vehicle-tracker')).toContainText('位置情報端末なし')
 
   // Its dialog shows no tracker ID until sign-in is switched off.
   await row.getByRole('button', { name: /編集|Edit/ }).click()
