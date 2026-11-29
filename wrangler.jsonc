@@ -22,5 +22,8 @@
   // URLs of other branches still work (they don't need the workers.dev route).
   "workers_dev": false,
   "preview_urls": true,
+  // Builds of branches other than main run `wrangler preview`, which stops
+  // unless this block exists. Empty: previews inherit the settings above.
+  "previews": {},
   "routes": [{ "pattern": "office.buspilot.org", "custom_domain": true }]
 }
