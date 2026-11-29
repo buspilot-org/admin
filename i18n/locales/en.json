@@ -237,7 +237,7 @@
     "name": "Name",
     "capacity": "Seats",
     "trackerId": "Tracker ID",
-    "trackerHint": "Set by the Buspilot team, so no one can attach another operator's tracker.",
+    "trackerHint": "Connect a phone that stays in the bus with the QR code button in the list. Built-in devices are set by the Buspilot team, so no one can attach another operator's device.",
     "trackerNotSet": "Not set yet",
     "noTracker": "No tracker",
     "stateLabel": "State",
@@ -257,7 +257,9 @@
     "noSignInHint": "A tracker shares the bus location: a phone kept in this bus, or a built-in device. Drivers check in without sharing their location.",
     "signInOwnerOnly": "Only owners can change this. Please ask an owner.",
     "signInTrackerWarning": "This vehicle has a tracker. While sign-in is required, its location is not used: only the phone of the person driving shares the location. Turn sign-in off if the tracker should keep working.",
-    "connectPhone": "Connect a phone"
+    "connectPhone": "Connect a phone",
+    "connectBusPhone": "Connect a phone that stays in this bus",
+    "busPhone": "Phone in this bus"
   },
   "audiences": {
     "title": "Audiences and invite codes",
@@ -735,6 +737,29 @@
       "positionsMissing": "The setup code is not ready yet. Please ask the Buspilot team to finish the setup for your office.",
       "badUrl": "The setup code cannot be made right now. Please ask the Buspilot team for help.",
       "secretKey": "The setup code cannot be made right now. Please ask the Buspilot team for help."
+    }
+  },
+  "busPhone": {
+    "title": "Phone in {vehicle}",
+    "text": "Connect the phone that always stays in {vehicle} with this code. It shares the bus location without anyone signing in.",
+    "loading": "Loading",
+    "qrLabel": "QR code for the phone in {vehicle}",
+    "step1": "Install the Buspilot vehicle app on the phone that stays in the bus.",
+    "step2": "Tap \"Use without sign-in\", then \"Scan the code from the office\", and scan this code.",
+    "step3": "Done when the phone says \"This phone is now the phone of {vehicle}\".",
+    "keepPrivate": "Anyone with this code can send this bus's location. Don't print it or put it up. If it gets lost, or you change the phone, press \"Replace code\".",
+    "replace": "Replace code",
+    "replaceTitle": "Replace the code?",
+    "replaceText": "The phone now connected to {vehicle} will no longer send its location. Then scan the new code with the phone that stays in the bus.",
+    "replaceConfirm": "Replace",
+    "replaced": "New code made. Scan it with the phone that stays in the bus.",
+    "otherTracker": "This bus has another tracker. If you connect a phone, that tracker's location will no longer be used.",
+    "switchToPhone": "Switch to a phone",
+    "failed": "The code cannot be made right now. Reload the page and try again.",
+    "problem": {
+      "positionsMissing": "This code is not ready yet. Please ask the Buspilot team to finish the setup for your office.",
+      "badUrl": "The code cannot be made right now. Please ask the Buspilot team for help.",
+      "badId": "The code cannot be made right now. Please ask the Buspilot team for help."
     }
   },
   "alcoholMethod": {
