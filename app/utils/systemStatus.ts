@@ -17,16 +17,19 @@ export interface EngineVehicle {
   id: string
   followed: boolean
   shiftId?: string | null
-  position?: { status: 'received' | 'old' | 'none', receivedAt: string | null, fixAt: string | null, ageS: number | null, from: string | null }
+  position?: { status: 'received' | 'old' | 'none', receivedAt: string | null, fixAt: string | null, ageS: number | null, fixAgeS?: number | null, from: string | null }
   trip?: {
     status: 'running' | 'due' | 'later' | 'none'
     reason: 'no_trip_today' | 'no_trip_left_today' | 'other_vehicles' | null
+    /** own: set for this bus (or running on it); any: any bus of the operator may run it. */
+    forVehicle?: 'own' | 'any'
     tripInstanceId?: string
     kind?: 'scheduled' | 'live'
     routeName?: unknown
     routeShortName?: string | null
     title?: unknown
     startsAt?: string
+    startedAt?: string | null
   }
   riders?: {
     status: 'visible' | 'not_visible' | 'no_trip' | 'unknown'
@@ -71,16 +74,19 @@ export interface ShiftCheckRow {
 export interface VehicleRow {
   id: string
   name: string
+  /** false: a phone that stays in the bus sends (no shift needed). */
+  sign_in_required?: boolean
 }
 
 /** What Buspilot itself says, worst first; empty: working normally. */
-export type ServiceProblem = 'unreachable' | 'not_ready' | 'database' | 'rider_data' | 'push'
+export type ServiceProblem = 'unreachable' | 'signed_out' | 'not_ready' | 'database' | 'rider_data' | 'push'
 
 /**
  * - `unreachable`: Office could not reach the engine (network, or the engine is down).
  * - otherwise the engine's own warnings.
  */
-export function serviceProblems(service: EngineService | null, unreachable: boolean): ServiceProblem[] {
+export function serviceProblems(service: EngineService | null, unreachable: boolean, signedOut = false): ServiceProblem[] {
+  if (signedOut) return ['signed_out']
   if (unreachable || !service) return ['unreachable']
   const out: ServiceProblem[] = []
   if (service.positions !== 'ok') out.push('not_ready')
@@ -92,8 +98,9 @@ export function serviceProblems(service: EngineService | null, unreachable: bool
 
 /** One problem on a bus, with what to do (i18n key status.problem.<kind>). */
 export type VehicleProblem =
-  | 'no_position' // a trip runs or is due, and no recent position
-  | 'no_shift' // a trip runs or is due, and nobody started a shift (and no position)
+  | 'no_position' // the bus's own trip runs or is due, its shift is open, and no recent position
+  | 'no_shift' // the bus's own trip runs or is due, nobody started a shift (and no position)
+  | 'no_position_bus_phone' // the same for a bus whose phone stays in it (no shift needed)
   | 'riders_no_audience'
   | 'riders_no_members'
   | 'riders_route_inactive'
@@ -106,12 +113,10 @@ export interface VehicleStatusRow {
   /** Not followed by the engine (inactive, or not loaded yet) or the engine is unreachable. */
   known: boolean
   shift: { id: string, since: string, driverId: string | null, assistantIds: string[] } | null
+  /** ageS: the older of arrival and fix (a phone without a new fix resends its last one). */
   position: { status: 'received' | 'old' | 'none', ageS: number | null } | null
   trip: EngineVehicle['trip'] | null
   riders: 'yes' | 'no' | 'no_trip' | 'unknown'
-  ridersReason: string | null
-  members: number
-  followers: number
   check: { at: string, status: 'ok' | 'warn', first: string | null, warnings: string[] } | null
   problems: VehicleProblem[]
 }
@@ -129,9 +134,11 @@ function checkOf(s: OpenShiftRow | undefined): VehicleStatusRow['check'] {
 }
 
 /**
- * One row per active vehicle (by name), problems first. A vehicle with a
- * running or due trip gets the problems that need someone now; riders'
- * visibility problems show whenever a trip is next today.
+ * One row per active vehicle, problems first, then by name. Problems that
+ * need someone now (no position, no shift) only for the bus's own trip: a
+ * trip any bus may run is due for every bus without a trip, and must not
+ * raise an alarm on each of them. A riders problem of such a trip shows
+ * once, on the first bus (by name) that lists it.
  */
 export function buildStatusRows(
   vehicles: readonly VehicleRow[],
@@ -140,7 +147,9 @@ export function buildStatusRows(
 ): VehicleStatusRow[] {
   const byVehicle = new Map((engine?.vehicles ?? []).map(v => [v.id, v]))
   const shiftByVehicle = new Map(shifts.filter(s => s.vehicle_id).map(s => [s.vehicle_id as string, s]))
-  const rows = vehicles.map((v): VehicleStatusRow => {
+  const ridersShown = new Set<string>()
+  const byName = [...vehicles].sort((a, b) => a.name.localeCompare(b.name, 'ja'))
+  const rows = byName.map((v): VehicleStatusRow => {
     const e = byVehicle.get(v.id)
     const s = shiftByVehicle.get(v.id)
     const crew = (s?.shift_crew ?? []).filter(c => c.left_at === null)
@@ -149,21 +158,27 @@ export function buildStatusRows(
     const riders = known && e?.riders
       ? (e.riders.status === 'visible' ? 'yes' : e.riders.status === 'not_visible' ? 'no' : e.riders.status)
       : 'unknown'
-    const position = known && e?.position ? { status: e.position.status, ageS: e.position.ageS } : null
+    const p = known ? e?.position : undefined
+    const position = p ? { status: p.status, ageS: p.ageS === null ? null : Math.max(p.ageS, p.fixAgeS ?? 0) } : null
     const check = checkOf(s)
     const problems: VehicleProblem[] = []
+    const own = trip?.forVehicle !== 'any'
     const now = trip?.status === 'running' || trip?.status === 'due'
-    if (now && position && position.status !== 'received') problems.push(s ? 'no_position' : 'no_shift')
-    if (riders === 'no' && e?.riders?.reason) {
+    if (now && own && position && position.status !== 'received') {
+      problems.push(s ? 'no_position' : v.sign_in_required === false ? 'no_position_bus_phone' : 'no_shift')
+    }
+    const tripKey = trip?.tripInstanceId
+    if (riders === 'no' && e?.riders?.reason && (own || !tripKey || !ridersShown.has(tripKey))) {
       const map: Record<string, VehicleProblem> = {
         no_audience: 'riders_no_audience',
         no_members: 'riders_no_members',
         route_inactive: 'riders_route_inactive',
         trip_hidden: 'riders_trip_hidden',
       }
-      const p = map[e.riders.reason]
-      if (p) problems.push(p)
+      const problem = map[e.riders.reason]
+      if (problem) problems.push(problem)
     }
+    if (riders === 'no' && tripKey) ridersShown.add(tripKey)
     if (check?.status === 'warn') problems.push('check_warn')
     return {
       vehicleId: v.id,
@@ -180,14 +195,12 @@ export function buildStatusRows(
       position,
       trip,
       riders,
-      ridersReason: e?.riders?.reason ?? null,
-      members: e?.riders?.members ?? 0,
-      followers: e?.riders?.followers ?? 0,
       check,
       problems,
     }
   })
-  return rows.sort((a, b) => Number(b.problems.length > 0) - Number(a.problems.length > 0) || a.name.localeCompare(b.name, 'ja'))
+  // Stable: by name within each group.
+  return [...rows.filter(r => r.problems.length > 0), ...rows.filter(r => r.problems.length === 0)]
 }
 
 /** Whole minutes for "2 min ago" (0 below a minute). */
@@ -201,6 +214,7 @@ export function minutesAgo(ageS: number | null): number | null {
  * setup QR code. Empty: not configured.
  */
 export function engineBaseUrl(engineUrl: string, positionsUrl: string): string {
+  // Keep in step with scripts/write-headers.mjs (CSP connect-src).
   const explicit = engineUrl.trim().replace(/\/+$/, '')
   if (explicit) return explicit
   const m = /^(https?:\/\/[^?#]+?)\/v1\/positions\/?$/.exec(positionsUrl.trim())

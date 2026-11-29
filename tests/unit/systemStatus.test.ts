@@ -9,7 +9,7 @@ function engineOf(vehicles: EngineVehicle[]): EngineStatus {
 }
 
 const visible = { status: 'visible', reason: null, public: false, audiences: 1, members: 12, followers: 4 } as const
-const due = { status: 'due', reason: null, tripInstanceId: 't1', kind: 'scheduled', routeShortName: 'A', startsAt: '2026-12-01T22:40:00Z' } as const
+const due = { status: 'due', reason: null, forVehicle: 'own', tripInstanceId: 't1', kind: 'scheduled', routeShortName: 'A', startsAt: '2026-12-01T22:40:00Z' } as const
 
 function shift(over: Partial<OpenShiftRow> = {}): OpenShiftRow {
   return {
@@ -37,6 +37,7 @@ describe('Buspilot itself', () => {
   it('unreachable when Office could not ask', () => {
     expect(serviceProblems(service, true)).toEqual(['unreachable'])
     expect(serviceProblems(null, false)).toEqual(['unreachable'])
+    expect(serviceProblems(null, true, true)).toEqual(['signed_out'])
   })
 })
 
@@ -48,7 +49,7 @@ describe('status rows', () => {
       { id: 'v1', followed: true, position: { status: 'received', receivedAt: null, fixAt: null, ageS: 20, from: 'this_shift' }, trip: due, riders: visible },
     ]))
     expect(r).toMatchObject({
-      vehicleId: 'v1', known: true, riders: 'yes', members: 12, problems: [],
+      vehicleId: 'v1', known: true, riders: 'yes', problems: [],
       shift: { id: 's1', driverId: 'u1', assistantIds: ['u2'] },
       position: { status: 'received', ageS: 20 },
     })
@@ -78,6 +79,32 @@ describe('status rows', () => {
     expect(r?.check).toEqual({ at: '2026-12-01T22:05:00Z', status: 'warn', first: 'battery', warnings: ['battery'] })
     expect(r?.problems).toEqual(['check_warn'])
     expect(r?.riders).toBe('no_trip')
+  })
+
+  it('a trip any bus may run: no alarm on each idle bus; its riders problem once', () => {
+    const any = { ...due, forVehicle: 'any' } as const
+    const notVisible = { ...visible, status: 'not_visible', reason: 'no_members', members: 0 } as const
+    const none = { status: 'none', receivedAt: null, fixAt: null, ageS: null, from: null } as const
+    const rows = buildStatusRows(vehicles, [], engineOf([
+      { id: 'v1', followed: true, position: none, trip: any, riders: notVisible },
+      { id: 'v2', followed: true, position: none, trip: any, riders: notVisible },
+    ]))
+    expect(rows.find(r => r.vehicleId === 'v1')?.problems).toEqual(['riders_no_members'])
+    expect(rows.find(r => r.vehicleId === 'v2')?.problems).toEqual([])
+  })
+
+  it('a bus whose phone stays in it: check the phone, not "start a shift"', () => {
+    const [r] = buildStatusRows([{ id: 'v1', name: '1号車', sign_in_required: false }], [], engineOf([
+      { id: 'v1', followed: true, position: { status: 'old', receivedAt: null, fixAt: null, ageS: 600, from: 'fixed_device' }, trip: due, riders: visible },
+    ]))
+    expect(r?.problems).toEqual(['no_position_bus_phone'])
+  })
+
+  it('the shown age is the older of arrival and fix', () => {
+    const [r] = buildStatusRows([vehicles[0]!], [shift()], engineOf([
+      { id: 'v1', followed: true, position: { status: 'old', receivedAt: null, fixAt: null, ageS: 5, fixAgeS: 900, from: 'this_shift' }, trip: { ...due, status: 'later' }, riders: visible },
+    ]))
+    expect(r?.position).toEqual({ status: 'old', ageS: 900 })
   })
 
   it('engine unreachable: vehicles and shifts still listed, nothing claimed', () => {

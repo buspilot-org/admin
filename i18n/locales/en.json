@@ -31,7 +31,7 @@
     "drivers": "Drivers and assistants",
     "checklists": "Checklists",
     "shifts": "Shift log",
-    "status": "Status"
+    "status": "Bus status"
   },
   "roles": {
     "owner": "Owner",
@@ -773,13 +773,13 @@
     "phone": "Phone"
   },
   "status": {
-    "title": "Status",
+    "title": "Bus status",
     "subtitle": "Check that today's buses are visible to riders. Updates every 30 seconds.",
     "refresh": "Refresh",
     "updated": "Updated {time}",
     "notConfigured": "This page is not available yet. Please contact the Buspilot team.",
     "allGood": "All buses are fine.",
-    "someProblems": "{n} bus(es) need a look.",
+    "someProblems": "{n} bus needs a look. | {n} buses need a look.",
     "noVehicles": "No vehicles yet",
     "service": {
       "ok": "Buspilot is working normally.",
@@ -787,7 +787,8 @@
       "not_ready": "Buspilot is starting up. Wait a few minutes, then press Refresh.",
       "database": "Part of Buspilot has stopped. Bus positions may not arrive. Please contact the Buspilot team.",
       "rider_data": "Riders may see old information in their app. If this doesn't go away in a few minutes, contact the Buspilot team.",
-      "push": "Arrival notifications are not being sent right now. Riders can still see the bus and arrival times in the app. Please contact the Buspilot team."
+      "push": "Arrival notifications are not being sent right now. Riders can still see the bus and arrival times in the app. Please contact the Buspilot team.",
+      "signed_out": "Your sign-in has expired. Reload the page and sign in again."
     },
     "noShift": "No one on shift",
     "onShift": "On shift: {names} (since {time})",
@@ -807,19 +808,25 @@
         "no_trip_today": "No trips for this bus today",
         "no_trip_left_today": "This bus's trips are done for today",
         "other_vehicles": "Today's trips are set for other buses"
-      }
+      },
+      "runningNoTime": "Running: {name}",
+      "dueNoTime": "Leaving soon: {name}",
+      "laterNoTime": "Next trip: {name}",
+      "dueAny": "Leaving soon (any bus): {name} ({time})",
+      "laterAny": "Next trip (any bus): {name} ({time})",
+      "dueAnyNoTime": "Leaving soon (any bus): {name}",
+      "laterAnyNoTime": "Next trip (any bus): {name}"
     },
     "riders": {
       "yes": "Riders can see it",
-      "yesCount": "Riders can see it ({n})",
       "no": "Riders can't see it",
       "noTrip": "No trip right now",
       "unknown": "Can't check"
     },
     "check": {
-      "none": "Crew check: not done yet",
-      "ok": "Crew check: all set ({time})",
-      "warn": "Crew check: {n} thing(s) to look at ({time}) {what}"
+      "none": "Phone check: not done yet",
+      "ok": "Phone check: all set ({time})",
+      "warn": "Phone check: 1 thing to look at ({time}) {what} | Phone check: {n} things to look at ({time}) {what}"
     },
     "checkItem": {
       "location": "— location permission",
@@ -834,9 +841,10 @@
       "no_shift": "It's time for a trip, but no one has started a shift on this bus. Call the crew and ask them to start the shift in the app.",
       "riders_no_audience": "No rider group can see this route. Add the route to a group under \"Audiences and invite codes\".",
       "riders_no_members": "No one has joined this route's rider groups yet. Hand out the invite code to riders.",
-      "riders_route_inactive": "This route is switched off. Switch it on under \"Routes and stops\".",
-      "riders_trip_hidden": "This trip is no longer shown to riders. To keep it going, extend it under \"Today\".",
-      "check_warn": "The crew's check found something to look at. Ask the crew how things are."
+      "riders_route_inactive": "This route is not active. Set it to \"Active\" under \"Routes and stops\".",
+      "riders_trip_hidden": "This live trip is past its \"Show until\" time, so riders can't see it. To keep it going, open it under \"Today\" and set \"Show until\" later.",
+      "check_warn": "The crew's phone check found something to look at. Ask the crew how things are.",
+      "no_position_bus_phone": "The bus's position isn't arriving. Check that the phone in the bus is switched on and charging."
     }
   }
 }

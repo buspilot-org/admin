@@ -77,7 +77,9 @@ function optionalOrigin(pattern) {
     return null
   }
 }
-const engine = optionalOrigin(/engineUrl:"([^"]+)"/) ?? optionalOrigin(/positionsUrl:"([^"]+)"/)
+// Like engineBaseUrl (app/utils/systemStatus.ts): a positions URL counts only
+// when it ends in /v1/positions.
+const engine = optionalOrigin(/engineUrl:"([^"]+)"/) ?? optionalOrigin(/positionsUrl:"([^"]+\/v1\/positions\/?)"/)
 
 const csp = [
   `default-src 'self'`,

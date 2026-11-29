@@ -57,7 +57,7 @@ test.afterAll(cleanUp)
 
 function engineAnswer() {
   const visible = { status: 'visible', reason: null, public: false, audiences: 1, members: 12, followers: 3 }
-  const trip = { status: 'due', reason: null, tripInstanceId: 't', kind: 'scheduled', routeName: { ja: '朝便A', en: 'Morning A' }, routeShortName: null, title: null, startsAt: new Date(Date.now() + 10 * 60_000).toISOString() }
+  const trip = { status: 'due', reason: null, forVehicle: 'own', tripInstanceId: 't', kind: 'scheduled', routeName: { ja: '朝便A', en: 'Morning A' }, routeShortName: null, title: null, startsAt: new Date(Date.now() + 10 * 60_000).toISOString() }
   return {
     v: 1,
     generatedAt: new Date().toISOString(),
@@ -71,7 +71,7 @@ function engineAnswer() {
 
 async function openStatus(page: Page) {
   await page.goto('/status')
-  await expect(page.getByRole('heading', { name: '運行チェック', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '運行状況', exact: true })).toBeVisible()
 }
 
 const card = (page: Page, id: string) => page.locator(`[data-testid="status-vehicle"][data-vehicle-id="${id}"]`)
@@ -84,7 +84,7 @@ test('each bus in plain words: riders can see it or what to do; Buspilot itself 
   await expect(page.getByTestId('status-summary')).toContainText('確認が必要なバス')
 
   const ok = card(page, okId)
-  await expect(ok.getByTestId('status-riders')).toHaveText('利用者に見えています（12人）')
+  await expect(ok.getByTestId('status-riders')).toHaveText('利用者に見えています')
   await expect(ok.getByTestId('status-position')).toHaveText(/位置: 2分前/)
   await expect(ok.getByTestId('status-trip')).toHaveText(/もうすぐ出発: 朝便A/)
   await expect(ok.getByTestId('status-problem')).toHaveCount(0)
@@ -93,7 +93,7 @@ test('each bus in plain words: riders can see it or what to do; Buspilot itself 
   await expect(late.getByTestId('status-riders')).toHaveText('利用者に見えていません')
   await expect(late.locator('[data-problem="no_position"]')).toContainText('乗務員に電話して')
   await expect(late.locator('[data-problem="riders_no_members"]')).toContainText('招待コードを利用者に配ってください')
-  await expect(late.getByTestId('status-check')).toContainText('乗務前チェック: 1件 確認が必要')
+  await expect(late.getByTestId('status-check')).toContainText('スマホの確認: 確認が必要なことがあります')
   await expect(late.getByTestId('status-check')).toContainText('電池')
   // Buses that need a look come first.
   await expect(page.getByTestId('status-vehicle').first()).toHaveAttribute('data-vehicle-id', lateId)
@@ -110,6 +110,6 @@ test.describe('drivers', () => {
   test.use({ storageState: DRIVER_STATE })
   test('do not see the Status page', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('link', { name: '運行チェック' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: '運行状況' })).toHaveCount(0)
   })
 })

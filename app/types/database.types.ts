@@ -1226,7 +1226,7 @@ isOneToOne: false
                            },
 "list_staff":
 { Args: { "p_operator_id": string }; Returns: {
-              "added_at": string,"can_rename": boolean,"display_name": string,"email": string,"is_me": boolean,"role": Database["public"]['Enums']["staff_role_kind"],"signed_in": boolean,"user_id": string
+              "added_at": string,"display_name": string | null,"email": string | null,"can_rename": boolean | null,"is_me": boolean,"role": Database["public"]['Enums']["staff_role_kind"],"signed_in": boolean | null,"user_id": string
             }[]
                            },
 "mark_operator_seen":
