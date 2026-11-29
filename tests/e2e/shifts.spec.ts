@@ -133,13 +133,36 @@ test('vehicle sign-in: owners switch it, with a warning for a tracker', async ({
   await api(`/rest/v1/vehicle?id=eq.${VEHICLE_ID}`, { method: 'PATCH', body: JSON.stringify({ sign_in_required: false }) })
 })
 
+test('tracker ID: plain words, only for vehicles with a tracker', async ({ page }) => {
+  // Bus 1 (seed) has a tracker ID; a new vehicle needs sign-in and has none.
+  const [bus] = await select<{ traccar_device_id: string | null }>('vehicle', `id=eq.${VEHICLE_ID}&select=traccar_device_id`)
+  const name = label('no tracker')
+  await api('/rest/v1/vehicle', { method: 'POST', body: JSON.stringify({ name, operator_id: OPERATOR_ID }) })
+  await open(page, '/vehicles', '車両')
+  const table = page.getByTestId('vehicles-table')
+  await expect(table.locator('thead')).toContainText('位置情報端末 ID')
+  await expect(page.locator('body')).not.toContainText(/traccar/i)
+  if (bus!.traccar_device_id) await expect(table.locator('tbody tr').filter({ hasText: 'Bus 1' }).getByTestId('vehicle-tracker')).toContainText(bus!.traccar_device_id)
+  const row = table.locator('tbody tr').filter({ hasText: name })
+  await expect(row.getByTestId('vehicle-tracker')).toHaveText('—')
+
+  // Its dialog shows no tracker ID until sign-in is switched off.
+  await row.getByRole('button', { name: /編集|Edit/ }).click()
+  await expect(page.getByTestId('tracker-id')).toHaveCount(0)
+  await page.getByTestId('sign-in-switch').locator('input').uncheck()
+  await expect(page.getByTestId('tracker-id')).toBeVisible()
+  await expect(page.getByTestId('tracker-id').locator('input')).toHaveAttribute('placeholder', '未設定')
+  await expect(page.getByRole('dialog')).not.toContainText(/traccar/i)
+  await page.getByRole('dialog').getByRole('button', { name: 'キャンセル' }).click()
+})
+
 test('connect a phone: the setup QR code for the operator', async ({ page }) => {
   await open(page, '/vehicles', '車両')
   await page.getByTestId('connect-phone').click()
   const dialog = page.getByTestId('phone-setup')
   await expect(dialog).toBeVisible()
   const qr = dialog.getByTestId('phone-setup-qr')
-  // Built with NUXT_PUBLIC_TRACCAR_URL (playwright.config.ts); a console
+  // Built with NUXT_PUBLIC_POSITIONS_URL (playwright.config.ts); a console
   // built without it explains why there is no code.
   if (await qr.count() === 0) {
     await expect(dialog.getByTestId('phone-setup-problem')).toBeVisible()
@@ -150,7 +173,8 @@ test('connect a phone: the setup QR code for the operator', async ({ page }) => 
   const payload = JSON.parse((await qr.getAttribute('data-payload'))!)
   expect(payload).toMatchObject({ t: 'buspilot-setup', v: 1, operatorId: OPERATOR_ID, phone: 'shelf' })
   expect(payload.supabaseKey).toMatch(/^sb_publishable_/)
-  expect(typeof payload.traccarUrl).toBe('string')
+  // The key stays traccarUrl (payload v1); the value is the engine's position URL.
+  expect(payload.traccarUrl).toMatch(/\/v1\/positions$/)
   expect(Object.keys(payload).sort()).toEqual(['operatorId', 'operatorName', 'phone', 'supabaseKey', 'supabaseUrl', 't', 'traccarUrl', 'v'])
 })
 

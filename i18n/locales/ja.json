@@ -236,9 +236,10 @@
     "edit": "車両を編集",
     "name": "名前",
     "capacity": "定員",
-    "traccarId": "位置情報端末（Traccar デバイス ID）",
-    "traccarHint": "他の事業者の端末を登録できないよう、Buspilot チームが設定します。",
-    "noTracker": "未接続",
+    "trackerId": "位置情報端末 ID",
+    "trackerHint": "他の事業者の端末を登録できないよう、端末を取り付けるときに Buspilot チームが設定します。",
+    "trackerNotSet": "未設定",
+    "noTracker": "位置情報端末なし",
     "stateLabel": "状態",
     "active": "有効",
     "empty": "車両はまだありません",
@@ -731,7 +732,7 @@
     "noSecrets": "このコードにパスワードは含まれていません。印刷して営業所に貼っておけます。",
     "localOnly": "これはテスト用の Office です。このコードはテスト用の車両アプリでだけ使えます。",
     "problem": {
-      "traccarMissing": "設定用のコードはまだ準備できていません。Buspilot チームに設定の完了をご依頼ください。",
+      "positionsMissing": "設定用のコードはまだ準備できていません。Buspilot チームに設定の完了をご依頼ください。",
       "badUrl": "今は設定用のコードを作れません。Buspilot チームにお問い合わせください。",
       "secretKey": "今は設定用のコードを作れません。Buspilot チームにお問い合わせください。"
     }

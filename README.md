@@ -11,7 +11,7 @@ Built with Nuxt on the Supabase backend in [buspilot-org/server](https://github.
 | Today | all staff | Today's trips per vehicle (status, current stop, delay), warnings (off route, stale position), what the schedule says when the engine has not created the day's trips yet, national holiday; live (one-off) trips with planned stops, audiences and visibility: create, edit, cancel (a save is one call, `save_live_trip()`, all or nothing). Drivers see only their vehicles' trips (filtered by the server) and create live trips for their own vehicles |
 | Routes and stops | owners, editors | Routes with colour and visibility; per route the stops in pattern order (a stop served twice is listed twice) on a MapLibre map |
 | Schedule | owners, editors | Trips per pattern, "copy with another start time", calendars with weekdays, validity, exceptions as date ranges and the national holidays they skip or serve, preview "which trips run on date X" (asked from the server, `service_days()`) |
-| Vehicles | owners, editors | Vehicles with their current state and drivers (`driver_vehicle`); the Traccar device ID is read-only (set by the Buspilot team) |
+| Vehicles | owners, editors | Vehicles with their current state and drivers (`driver_vehicle`); the tracker ID (`vehicle.traccar_device_id`) is read-only (set by the Buspilot team) and shown only for vehicles with an installed tracker (no sign-in, or an ID set) |
 | Audiences and invite codes | owners, editors | Audiences with routes and map permission, member counts (never who), invite codes shown once with QR code and a printable ja/en sheet, revoke (optionally with the memberships made with the code, in one transaction) |
 | News | owners, editors | Posts in the operator's languages for an audience or route, with a category (cancellation, delay, general, event; riders mute push per category) and templates ("no bus today", "delayed by about … minutes"), publish and expiry times; links and contact information |
 | Drivers and assistants | owners, editors | Drivers with their vehicles and who is in a shift, then the owners and editors. Names from `list_staff()` (owners also see emails and who has not used the operator yet). Owners invite staff by email with a role (`invite-staff` Edge Function: new addresses get an invitation email in Japanese and English, existing accounts just get the role), give names that show until a person uses the operator with a name of their own, and remove staff |
@@ -74,7 +74,8 @@ They build the static site (`pnpm generate`) and serve it with `wrangler dev` on
 | `NUXT_PUBLIC_MAP_STYLE_URL` | OpenFreeMap "liberty" | MapLibre style; free and keyless for development |
 | `NUXT_PUBLIC_RIDER_JOIN_URL` | `https://buspilot.org/join#code={code}` | Link in invite QR codes; the code sits in the fragment, so it does not reach server logs |
 | `NUXT_PUBLIC_STALE_POSITION_SECONDS` | `120` | Age after which a position during a trip counts as stale |
-| `NUXT_PUBLIC_TRACCAR_URL` | — | Traccar OsmAnd endpoint the vehicle app sends positions to (for example `https://traccar.example.org:5055`). It goes into the phone setup QR code ("Connect a phone"); without it, Office shows no code. |
+| `NUXT_PUBLIC_POSITIONS_URL` | — | Where the vehicle app sends positions: the engine's position URL (production `https://engine.buspilot.org/v1/positions`). It goes into the phone setup QR code ("Connect a phone", payload key `traccarUrl`); without it, Office shows no code. |
+| `NUXT_PUBLIC_TRACCAR_URL` | — | Deprecated old name, used only while `NUXT_PUBLIC_POSITIONS_URL` is empty. Remove it once the new variable is set. |
 
 The console is a static single-page app (`ssr: false`); `NUXT_PUBLIC_*` values are read at build time for a static deployment.
 

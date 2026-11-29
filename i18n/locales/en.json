@@ -236,9 +236,10 @@
     "edit": "Edit vehicle",
     "name": "Name",
     "capacity": "Seats",
-    "traccarId": "Tracker (Traccar device ID)",
-    "traccarHint": "Set by the Buspilot team, so no one can attach another operator's tracker.",
-    "noTracker": "Not connected yet",
+    "trackerId": "Tracker ID",
+    "trackerHint": "Set by the Buspilot team when the tracker is installed, so no one can attach another operator's tracker.",
+    "trackerNotSet": "Not set yet",
+    "noTracker": "No tracker",
     "stateLabel": "State",
     "active": "Active",
     "empty": "No vehicles yet",
@@ -731,7 +732,7 @@
     "noSecrets": "The code contains no password. You can print it and put it up in the office.",
     "localOnly": "This is a test version of Office. The code works only with a test version of the vehicle app.",
     "problem": {
-      "traccarMissing": "The setup code is not ready yet. Please ask the Buspilot team to finish the setup for your office.",
+      "positionsMissing": "The setup code is not ready yet. Please ask the Buspilot team to finish the setup for your office.",
       "badUrl": "The setup code cannot be made right now. Please ask the Buspilot team for help.",
       "secretKey": "The setup code cannot be made right now. Please ask the Buspilot team for help."
     }
