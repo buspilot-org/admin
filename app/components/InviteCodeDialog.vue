@@ -50,8 +50,8 @@ async function create() {
     p_max_uses: maxUsesValue.value ?? undefined,
   })
   const row = data?.[0]
-  // The sheet is printed in ja/en/de; messages load lazily per locale.
-  await Promise.all((['ja', 'en', 'de'] as const).map(l => nuxtApp.$i18n.loadLocaleMessages(l).catch(() => {})))
+  // The sheet is printed in ja/en; messages load lazily per locale.
+  await Promise.all(UI_LOCALES.map(l => nuxtApp.$i18n.loadLocaleMessages(l).catch(() => {})))
   busy.value = false
   if (error || !row) return notify.error(error ?? t('invite.createFailed'))
   created.value = { code: row.code, expiresDate: expiresDate.value || null, label: label.value.trim() || null }

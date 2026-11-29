@@ -3,9 +3,9 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import InviteSheet from '~/components/InviteSheet.vue'
 
 describe('InviteSheet', () => {
-  it('shows the code, a QR code and instructions in three languages', async () => {
-    // Messages load per locale; the invite dialog loads all three first.
-    await Promise.all((['ja', 'en', 'de'] as const).map(l => useNuxtApp().$i18n.loadLocaleMessages(l)))
+  it('shows the code, a QR code and instructions in Japanese and English', async () => {
+    // Messages load per locale; the invite dialog loads both first.
+    await Promise.all(UI_LOCALES.map(l => useNuxtApp().$i18n.loadLocaleMessages(l)))
     const wrapper = await mountSuspended(InviteSheet, {
       props: {
         code: 'ABCDE-FGHJK',
@@ -19,9 +19,9 @@ describe('InviteSheet', () => {
     expect(wrapper.find('[data-testid="invite-code"]').text()).toBe('ABCDE-FGHJK')
     expect(wrapper.find('svg').exists()).toBe(true)
     const langs = wrapper.findAll('section[lang]').map(s => s.attributes('lang'))
-    expect(langs).toEqual(['ja', 'en', 'de'])
+    expect(langs).toEqual(['ja', 'en'])
     expect(wrapper.text()).toContain('April letter')
-    expect(wrapper.text()).toContain('Gültig bis 2027-03-31')
+    expect(wrapper.text()).toContain('Valid until 2027-03-31')
     // The short address under the QR code, without the code (brand#4 D8).
     const url = wrapper.find('[data-testid="invite-url"]').text()
     expect(url).toBe('buspilot.org/join')

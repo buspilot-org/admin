@@ -2,6 +2,10 @@
 
 export type I18nText = Record<string, string>
 
+/** The console's UI languages (nuxt.config.ts i18n locales); also the invite sheet's. */
+export const UI_LOCALES = ['ja', 'en'] as const
+export type UiLocale = typeof UI_LOCALES[number]
+
 function asText(value: unknown): I18nText {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
   const out: I18nText = {}

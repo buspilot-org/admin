@@ -27,7 +27,8 @@ test('sign in, see the demo route, create an invite code', async ({ page }) => {
   const code = page.getByRole('dialog').getByTestId('invite-code')
   await expect(code).toHaveText(/^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$/)
   await expect(page.getByRole('dialog').getByRole('img', { name: '参加用 QR コード' })).toBeVisible()
-  await expect(page.getByRole('dialog').locator('section[lang="de"]')).toContainText('So treten Sie bei')
+  await expect(page.getByRole('dialog').locator('section[lang="en"]')).toContainText('How to join')
+  await expect(page.getByRole('dialog').locator('section[lang]')).toHaveCount(2)
 
   // Closing asks first, because the code is never shown again.
   await page.getByTestId('invite-done').click()

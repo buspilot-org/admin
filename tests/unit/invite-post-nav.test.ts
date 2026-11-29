@@ -44,14 +44,14 @@ describe('post templates', () => {
   })
 
   it('writes the delay with the minutes as a delay', () => {
-    const draft = postTemplate({ kind: 'delay', minutes: 15 }, ['ja', 'de'])
+    const draft = postTemplate({ kind: 'delay', minutes: 15 }, ['ja', 'en'])
     expect(draft.category).toBe('delay')
     expect(draft.body.ja).toContain('約15分')
-    expect(draft.body.de).toContain('etwa 15 Minuten')
+    expect(draft.body.en).toContain('about 15 minutes')
   })
 
   it('formats dates for riders without time zone shifts', () => {
-    expect(riderDate('2027-01-01', 'de')).toBe('Freitag, 1. Januar')
+    expect(riderDate('2027-01-01', 'en')).toBe('Friday, January 1')
   })
 })
 
