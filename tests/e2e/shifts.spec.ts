@@ -1,0 +1,413 @@
+// Drivers and assistants, per-vehicle sign-in, the phone setup QR code,
+// checklists with the alcohol check, and the shift log (office#19, on the
+// schema from buspilot-org/server#29). Everything created here is labelled
+// "e2e …" (or belongs to the test accounts) and is removed afterwards.
+import { readFile } from 'node:fs/promises'
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import {
+  api,
+  asUser,
+  deleteUser,
+  E2E_DRIVER_EMAIL,
+  E2E_EDITOR_EMAIL,
+  E2E_LABEL_PREFIX,
+  E2E_LIVE_DRIVER_EMAIL,
+  ensureStaff,
+  OPERATOR_ID,
+  select,
+  tokenOf,
+  VEHICLE_ID,
+} from './local-supabase'
+import { DRIVER_STATE, EDITOR_STATE, OWNER_STATE } from './global-setup'
+
+test.describe.configure({ mode: 'serial' })
+test.use({ storageState: OWNER_STATE })
+
+const stamp = Date.now()
+const label = (what: string) => `${E2E_LABEL_PREFIX}${what} ${stamp}`
+const like = (column: string) => `${column}=like.${encodeURIComponent(`${E2E_LABEL_PREFIX}*`)}`
+
+// Alcohol checklists that existed before the tests (kept; the ones the tests
+// add are removed).
+let alcoholBefore: string[] = []
+
+async function cleanUp() {
+  await api(`/rest/v1/checklist_record?${like('vehicle_name')}`, { method: 'DELETE' })
+  await api(`/rest/v1/shift?${like('vehicle_name')}`, { method: 'DELETE' })
+  await api(`/rest/v1/checklist?${like('name->>ja')}`, { method: 'DELETE' })
+  await api(`/rest/v1/vehicle?${like('name')}`, { method: 'DELETE' })
+}
+
+test.beforeAll(async () => {
+  await cleanUp()
+  alcoholBefore = (await select<{ id: string }>('checklist', `operator_id=eq.${OPERATOR_ID}&template=eq.alcohol_check&select=id`)).map(r => r.id)
+})
+
+test.afterAll(async () => {
+  await cleanUp()
+  const after = await select<{ id: string }>('checklist', `operator_id=eq.${OPERATOR_ID}&template=eq.alcohol_check&select=id`)
+  const added = after.map(r => r.id).filter(id => !alcoholBefore.includes(id))
+  if (added.length > 0) await api(`/rest/v1/checklist?id=in.(${added.join(',')})`, { method: 'DELETE' })
+  await api(`/rest/v1/vehicle?id=eq.${VEHICLE_ID}`, { method: 'PATCH', body: JSON.stringify({ sign_in_required: false }) })
+})
+
+async function open(page: Page, path: string, heading: string) {
+  await page.goto(path)
+  await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+}
+
+test('drivers: choose a driver\'s vehicles and remove a driver', async ({ page }) => {
+  const driverId = await ensureStaff(E2E_DRIVER_EMAIL, 'driver')
+  const leaverEmail = `e2e-leaver-${stamp}@demo.buspilot.test`
+  const leaverId = await ensureStaff(leaverEmail, 'driver')
+  try {
+    await open(page, '/drivers', '運転手・添乗員')
+    await expect(page.getByTestId('invite-info')).toBeVisible()
+
+    const row = page.locator(`[data-testid="staff-row"][data-user-id="${driverId}"]`)
+    await row.getByTestId('edit-staff-vehicles').click()
+    const dialog = page.getByRole('dialog')
+    const bus = dialog.getByTestId('vehicle-option').filter({ hasText: 'Bus 1' }).locator('input')
+    if (await bus.isChecked()) {
+      await bus.uncheck()
+      await dialog.getByTestId('save-vehicles').click()
+      await expect(dialog).toBeHidden()
+      await row.getByTestId('edit-staff-vehicles').click()
+    }
+    await bus.check()
+    await dialog.getByTestId('save-vehicles').click()
+    await expect(dialog).toBeHidden()
+    await expect(row.getByTestId('staff-vehicles')).toContainText('Bus 1')
+    expect(await select('driver_vehicle', `user_id=eq.${driverId}&vehicle_id=eq.${VEHICLE_ID}`)).toHaveLength(1)
+
+    // Owners remove a driver; the role and their vehicles go.
+    await api('/rest/v1/driver_vehicle', { method: 'POST', body: JSON.stringify({ operator_id: OPERATOR_ID, user_id: leaverId, vehicle_id: VEHICLE_ID }) })
+    await page.reload()
+    const leaver = page.locator(`[data-testid="staff-row"][data-user-id="${leaverId}"]`)
+    await leaver.getByTestId('remove-staff').click()
+    await page.getByRole('dialog').getByRole('button', { name: '削除' }).click()
+    await expect(leaver).toBeHidden()
+    expect(await select('staff_role', `user_id=eq.${leaverId}`)).toHaveLength(0)
+    expect(await select('driver_vehicle', `user_id=eq.${leaverId}`)).toHaveLength(0)
+  }
+  finally {
+    await api(`/rest/v1/driver_vehicle?user_id=eq.${driverId}&vehicle_id=eq.${VEHICLE_ID}`, { method: 'DELETE' })
+    await deleteUser(leaverId)
+  }
+})
+
+test.describe('as an editor', () => {
+  test.use({ storageState: EDITOR_STATE })
+
+  test('editors see sign-in but cannot switch it, and cannot remove staff', async ({ page }) => {
+    await ensureStaff(E2E_EDITOR_EMAIL, 'editor')
+    await open(page, '/vehicles', '車両')
+    await page.getByTestId('vehicles-table').locator('tbody tr').filter({ hasText: 'Bus 1' }).getByRole('button', { name: /編集|Edit/ }).click()
+    await expect(page.getByTestId('sign-in-switch').locator('input')).toBeDisabled()
+    await page.getByRole('dialog').getByRole('button', { name: 'キャンセル' }).click()
+
+    await open(page, '/drivers', '運転手・添乗員')
+    await expect(page.getByTestId('staff-row').first()).toBeVisible()
+    await expect(page.getByTestId('remove-staff')).toHaveCount(0)
+  })
+})
+
+test('vehicle sign-in: owners switch it, with a warning for a tracker', async ({ page }) => {
+  await open(page, '/vehicles', '車両')
+  const row = page.getByTestId('vehicles-table').locator('tbody tr').filter({ hasText: 'Bus 1' })
+  await expect(row.getByTestId('vehicle-sign-in')).toContainText('ログイン不要')
+  await row.getByRole('button', { name: /編集|Edit/ }).click()
+  const toggle = page.getByTestId('sign-in-switch').locator('input')
+  await expect(toggle).toBeEnabled()
+  await toggle.check()
+  // The demo bus has a tracker, which sign-in makes the engine ignore.
+  await expect(page.getByTestId('sign-in-tracker-warning')).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: '保存' }).click()
+  await expect(row.getByTestId('vehicle-sign-in')).toContainText('ログインが必要')
+  const [v] = await select<{ sign_in_required: boolean }>('vehicle', `id=eq.${VEHICLE_ID}&select=sign_in_required`)
+  expect(v!.sign_in_required).toBe(true)
+  await api(`/rest/v1/vehicle?id=eq.${VEHICLE_ID}`, { method: 'PATCH', body: JSON.stringify({ sign_in_required: false }) })
+})
+
+test('connect a phone: the setup QR code for the operator', async ({ page }) => {
+  await open(page, '/vehicles', '車両')
+  await page.getByTestId('connect-phone').click()
+  const dialog = page.getByTestId('phone-setup')
+  await expect(dialog).toBeVisible()
+  const qr = dialog.getByTestId('phone-setup-qr')
+  // Built with NUXT_PUBLIC_TRACCAR_URL (playwright.config.ts); a console
+  // built without it explains why there is no code.
+  if (await qr.count() === 0) {
+    await expect(dialog.getByTestId('phone-setup-problem')).toBeVisible()
+    return
+  }
+  await expect(qr.locator('svg')).toBeVisible()
+  await dialog.getByTestId('phone-shelf').click()
+  const payload = JSON.parse((await qr.getAttribute('data-payload'))!)
+  expect(payload).toMatchObject({ t: 'buspilot-setup', v: 1, operatorId: OPERATOR_ID, phone: 'shelf' })
+  expect(payload.supabaseKey).toMatch(/^sb_publishable_/)
+  expect(typeof payload.traccarUrl).toBe('string')
+  expect(Object.keys(payload).sort()).toEqual(['operatorId', 'operatorName', 'phone', 'supabaseKey', 'supabaseUrl', 't', 'traccarUrl', 'v'])
+})
+
+test('checklists: the alcohol check template and a checklist of our own', async ({ page }) => {
+  await open(page, '/checklists', 'チェックリスト')
+
+  // The built-in alcohol check (if this operator has none yet).
+  const template = page.getByTestId('alcohol-template')
+  // Loaded: the template offer, or the operator's checklists.
+  await expect(template.or(page.getByTestId('checklist-row').first())).toBeVisible()
+  if (await template.isVisible()) {
+    await template.getByTestId('add-alcohol-check').click()
+    await expect(template).toBeHidden()
+  }
+  const alcohol = page.getByTestId('checklist-row').filter({ hasText: '乗務前アルコールチェック' })
+  await expect(alcohol).toContainText('アルコールチェック・1年保存')
+  await alcohol.click()
+  const dialog = page.getByTestId('checklist-dialog')
+  await expect(dialog.getByTestId('alcohol-info')).toBeVisible()
+  // The fields the regulation asks for cannot be removed; the moment is fixed.
+  const detected = dialog.getByTestId('checklist-item').filter({ has: page.locator('input[value="酒気帯びの有無"]') })
+  await expect(detected.getByTestId('remove-item')).toBeDisabled()
+  await expect(detected.getByTestId('blocks-start').locator('input')).toBeChecked()
+  await expect(dialog.getByRole('combobox', { name: '実施するとき' })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'キャンセル' }).click()
+
+  // A checklist of our own at shift start, so items can block the start.
+  const name = label('タイヤ点検')
+  await page.getByTestId('new-checklist').click()
+  await dialog.getByTestId('i18n-ja').first().locator('input').fill(name)
+  await dialog.getByTestId('some-vehicles').locator('input').check()
+  await dialog.getByTestId('checklist-vehicle').filter({ hasText: 'Bus 1' }).locator('input').check()
+
+  await dialog.getByTestId('add-item-yes_no').click()
+  const tyres = dialog.getByTestId('checklist-item').nth(0)
+  await tyres.getByTestId('i18n-ja').first().locator('input').fill('タイヤに異常はないか')
+  await expect(tyres.getByTestId('blocks-start').locator('input')).toBeDisabled()
+  await tyres.getByTestId('expect-yes-no').getByRole('button', { name: 'はい' }).click()
+  await tyres.getByTestId('blocks-start').locator('input').check()
+
+  await dialog.getByTestId('add-item-number').click()
+  const fuel = dialog.getByTestId('checklist-item').nth(1)
+  await fuel.getByTestId('i18n-ja').first().locator('input').fill('燃料計')
+  await fuel.getByTestId('number-min').locator('input').fill('5')
+  await fuel.getByTestId('number-max').locator('input').fill('1')
+  await expect(dialog.getByTestId('save-checklist')).toBeDisabled()
+  await fuel.getByTestId('number-max').locator('input').fill('')
+  await dialog.getByTestId('add-item-text').click()
+  await dialog.getByTestId('checklist-item').nth(2).getByTestId('i18n-ja').first().locator('input').fill('メモ')
+  await dialog.getByTestId('add-item-photo').click()
+  await dialog.getByTestId('checklist-item').nth(3).getByTestId('i18n-ja').first().locator('input').fill('メーターの写真')
+  await dialog.getByTestId('save-checklist').click()
+  await expect(dialog).toBeHidden()
+
+  const row = page.getByTestId('checklist-row').filter({ hasText: name })
+  await expect(row).toContainText('4 項目')
+  await expect(row).toContainText('Bus 1')
+  const [list] = await select<{ id: string, moment: string, checklist_item: { kind: string, expected: unknown, blocks_start: boolean, position: number }[], checklist_vehicle: { vehicle_id: string }[] }>(
+    'checklist',
+    `name->>ja=eq.${encodeURIComponent(name)}&select=id,moment,checklist_item(kind,expected,blocks_start,position),checklist_vehicle(vehicle_id)`,
+  )
+  expect(list!.moment).toBe('shift_start')
+  expect(list!.checklist_vehicle).toEqual([{ vehicle_id: VEHICLE_ID }])
+  const items = [...list!.checklist_item].sort((a, b) => a.position - b.position)
+  expect(items.map(i => [i.kind, i.expected, i.blocks_start])).toEqual([
+    ['yes_no', true, true],
+    ['number', { min: 5 }, false],
+    ['text', null, false],
+    ['photo', null, false],
+  ])
+
+  // Edit: drop the photo item, move the note up, all vehicles.
+  await row.click()
+  await dialog.getByTestId('checklist-item').nth(3).getByTestId('remove-item').click()
+  await dialog.getByTestId('checklist-item').nth(2).getByRole('button', { name: '上へ' }).click()
+  await dialog.getByRole('radio', { name: 'すべての車両' }).check()
+  await dialog.getByTestId('save-checklist').click()
+  await expect(dialog).toBeHidden()
+  await expect(row).toContainText('3 項目')
+  const [edited] = await select<{ checklist_item: { kind: string, position: number }[], checklist_vehicle: unknown[] }>(
+    'checklist',
+    `id=eq.${list!.id}&select=checklist_item(kind,position),checklist_vehicle(vehicle_id)`,
+  )
+  expect([...edited!.checklist_item].sort((a, b) => a.position - b.position).map(i => i.kind)).toEqual(['yes_no', 'text', 'number'])
+  expect(edited!.checklist_vehicle).toEqual([])
+
+  // Delete.
+  await row.getByTestId('delete-checklist').click()
+  await page.getByRole('dialog').getByRole('button', { name: '削除' }).click()
+  await expect(row).toBeHidden()
+  expect(await select('checklist', `id=eq.${list!.id}`)).toHaveLength(0)
+})
+
+// The shift log test's vehicle, read again by the driver's RLS test.
+let shiftVehicleName = ''
+
+/** Calls an RPC as a signed-in user (RLS and the function's own checks apply). */
+async function rpc<T>(token: string, fn: string, args: object): Promise<T> {
+  const res = await asUser(token, `/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) })
+  const text = await res.text()
+  if (!res.ok) throw new Error(`${fn}: ${res.status} ${text}`)
+  return JSON.parse(text) as T
+}
+
+interface ItemForAnswer { id: string, key: string | null, kind: string, expected: unknown, options: { value: string }[] | null }
+
+/** An answer that passes an item (alcohol check: a plausible record). */
+function passing(item: ItemForAnswer): unknown {
+  const named: Record<string, unknown> = { checked_by: '佐藤', detector: 'e2e 検知器', reading: 0, instructions: '安全運転で' }
+  if (item.key && item.key in named) return named[item.key]
+  switch (item.kind) {
+    case 'yes_no': return typeof item.expected === 'boolean' ? item.expected : true
+    case 'number': {
+      const e = (item.expected ?? {}) as { min?: number, max?: number }
+      return e.min ?? e.max ?? 0
+    }
+    case 'choice': return Array.isArray(item.expected) ? item.expected[0] : item.options?.[0]?.value
+    case 'photo': return 'e2e/photo.jpg'
+    default: return 'e2e'
+  }
+}
+
+/** Runs every active shift-start checklist of the vehicle with passing answers. */
+async function passStartChecks(token: string, vehicleId: string) {
+  const lists = await select<{ id: string, checklist_vehicle: { vehicle_id: string }[], checklist_item: ItemForAnswer[] }>(
+    'checklist',
+    `operator_id=eq.${OPERATOR_ID}&moment=eq.shift_start&active=is.true&select=id,checklist_vehicle(vehicle_id),checklist_item(id,key,kind,expected,options)`,
+  )
+  for (const list of lists) {
+    if (list.checklist_vehicle.length > 0 && !list.checklist_vehicle.some(v => v.vehicle_id === vehicleId)) continue
+    const answers = Object.fromEntries(list.checklist_item.map(i => [i.id, passing(i)]))
+    await rpc(token, 'submit_checklist', { p_checklist_id: list.id, p_vehicle_id: vehicleId, p_answers: answers })
+  }
+}
+
+async function setDisplayName(userId: string, name: string | null) {
+  await api(`/auth/v1/admin/users/${userId}`, { method: 'PUT', body: JSON.stringify({ user_metadata: { display_name: name } }) })
+}
+
+test('shift log: crew, handover, failed checks to confirm, CSV export', async ({ page }) => {
+  const driverId = await ensureStaff(E2E_LIVE_DRIVER_EMAIL, 'driver')
+  const editorId = await ensureStaff(E2E_EDITOR_EMAIL, 'editor')
+  const [owner, driver, editor] = await Promise.all([tokenOf(OWNER_STATE), tokenOf(DRIVER_STATE), tokenOf(EDITOR_STATE)])
+  await setDisplayName(driverId, 'e2e 田中')
+  await setDisplayName(editorId, 'e2e 佐藤')
+  try {
+    // A vehicle of our own, so no real open shift gets in the way.
+    shiftVehicleName = label('Bus')
+    const [vehicle] = await api('/rest/v1/vehicle', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ operator_id: OPERATOR_ID, name: shiftVehicleName, sign_in_required: true }),
+    }) as { id: string }[]
+    const vehicleId = vehicle!.id
+    await api('/rest/v1/driver_vehicle', { method: 'POST', body: JSON.stringify({ operator_id: OPERATOR_ID, user_id: driverId, vehicle_id: vehicleId }) })
+    await rpc(owner, 'create_alcohol_check_template', { p_operator_id: OPERATOR_ID })
+
+    // The driver passes the checks and starts a shift; the editor joins as an
+    // assistant, then takes the vehicle over (the handover).
+    await passStartChecks(driver, vehicleId)
+    const started = await rpc<{ status: string, shift: { id: string } }>(driver, 'start_shift', { p_vehicle_id: vehicleId })
+    expect(started.status).toBe('started')
+    const firstId = started.shift.id
+    expect((await rpc<{ status: string }>(editor, 'join_shift', { p_shift_id: firstId })).status).toBe('joined')
+    await passStartChecks(editor, vehicleId)
+    const conflict = await rpc<{ status: string, open_shift: { driver_name: string } }>(editor, 'start_shift', { p_vehicle_id: vehicleId })
+    expect(conflict.status).toBe('conflict')
+    expect(conflict.open_shift.driver_name).toBe('e2e 田中')
+    const takeover = await rpc<{ status: string, shift: { id: string } }>(editor, 'start_shift', { p_vehicle_id: vehicleId, p_takeover: true })
+    expect(takeover.status).toBe('started')
+    const secondId = takeover.shift.id
+
+    // Later the driver fails the alcohol check: blocked until confirmed.
+    const [alcohol] = await select<{ id: string, checklist_item: ItemForAnswer[] }>(
+      'checklist',
+      `operator_id=eq.${OPERATOR_ID}&template=eq.alcohol_check&moment=eq.shift_start&select=id,checklist_item(id,key,kind,expected,options)`,
+    )
+    const failing = Object.fromEntries(alcohol!.checklist_item.map(i => [i.id, i.key === 'alcohol_detected' ? true : passing(i)]))
+    const failed = await rpc<{ passed: boolean, blocking_failed: boolean }>(driver, 'submit_checklist', { p_checklist_id: alcohol!.id, p_vehicle_id: vehicleId, p_answers: failing })
+    expect(failed).toMatchObject({ passed: false, blocking_failed: true })
+
+    await open(page, '/shifts', '乗務記録')
+
+    // Failed checks first, with a confirm button.
+    const awaiting = page.getByTestId('awaiting')
+    const failedRow = awaiting.getByTestId('check-record').filter({ hasText: shiftVehicleName })
+    await expect(failedRow).toContainText('不合格')
+    await expect(failedRow).toContainText('開始停止')
+    await expect(failedRow).toContainText('e2e 田中')
+    await failedRow.getByTestId('toggle-answers').click()
+    await expect(failedRow.getByTestId('answers')).toContainText('対面')
+
+    const firstCard = page.locator(`[data-testid="shift-card"][data-shift-id="${firstId}"]`)
+    const secondCard = page.locator(`[data-testid="shift-card"][data-shift-id="${secondId}"]`)
+    await expect(firstCard.getByTestId('shift-ended')).toHaveText('引き継ぎ')
+    await expect(firstCard.getByTestId('crew-member').first()).toContainText('e2e 田中')
+    await expect(firstCard.getByTestId('crew-member').first()).toContainText('運転手')
+    await expect(firstCard.getByTestId('crew-member').nth(1)).toContainText('e2e 佐藤')
+    await expect(firstCard.getByTestId('crew-member').nth(1)).toContainText('添乗員')
+    await expect(firstCard.getByTestId('shift-handover-to')).toContainText('e2e 佐藤')
+    await expect(firstCard.getByTestId('check-record').first()).toContainText('合格')
+    await expect(secondCard.getByTestId('shift-ended')).toHaveText('乗務中')
+    await expect(secondCard.getByTestId('shift-handover-from')).toContainText('e2e 田中')
+
+    // CSV export of the alcohol checks (for an inspection).
+    await page.getByTestId('export-menu').click()
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-alcohol').click()])
+    const csv = await readFile((await download.path())!, 'utf8')
+    expect(csv.startsWith('﻿')).toBe(true)
+    const lines = csv.slice(1).trim().split('\r\n')
+    expect(lines[0]).toContain('日時,チェックリスト,実施するとき,車両,運転者・スタッフ,結果')
+    expect(lines[0]).toContain('確認者')
+    expect(lines[0]).toContain('使用したアルコール検知器')
+    const ours = lines.filter(l => l.includes(shiftVehicleName))
+    expect(ours).toHaveLength(3)
+    expect(ours.some(l => l.includes('e2e 田中') && l.includes('不合格') && l.includes('酒気帯びの有無') && l.includes('対面'))).toBe(true)
+
+    // The menu closes after a choice; reopen it once it is gone.
+    await expect(page.getByTestId('export-alcohol')).toBeHidden()
+    await page.getByTestId('export-menu').click()
+    const [shiftsDownload] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-shifts').click()])
+    const shiftsCsv = await readFile((await shiftsDownload.path())!, 'utf8')
+    const shiftLines = shiftsCsv.split('\r\n').filter(l => l.includes(shiftVehicleName))
+    expect(shiftLines).toHaveLength(2)
+    expect(shiftLines.some(l => l.includes('e2e 田中') && l.includes('e2e 佐藤') && l.includes('引き継ぎ'))).toBe(true)
+
+    // Confirm the failed check (the owner did not make it); the driver may start again.
+    await failedRow.getByTestId('confirm-record').click()
+    await expect(awaiting.getByTestId('check-record').filter({ hasText: shiftVehicleName })).toHaveCount(0)
+    const [confirmed] = await select<{ confirmed_by: string | null }>('checklist_record', `vehicle_name=eq.${encodeURIComponent(shiftVehicleName)}&passed=is.false&select=confirmed_by`)
+    expect(confirmed!.confirmed_by).not.toBeNull()
+    await page.getByTestId('tab-checks').click()
+    await expect(page.getByTestId('check-record').filter({ hasText: '不合格' }).filter({ hasText: shiftVehicleName }).getByTestId('confirmed')).toBeVisible()
+  }
+  finally {
+    await setDisplayName(driverId, null)
+    await setDisplayName(editorId, null)
+  }
+})
+
+test.describe('as a driver', () => {
+  test.use({ storageState: DRIVER_STATE })
+
+  test('drivers open neither the shift log nor the checklists, and read only their own records', async ({ page }) => {
+    for (const path of ['/shifts', '/checklists', '/drivers']) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { name: '今日の運行' })).toBeVisible()
+    }
+    await expect(page.getByRole('link', { name: '乗務記録' })).toHaveCount(0)
+
+    // RLS: the driver reads their own records of the shift log test, not the editor's.
+    test.skip(!shiftVehicleName, 'needs the shift log test')
+    const token = await tokenOf(DRIVER_STATE)
+    const res = await asUser(token, `/rest/v1/checklist_record?vehicle_name=eq.${encodeURIComponent(shiftVehicleName)}&select=user_id`)
+    const rows = await res.json() as { user_id: string }[]
+    const driverId = await ensureStaff(E2E_LIVE_DRIVER_EMAIL, 'driver')
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every(r => r.user_id === driverId)).toBe(true)
+    // The shifts: only the driver's own (as crew), never the editor's takeover.
+    const shifts = await (await asUser(token, `/rest/v1/shift?vehicle_name=eq.${encodeURIComponent(shiftVehicleName)}&select=id`)).json() as unknown[]
+    expect(shifts).toHaveLength(1)
+  })
+})

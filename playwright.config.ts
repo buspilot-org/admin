@@ -28,6 +28,8 @@ export default defineConfig({
         command: 'pnpm generate && pnpm exec wrangler dev --port 3100',
         url: baseURL,
         reuseExistingServer: true,
+        // A Traccar address for the phone setup QR code (shifts.spec.ts).
+        env: { NUXT_PUBLIC_TRACCAR_URL: process.env.NUXT_PUBLIC_TRACCAR_URL ?? 'http://localhost:5055' },
         timeout: 240_000,
       },
 })

@@ -81,6 +81,9 @@ export default defineNuxtConfig({
       // A vehicle position older than this (seconds) during an active trip is
       // reported as stale on the Today page.
       stalePositionSeconds: 120,
+      // Traccar OsmAnd endpoint the vehicle app sends positions to; part of
+      // the phone setup QR code ("Connect a phone"). Empty: no QR code.
+      traccarUrl: '',
     },
   },
 

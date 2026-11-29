@@ -1,0 +1,257 @@
+<script setup lang="ts">
+// Create or edit one checklist: name, moment, vehicles, items. Items are
+// drafts (utils/checklist.ts) until saved. Saving writes the checklist, then
+// its items (one upsert, removed items deleted), then its vehicles. Records
+// keep a copy of questions and answers, so editing never changes the log.
+import { useDisplay } from 'vuetify'
+import type { Database } from '~/types/database.types'
+import type { ChecklistItemRow, ChecklistMoment, ItemDraft, ItemKind } from '~/utils/checklist'
+
+export interface ChecklistFull {
+  id: string
+  name: unknown
+  moment: ChecklistMoment
+  template: string | null
+  active: boolean
+  sort_order: number
+  checklist_item: ChecklistItemRow[]
+  checklist_vehicle: { vehicle_id: string }[]
+}
+
+const props = defineProps<{
+  checklist: ChecklistFull | null
+  vehicles: readonly { id: string, name: string }[]
+}>()
+const open = defineModel<boolean>({ required: true })
+const emit = defineEmits<{ saved: [] }>()
+
+const { t } = useI18n()
+const supabase = useSupabaseClient<Database>()
+const op = useOperator()
+const notify = useNotify()
+const { smAndDown } = useDisplay()
+
+const name = ref<I18nText>({})
+const moment = ref<ChecklistMoment>('shift_start')
+const active = ref(true)
+const appliesTo = ref<'all' | 'some'>('all')
+const vehicleIds = ref<string[]>([])
+const items = ref<ItemDraft[]>([])
+const busy = ref(false)
+
+const isTemplate = computed(() => !!props.checklist?.template)
+
+watch(open, (isOpen) => {
+  if (!isOpen) return
+  const c = props.checklist
+  const langs = op.languages.value
+  name.value = i18nFormValue(c?.name ?? {}, langs)
+  moment.value = c?.moment ?? 'shift_start'
+  active.value = c?.active ?? true
+  vehicleIds.value = c?.checklist_vehicle.map(v => v.vehicle_id) ?? []
+  appliesTo.value = vehicleIds.value.length > 0 ? 'some' : 'all'
+  items.value = [...(c?.checklist_item ?? [])].sort((a, b) => a.position - b.position).map(row => draftFromRow(row, langs))
+}, { immediate: true })
+
+const KIND_ICONS: Record<ItemKind, string> = {
+  yes_no: 'mdi-check-circle-outline',
+  number: 'mdi-numeric',
+  text: 'mdi-text',
+  choice: 'mdi-format-list-bulleted',
+  photo: 'mdi-camera-outline',
+}
+
+function addItem(kind: ItemKind) {
+  items.value = [...items.value, newItemDraft(kind, op.languages.value)]
+}
+function removeItem(i: number) {
+  items.value = items.value.filter((_, j) => j !== i)
+}
+function move(i: number, delta: number) {
+  items.value = moveItem(items.value, i, delta)
+}
+function addOption(d: ItemDraft) {
+  d.options = [...d.options, { value: newOptionValue(d.options), label: i18nFormValue({}, op.languages.value) }]
+}
+function removeOption(d: ItemDraft, value: string) {
+  d.options = d.options.filter(o => o.value !== value)
+  d.passing = d.passing.filter(v => v !== value)
+}
+function togglePassing(d: ItemDraft, value: string, on: boolean | null) {
+  d.passing = on ? [...new Set([...d.passing, value])] : d.passing.filter(v => v !== value)
+}
+// Template items with a key are the fields the regulation asks for.
+const lockedItem = (d: ItemDraft) => isTemplate.value && !!d.key
+
+const errors = computed(() => items.value.map(draftErrors))
+const valid = computed(() =>
+  !!cleanI18nText(name.value)
+  && items.value.length > 0
+  && errors.value.every(e => e.length === 0)
+  && (appliesTo.value === 'all' || vehicleIds.value.length > 0),
+)
+
+async function save() {
+  const operatorId = op.currentId.value
+  if (!valid.value || !operatorId) return
+  busy.value = true
+  try {
+    // 1. The checklist (template: the moment stays, its unique index needs it).
+    const values = { name: cleanI18nText(name.value)!, active: active.value, ...(isTemplate.value ? {} : { moment: moment.value }) }
+    let checklistId = props.checklist?.id
+    if (checklistId) {
+      const { error } = await supabase.from('checklist').update(values).eq('id', checklistId)
+      if (error) throw error
+    }
+    else {
+      checklistId = crypto.randomUUID()
+      const { error } = await supabase.from('checklist').insert({ ...values, id: checklistId, operator_id: operatorId, moment: moment.value })
+      if (error) throw error
+    }
+
+    // 2. Items: delete the removed ones, then write all in their order.
+    const keep = new Set(items.value.map(d => d.id).filter(Boolean))
+    const removed = (props.checklist?.checklist_item ?? []).map(i => i.id).filter(id => !keep.has(id))
+    if (removed.length > 0) {
+      const { error } = await supabase.from('checklist_item').delete().in('id', removed)
+      if (error) throw error
+    }
+    const startCheck = moment.value === 'shift_start'
+    const rows = items.value.map((d, i) => {
+      const row = rowFromDraft(d, (i + 1) * 10)
+      return { ...row, blocks_start: row.blocks_start && startCheck, id: d.id ?? crypto.randomUUID(), operator_id: operatorId, checklist_id: checklistId! }
+    })
+    const { error: itemsError } = await supabase.from('checklist_item').upsert(rows, { onConflict: 'id' })
+    if (itemsError) throw itemsError
+
+    // 3. Vehicles (none = all vehicles).
+    const before = props.checklist?.checklist_vehicle.map(v => v.vehicle_id) ?? []
+    const { add, remove } = diffIds(before, appliesTo.value === 'all' ? [] : vehicleIds.value)
+    if (remove.length > 0) {
+      const { error } = await supabase.from('checklist_vehicle').delete().eq('checklist_id', checklistId).in('vehicle_id', remove)
+      if (error) throw error
+    }
+    if (add.length > 0) {
+      const { error } = await supabase.from('checklist_vehicle').insert(add.map(vehicleId => ({ operator_id: operatorId, checklist_id: checklistId!, vehicle_id: vehicleId })))
+      if (error) throw error
+    }
+    notify.success(t('common.saved'))
+    open.value = false
+  }
+  catch (err) {
+    notify.error(err)
+  }
+  finally {
+    busy.value = false
+    emit('saved')
+  }
+}
+</script>
+
+<template>
+  <v-dialog v-model="open" max-width="760" scrollable :fullscreen="smAndDown">
+    <v-card :title="checklist ? t('checklists.edit') : t('checklists.new')" data-testid="checklist-dialog">
+      <v-card-text>
+        <v-alert v-if="isTemplate" type="info" variant="tonal" density="compact" class="mb-4" icon="mdi-glass-wine" data-testid="alcohol-info">
+          {{ t('checklists.alcoholInfo') }}
+        </v-alert>
+        <I18nTextField v-model="name" :languages="op.languages.value" :label="t('checklists.name')" required />
+        <v-select
+          v-model="moment"
+          :items="CHECKLIST_MOMENTS.map(m => ({ value: m, title: t(`moment.${m}`) }))"
+          :label="t('checklists.moment')"
+          :hint="t(`momentHint.${moment}`)"
+          :disabled="isTemplate"
+          persistent-hint
+          class="mb-3"
+          data-testid="checklist-moment"
+        />
+        <v-radio-group v-model="appliesTo" :label="t('checklists.vehicles')" inline hide-details class="mb-1">
+          <v-radio value="all" :label="t('checklists.allVehicles')" />
+          <v-radio value="some" :label="t('checklists.someVehicles')" data-testid="some-vehicles" />
+        </v-radio-group>
+        <div v-if="appliesTo === 'some'" class="d-flex flex-wrap ga-x-4 mb-2">
+          <v-checkbox v-for="v in vehicles" :key="v.id" v-model="vehicleIds" :value="v.id" :label="v.name" density="compact" hide-details data-testid="checklist-vehicle" />
+          <div v-if="vehicleIds.length === 0" class="text-caption text-error w-100">{{ t('checklists.pickVehicle') }}</div>
+        </div>
+        <v-switch v-model="active" color="primary" :label="t('checklists.active')" :hint="t('checklists.activeHint')" persistent-hint class="mb-4" />
+
+        <h3 class="text-subtitle-1 font-weight-bold mb-2">{{ t('checklists.items') }}</h3>
+        <div v-if="items.length === 0" class="text-body-2 text-medium-emphasis mb-2">{{ t('checklists.noItems') }}</div>
+
+        <v-card v-for="(d, i) in items" :key="d.id ?? `new-${i}`" border flat class="mb-3" data-testid="checklist-item">
+          <v-card-item class="pb-0">
+            <div class="d-flex align-center ga-2">
+              <v-icon :icon="KIND_ICONS[d.kind]" size="small" />
+              <span class="text-body-2 font-weight-bold">{{ i + 1 }}. {{ t(`itemKind.${d.kind}`) }}</span>
+              <v-spacer />
+              <v-btn size="small" variant="text" icon="mdi-arrow-up" :disabled="i === 0" :aria-label="t('checklists.moveUp')" @click="move(i, -1)" />
+              <v-btn size="small" variant="text" icon="mdi-arrow-down" :disabled="i === items.length - 1" :aria-label="t('checklists.moveDown')" @click="move(i, 1)" />
+              <v-btn size="small" variant="text" icon="mdi-delete-outline" :disabled="lockedItem(d)" :aria-label="t('common.delete')" data-testid="remove-item" @click="removeItem(i)" />
+            </div>
+          </v-card-item>
+          <v-card-text>
+            <I18nTextField v-model="d.label" :languages="op.languages.value" :label="t('checklists.question')" required />
+            <I18nTextField v-model="d.help" :languages="op.languages.value" :label="t('checklists.help')" />
+
+            <div v-if="d.kind === 'yes_no'" class="mb-2">
+              <div class="text-caption mb-1">{{ t('checklists.passesWhen') }}</div>
+              <v-btn-toggle v-model="d.expectYesNo" mandatory density="compact" variant="outlined" divided data-testid="expect-yes-no">
+                <v-btn value="any" size="small">{{ t('checklists.anyAnswer') }}</v-btn>
+                <v-btn value="yes" size="small">{{ t('common.yes') }}</v-btn>
+                <v-btn value="no" size="small">{{ t('common.no') }}</v-btn>
+              </v-btn-toggle>
+            </div>
+
+            <div v-else-if="d.kind === 'number'" class="d-flex ga-3">
+              <v-text-field v-model="d.min" type="number" :label="t('checklists.min')" density="compact" data-testid="number-min" />
+              <v-text-field v-model="d.max" type="number" :label="t('checklists.max')" density="compact" data-testid="number-max" />
+            </div>
+            <div v-if="errors[i]?.includes('range')" class="text-caption text-error mb-2">{{ t('checklists.rangeInvalid') }}</div>
+
+            <div v-if="d.kind === 'choice'" class="mb-2">
+              <div class="text-caption mb-1">{{ t('checklists.options') }}</div>
+              <div v-for="o in d.options" :key="o.value" class="d-flex align-start ga-2">
+                <I18nTextField v-model="o.label" :languages="op.languages.value" :label="t('checklists.option')" required class="flex-grow-1" />
+                <v-checkbox
+                  :model-value="d.passing.includes(o.value)"
+                  :label="t('checklists.passes')"
+                  density="compact"
+                  hide-details
+                  @update:model-value="v => togglePassing(d, o.value, v)"
+                />
+                <v-btn size="small" variant="text" icon="mdi-close" :disabled="lockedItem(d) || d.options.length <= 1" :aria-label="t('common.delete')" @click="removeOption(d, o.value)" />
+              </div>
+              <v-btn size="small" variant="text" prepend-icon="mdi-plus" @click="addOption(d)">{{ t('checklists.addOption') }}</v-btn>
+            </div>
+
+            <div class="d-flex flex-wrap ga-x-6">
+              <v-switch v-model="d.required" color="primary" :label="t('checklists.required')" density="compact" hide-details />
+              <v-switch
+                v-if="moment === 'shift_start'"
+                v-model="d.blocksStart"
+                color="error"
+                :label="t('checklists.blocksStart')"
+                :disabled="!canFail(d)"
+                density="compact"
+                hide-details
+                data-testid="blocks-start"
+              />
+            </div>
+            <div v-if="moment === 'shift_start' && !canFail(d) && d.kind !== 'text' && d.kind !== 'photo'" class="text-caption text-medium-emphasis">{{ t('checklists.blocksNeedsExpectation') }}</div>
+          </v-card-text>
+        </v-card>
+
+        <div class="d-flex flex-wrap align-center ga-2">
+          <span class="text-body-2">{{ t('checklists.addItem') }}</span>
+          <v-btn v-for="k in ITEM_KINDS" :key="k" size="small" variant="tonal" :prepend-icon="KIND_ICONS[k]" :data-testid="`add-item-${k}`" @click="addItem(k)">{{ t(`itemKind.${k}`) }}</v-btn>
+        </div>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" @click="open = false">{{ t('common.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" :loading="busy" :disabled="!valid" data-testid="save-checklist" @click="save">{{ t('common.save') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+</template>

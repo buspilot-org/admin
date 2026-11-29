@@ -129,6 +129,116 @@ isOneToOne: false
       referencedColumns: ["operator_id","id"]
     }
                   ]
+                },"checklist": {
+                  Row: {
+                    "active": boolean,"created_at": string,"id": string,"moment": Database["public"]['Enums']["checklist_moment"],"name": NonNullable<Json>,"operator_id": string,"sort_order": number,"template": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"moment": Database["public"]['Enums']["checklist_moment"],"name": NonNullable<Json>,"operator_id": string,"sort_order"?: number,"template"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"moment"?: Database["public"]['Enums']["checklist_moment"],"name"?: NonNullable<Json>,"operator_id"?: string,"sort_order"?: number,"template"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checklist_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"checklist_item": {
+                  Row: {
+                    "blocks_start": boolean,"checklist_id": string,"created_at": string,"expected": Json | null,"help": Json | null,"id": string,"key": string | null,"kind": Database["public"]['Enums']["checklist_item_kind"],"label": NonNullable<Json>,"operator_id": string,"options": Json | null,"position": number,"required": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocks_start"?: boolean,"checklist_id": string,"created_at"?: string,"expected"?: Json | null,"help"?: Json | null,"id"?: string,"key"?: string | null,"kind": Database["public"]['Enums']["checklist_item_kind"],"label": NonNullable<Json>,"operator_id": string,"options"?: Json | null,"position"?: number,"required"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "blocks_start"?: boolean,"checklist_id"?: string,"created_at"?: string,"expected"?: Json | null,"help"?: Json | null,"id"?: string,"key"?: string | null,"kind"?: Database["public"]['Enums']["checklist_item_kind"],"label"?: NonNullable<Json>,"operator_id"?: string,"options"?: Json | null,"position"?: number,"required"?: boolean,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checklist_item_operator_id_checklist_id_fkey"
+      columns: ["operator_id","checklist_id"]
+isOneToOne: false
+      referencedRelation: "checklist"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"checklist_record": {
+                  Row: {
+                    "answers": NonNullable<Json>,"blocking_failed": boolean,"checked_at": string,"checklist_id": string | null,"checklist_name": NonNullable<Json>,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"device_id": string | null,"id": string,"moment": Database["public"]['Enums']["checklist_moment"],"operator_id": string,"passed": boolean,"shift_id": string | null,"template": string | null,"trip_instance_id": string | null,"user_id": string | null,"user_name": string | null,"vehicle_id": string | null,"vehicle_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answers": NonNullable<Json>,"blocking_failed": boolean,"checked_at"?: string,"checklist_id"?: string | null,"checklist_name": NonNullable<Json>,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"device_id"?: string | null,"id"?: string,"moment": Database["public"]['Enums']["checklist_moment"],"operator_id": string,"passed": boolean,"shift_id"?: string | null,"template"?: string | null,"trip_instance_id"?: string | null,"user_id"?: string | null,"user_name"?: string | null,"vehicle_id"?: string | null,"vehicle_name": string
+                  }
+                  Update: {
+                    "answers"?: NonNullable<Json>,"blocking_failed"?: boolean,"checked_at"?: string,"checklist_id"?: string | null,"checklist_name"?: NonNullable<Json>,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"device_id"?: string | null,"id"?: string,"moment"?: Database["public"]['Enums']["checklist_moment"],"operator_id"?: string,"passed"?: boolean,"shift_id"?: string | null,"template"?: string | null,"trip_instance_id"?: string | null,"user_id"?: string | null,"user_name"?: string | null,"vehicle_id"?: string | null,"vehicle_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checklist_record_operator_id_checklist_id_fkey"
+      columns: ["operator_id","checklist_id"]
+isOneToOne: false
+      referencedRelation: "checklist"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "checklist_record_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "checklist_record_operator_id_shift_id_fkey"
+      columns: ["operator_id","shift_id"]
+isOneToOne: false
+      referencedRelation: "shift"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "checklist_record_operator_id_trip_instance_id_fkey"
+      columns: ["operator_id","trip_instance_id"]
+isOneToOne: false
+      referencedRelation: "trip_instance"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "checklist_record_operator_id_vehicle_id_fkey"
+      columns: ["operator_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicle"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"checklist_vehicle": {
+                  Row: {
+                    "checklist_id": string,"operator_id": string,"vehicle_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checklist_id": string,"operator_id": string,"vehicle_id": string
+                  }
+                  Update: {
+                    "checklist_id"?: string,"operator_id"?: string,"vehicle_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checklist_vehicle_operator_id_checklist_id_fkey"
+      columns: ["operator_id","checklist_id"]
+isOneToOne: false
+      referencedRelation: "checklist"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "checklist_vehicle_operator_id_vehicle_id_fkey"
+      columns: ["operator_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicle"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
                 },"device": {
                   Row: {
                     "created_at": string,"id": string,"language": string | null,"last_seen_at": string,"platform": Database["public"]['Enums']["device_platform"] | null,"push_token": string | null
@@ -237,14 +347,14 @@ isOneToOne: false
                   ]
                 },"operator": {
                   Row: {
-                    "boarding_check_enabled": boolean,"branding": NonNullable<Json>,"created_at": string,"default_visibility": Database["public"]['Enums']["route_visibility"],"id": string,"languages": (string)[],"name": NonNullable<Json>,"plan": string,"slug": string,"timezone": string,"updated_at": string
+                    "boarding_check_enabled": boolean,"branding": NonNullable<Json>,"created_at": string,"default_visibility": Database["public"]['Enums']["route_visibility"],"id": string,"languages": (string)[],"name": NonNullable<Json>,"plan": string,"shift_end_margin_minutes": number,"shift_idle_end_minutes": number,"shift_log_retention_days": number,"slug": string,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "boarding_check_enabled"?: boolean,"branding"?: NonNullable<Json>,"created_at"?: string,"default_visibility"?: Database["public"]['Enums']["route_visibility"],"id"?: string,"languages"?: (string)[],"name": NonNullable<Json>,"plan"?: string,"slug": string,"timezone"?: string,"updated_at"?: string
+                    "boarding_check_enabled"?: boolean,"branding"?: NonNullable<Json>,"created_at"?: string,"default_visibility"?: Database["public"]['Enums']["route_visibility"],"id"?: string,"languages"?: (string)[],"name": NonNullable<Json>,"plan"?: string,"shift_end_margin_minutes"?: number,"shift_idle_end_minutes"?: number,"shift_log_retention_days"?: number,"slug": string,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "boarding_check_enabled"?: boolean,"branding"?: NonNullable<Json>,"created_at"?: string,"default_visibility"?: Database["public"]['Enums']["route_visibility"],"id"?: string,"languages"?: (string)[],"name"?: NonNullable<Json>,"plan"?: string,"slug"?: string,"timezone"?: string,"updated_at"?: string
+                    "boarding_check_enabled"?: boolean,"branding"?: NonNullable<Json>,"created_at"?: string,"default_visibility"?: Database["public"]['Enums']["route_visibility"],"id"?: string,"languages"?: (string)[],"name"?: NonNullable<Json>,"plan"?: string,"shift_end_margin_minutes"?: number,"shift_idle_end_minutes"?: number,"shift_log_retention_days"?: number,"slug"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -298,6 +408,64 @@ isOneToOne: false
       columns: ["operator_id","stop_id"]
 isOneToOne: false
       referencedRelation: "stop_location"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"planned_shift": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"ends_at": string,"id": string,"note": string | null,"operator_id": string,"service_date": string,"starts_at": string,"updated_at": string,"user_id": string | null,"vehicle_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"note"?: string | null,"operator_id": string,"service_date": string,"starts_at": string,"updated_at"?: string,"user_id"?: string | null,"vehicle_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"note"?: string | null,"operator_id"?: string,"service_date"?: string,"starts_at"?: string,"updated_at"?: string,"user_id"?: string | null,"vehicle_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "planned_shift_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "planned_shift_operator_id_user_id_fkey"
+      columns: ["operator_id","user_id"]
+isOneToOne: false
+      referencedRelation: "staff_role"
+      referencedColumns: ["operator_id","user_id"]
+    },{
+      foreignKeyName: "planned_shift_operator_id_vehicle_id_fkey"
+      columns: ["operator_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicle"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"planned_shift_trip": {
+                  Row: {
+                    "operator_id": string,"planned_shift_id": string,"trip_instance_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "operator_id": string,"planned_shift_id": string,"trip_instance_id": string
+                  }
+                  Update: {
+                    "operator_id"?: string,"planned_shift_id"?: string,"trip_instance_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "planned_shift_trip_operator_id_planned_shift_id_fkey"
+      columns: ["operator_id","planned_shift_id"]
+isOneToOne: false
+      referencedRelation: "planned_shift"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "planned_shift_trip_operator_id_trip_instance_id_fkey"
+      columns: ["operator_id","trip_instance_id"]
+isOneToOne: false
+      referencedRelation: "trip_instance"
       referencedColumns: ["operator_id","id"]
     }
                   ]
@@ -419,6 +587,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"shift": {
+                  Row: {
+                    "created_at": string,"ended_at": string | null,"ended_by": string | null,"ended_how": Database["public"]['Enums']["shift_ended_how"] | null,"id": string,"operator_id": string,"planned_shift_id": string | null,"started_at": string,"started_by": string | null,"takeover_of": string | null,"tracking_device_id": string | null,"updated_at": string,"vehicle_id": string | null,"vehicle_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"ended_how"?: Database["public"]['Enums']["shift_ended_how"] | null,"id"?: string,"operator_id": string,"planned_shift_id"?: string | null,"started_at"?: string,"started_by"?: string | null,"takeover_of"?: string | null,"tracking_device_id"?: string | null,"updated_at"?: string,"vehicle_id"?: string | null,"vehicle_name": string
+                  }
+                  Update: {
+                    "created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"ended_how"?: Database["public"]['Enums']["shift_ended_how"] | null,"id"?: string,"operator_id"?: string,"planned_shift_id"?: string | null,"started_at"?: string,"started_by"?: string | null,"takeover_of"?: string | null,"tracking_device_id"?: string | null,"updated_at"?: string,"vehicle_id"?: string | null,"vehicle_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shift_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_operator_id_planned_shift_id_fkey"
+      columns: ["operator_id","planned_shift_id"]
+isOneToOne: false
+      referencedRelation: "planned_shift"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "shift_operator_id_takeover_of_fkey"
+      columns: ["operator_id","takeover_of"]
+isOneToOne: false
+      referencedRelation: "shift"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "shift_operator_id_vehicle_id_fkey"
+      columns: ["operator_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicle"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"shift_crew": {
+                  Row: {
+                    "joined_at": string,"left_at": string | null,"operator_id": string,"role": Database["public"]['Enums']["crew_role"],"shift_id": string,"tracking": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "joined_at"?: string,"left_at"?: string | null,"operator_id": string,"role": Database["public"]['Enums']["crew_role"],"shift_id": string,"tracking"?: boolean,"user_id": string
+                  }
+                  Update: {
+                    "joined_at"?: string,"left_at"?: string | null,"operator_id"?: string,"role"?: Database["public"]['Enums']["crew_role"],"shift_id"?: string,"tracking"?: boolean,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shift_crew_operator_id_shift_id_fkey"
+      columns: ["operator_id","shift_id"]
+isOneToOne: false
+      referencedRelation: "shift"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
                 },"staff_role": {
                   Row: {
                     "created_at": string,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"user_id": string
@@ -525,6 +751,26 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "tag_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tracking_device": {
+                  Row: {
+                    "created_at": string,"device_id": string,"last_used_at": string,"operator_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"device_id": string,"last_used_at"?: string,"operator_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"device_id"?: string,"last_used_at"?: string,"operator_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tracking_device_operator_id_fkey"
       columns: ["operator_id"]
 isOneToOne: false
       referencedRelation: "operator"
@@ -705,14 +951,14 @@ isOneToOne: false
                   ]
                 },"vehicle": {
                   Row: {
-                    "active": boolean,"capacity": number | null,"created_at": string,"id": string,"name": string,"operator_id": string,"traccar_device_id": string | null,"updated_at": string
+                    "active": boolean,"capacity": number | null,"created_at": string,"id": string,"name": string,"operator_id": string,"sign_in_required": boolean,"traccar_device_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"capacity"?: number | null,"created_at"?: string,"id"?: string,"name": string,"operator_id": string,"traccar_device_id"?: string | null,"updated_at"?: string
+                    "active"?: boolean,"capacity"?: number | null,"created_at"?: string,"id"?: string,"name": string,"operator_id": string,"sign_in_required"?: boolean,"traccar_device_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"capacity"?: number | null,"created_at"?: string,"id"?: string,"name"?: string,"operator_id"?: string,"traccar_device_id"?: string | null,"updated_at"?: string
+                    "active"?: boolean,"capacity"?: number | null,"created_at"?: string,"id"?: string,"name"?: string,"operator_id"?: string,"sign_in_required"?: boolean,"traccar_device_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -765,17 +1011,29 @@ isOneToOne: false
                   ]
                 },"vehicle_state": {
                   Row: {
-                    "accuracy_m": number | null,"heading": number | null,"location": unknown,"operator_id": string,"recorded_at": string,"speed_kmh": number | null,"trip_instance_id": string | null,"updated_at": string,"vehicle_id": string
+                    "accuracy_m": number | null,"at_stop_id": string | null,"heading": number | null,"last_trip_ended_at": string | null,"location": unknown,"operator_id": string,"phase": string,"recorded_at": string,"speed_kmh": number | null,"trip_instance_id": string | null,"updated_at": string,"vehicle_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accuracy_m"?: number | null,"heading"?: number | null,"location"?: unknown,"operator_id": string,"recorded_at": string,"speed_kmh"?: number | null,"trip_instance_id"?: string | null,"updated_at"?: string,"vehicle_id": string
+                    "accuracy_m"?: number | null,"at_stop_id"?: string | null,"heading"?: number | null,"last_trip_ended_at"?: string | null,"location"?: unknown,"operator_id": string,"phase": string,"recorded_at": string,"speed_kmh"?: number | null,"trip_instance_id"?: string | null,"updated_at"?: string,"vehicle_id": string
                   }
                   Update: {
-                    "accuracy_m"?: number | null,"heading"?: number | null,"location"?: unknown,"operator_id"?: string,"recorded_at"?: string,"speed_kmh"?: number | null,"trip_instance_id"?: string | null,"updated_at"?: string,"vehicle_id"?: string
+                    "accuracy_m"?: number | null,"at_stop_id"?: string | null,"heading"?: number | null,"last_trip_ended_at"?: string | null,"location"?: unknown,"operator_id"?: string,"phase"?: string,"recorded_at"?: string,"speed_kmh"?: number | null,"trip_instance_id"?: string | null,"updated_at"?: string,"vehicle_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "vehicle_state_at_stop_fkey"
+      columns: ["operator_id","at_stop_id"]
+isOneToOne: false
+      referencedRelation: "stop"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "vehicle_state_at_stop_fkey"
+      columns: ["operator_id","at_stop_id"]
+isOneToOne: false
+      referencedRelation: "stop_location"
+      referencedColumns: ["operator_id","id"]
+    },{
       foreignKeyName: "vehicle_state_operator_id_trip_instance_id_fkey"
       columns: ["operator_id","trip_instance_id"]
 isOneToOne: false
@@ -815,13 +1073,25 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "create_invite_code":
+            "confirm_checklist_record":
+{ Args: { "p_record_id": string }; Returns: Json
+                           },
+"create_alcohol_check_template":
+{ Args: { "p_operator_id": string }; Returns: (string)[]
+                           },
+"create_invite_code":
 { Args: { "p_audience_id": string,"p_expires_at"?: string,"p_label"?: string,"p_max_uses"?: number }; Returns: {
               "code": string,"invite_code_id": string
             }[]
                            },
 "delete_my_device":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"end_shift":
+{ Args: { "p_shift_id": string }; Returns: Json
+                           },
+"join_shift":
+{ Args: { "p_shift_id": string }; Returns: Json
                            },
 "my_routes":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -860,10 +1130,16 @@ isOneToOne: false
 { Args: { "p_from": string,"p_operator_id"?: string,"p_to": string }; Returns: {
               "calendar_id": string,"national_holiday": Json,"operator_id": string,"service_date": string
             }[]
+                           },
+"start_shift":
+{ Args: { "p_device_id"?: string,"p_planned_shift_id"?: string,"p_takeover"?: boolean,"p_vehicle_id": string }; Returns: Json
+                           },
+"submit_checklist":
+{ Args: { "p_answers": Json,"p_checklist_id": string,"p_device_id"?: string,"p_shift_id"?: string,"p_trip_instance_id"?: string,"p_vehicle_id": string }; Returns: Json
                            }
           }
           Enums: {
-            "alert_kind": "approaching"|"passed"|"delayed"|"cancelled","alert_trigger": "minutes"|"stops","boarding_event_kind": "boarded"|"alighted"|"on_board_at_trip_end","calendar_exception_type": "added"|"removed","device_platform": "ios"|"android"|"web","post_category": "cancellation"|"delay"|"general"|"event","route_recording_status": "recording"|"review"|"converted"|"discarded","route_visibility": "public"|"invited_map"|"invited_eta","shape_source": "recording"|"drawn"|"import","staff_role_kind": "owner"|"editor"|"driver","stop_event_state": "upcoming"|"approaching"|"arrived"|"departed"|"passed","trip_instance_kind": "scheduled"|"live","trip_instance_status": "planned"|"active"|"completed"|"cancelled","trip_started_by": "schedule"|"driver","vehicle_event_type": "tag_seen"|"tag_gone"|"tags_on_board"|"device_health"
+            "alert_kind": "approaching"|"passed"|"delayed"|"cancelled","alert_trigger": "minutes"|"stops","boarding_event_kind": "boarded"|"alighted"|"on_board_at_trip_end","calendar_exception_type": "added"|"removed","checklist_item_kind": "yes_no"|"number"|"text"|"choice"|"photo","checklist_moment": "shift_start"|"shift_end"|"before_trip","crew_role": "driver"|"assistant","device_platform": "ios"|"android"|"web","post_category": "cancellation"|"delay"|"general"|"event","route_recording_status": "recording"|"review"|"converted"|"discarded","route_visibility": "public"|"invited_map"|"invited_eta","shape_source": "recording"|"drawn"|"import","shift_ended_how": "by_hand"|"automatic"|"takeover","staff_role_kind": "owner"|"editor"|"driver","stop_event_state": "upcoming"|"approaching"|"arrived"|"departed"|"passed","trip_instance_kind": "scheduled"|"live","trip_instance_status": "planned"|"active"|"completed"|"cancelled","trip_started_by": "schedule"|"driver","vehicle_event_type": "tag_seen"|"tag_gone"|"tags_on_board"|"device_health"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -979,7 +1255,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "alert_kind": ["approaching", "passed", "delayed", "cancelled"],"alert_trigger": ["minutes", "stops"],"boarding_event_kind": ["boarded", "alighted", "on_board_at_trip_end"],"calendar_exception_type": ["added", "removed"],"device_platform": ["ios", "android", "web"],"post_category": ["cancellation", "delay", "general", "event"],"route_recording_status": ["recording", "review", "converted", "discarded"],"route_visibility": ["public", "invited_map", "invited_eta"],"shape_source": ["recording", "drawn", "import"],"staff_role_kind": ["owner", "editor", "driver"],"stop_event_state": ["upcoming", "approaching", "arrived", "departed", "passed"],"trip_instance_kind": ["scheduled", "live"],"trip_instance_status": ["planned", "active", "completed", "cancelled"],"trip_started_by": ["schedule", "driver"],"vehicle_event_type": ["tag_seen", "tag_gone", "tags_on_board", "device_health"]
+            "alert_kind": ["approaching", "passed", "delayed", "cancelled"],"alert_trigger": ["minutes", "stops"],"boarding_event_kind": ["boarded", "alighted", "on_board_at_trip_end"],"calendar_exception_type": ["added", "removed"],"checklist_item_kind": ["yes_no", "number", "text", "choice", "photo"],"checklist_moment": ["shift_start", "shift_end", "before_trip"],"crew_role": ["driver", "assistant"],"device_platform": ["ios", "android", "web"],"post_category": ["cancellation", "delay", "general", "event"],"route_recording_status": ["recording", "review", "converted", "discarded"],"route_visibility": ["public", "invited_map", "invited_eta"],"shape_source": ["recording", "drawn", "import"],"shift_ended_how": ["by_hand", "automatic", "takeover"],"staff_role_kind": ["owner", "editor", "driver"],"stop_event_state": ["upcoming", "approaching", "arrived", "departed", "passed"],"trip_instance_kind": ["scheduled", "live"],"trip_instance_status": ["planned", "active", "completed", "cancelled"],"trip_started_by": ["schedule", "driver"],"vehicle_event_type": ["tag_seen", "tag_gone", "tags_on_board", "device_health"]
           }
         }
 } as const

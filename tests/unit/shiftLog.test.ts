@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'vitest'
+import {
+  awaitingConfirmation,
+  csvField,
+  dateRange,
+  daysBefore,
+  formatAnswer,
+  formatDateTime,
+  namesFromRecords,
+  readAnswers,
+  recordsCsv,
+  shiftsCsv,
+  sortedCrew,
+  toCsv,
+  tripsInShift,
+} from '../../app/utils/shiftLog'
+import type { CsvContext, RecordRow, ShiftRow } from '../../app/utils/shiftLog'
+import { personLabel } from '../../app/utils/drivers'
+
+const TZ = 'Asia/Tokyo'
+const LABELS = { yes: 'Yes', no: 'No', photo: 'Photo' }
+
+const ctx: CsvContext = {
+  timeZone: TZ,
+  locale: 'en',
+  languages: ['ja', 'en'],
+  name: id => (id ? `N:${id}` : ''),
+  t: key => key,
+  answer: LABELS,
+  optionLabel: (itemId, value) => (itemId === 'm' && value === 'video' ? 'Video call' : null),
+}
+
+function record(over: Partial<RecordRow> = {}): RecordRow {
+  return {
+    id: 'r1',
+    checklist_id: 'c1',
+    checklist_name: { ja: '乗務前アルコールチェック', en: 'Alcohol check before driving' },
+    template: 'alcohol_check',
+    moment: 'shift_start',
+    shift_id: 's1',
+    vehicle_name: 'Bus 1',
+    user_id: 'u1',
+    user_name: 'Tanaka',
+    answers: [
+      { item_id: 'c', key: 'checked_by', label: { ja: '確認者', en: 'Checked by' }, kind: 'text', value: 'Sato', ok: true },
+      { item_id: 'm', key: 'method', label: { en: 'Method' }, kind: 'choice', value: 'video', ok: true },
+      { item_id: 'r', key: 'reading', label: { en: 'Reading (mg/L)' }, kind: 'number', value: 0, ok: true },
+      { item_id: 'd', key: 'alcohol_detected', label: { en: 'Alcohol detected' }, kind: 'yes_no', value: false, ok: true },
+    ],
+    passed: true,
+    blocking_failed: false,
+    checked_at: '2026-11-28T22:35:00Z',
+    confirmed_by: null,
+    confirmed_at: null,
+    ...over,
+  }
+}
+
+const shift: ShiftRow = {
+  id: 's1',
+  vehicle_id: 'v1',
+  vehicle_name: 'Bus 1',
+  started_at: '2026-11-28T22:40:00Z',
+  started_by: 'u1',
+  ended_at: '2026-11-29T03:00:00Z',
+  ended_how: 'automatic',
+  ended_by: null,
+  takeover_of: null,
+  tracking_device_id: null,
+  shift_crew: [
+    { user_id: 'u2', role: 'assistant', tracking: false, joined_at: '2026-11-28T22:45:00Z', left_at: null },
+    { user_id: 'u1', role: 'driver', tracking: true, joined_at: '2026-11-28T22:40:00Z', left_at: null },
+  ],
+}
+
+describe('answers', () => {
+  it('reads records defensively', () => {
+    expect(readAnswers(null)).toEqual([])
+    expect(readAnswers([null, 3, { kind: 'yes_no', value: true }])).toEqual([
+      { item_id: null, key: null, label: undefined, kind: 'yes_no', value: true, ok: true },
+    ])
+    expect(readAnswers([{ ok: false }])[0]!.ok).toBe(false)
+  })
+
+  it('formats by kind', () => {
+    const [checkedBy, method, reading, detected] = readAnswers(record().answers)
+    expect(formatAnswer(checkedBy!, LABELS)).toBe('Sato')
+    expect(formatAnswer(method!, LABELS, ctx.optionLabel)).toBe('Video call')
+    expect(formatAnswer(method!, LABELS)).toBe('video')
+    expect(formatAnswer(reading!, LABELS)).toBe('0')
+    expect(formatAnswer(detected!, LABELS)).toBe('No')
+    expect(formatAnswer({ item_id: null, key: null, label: {}, kind: 'photo', value: 'op/1.jpg', ok: true }, LABELS)).toBe('Photo')
+    expect(formatAnswer({ item_id: null, key: null, label: {}, kind: 'text', value: null, ok: true }, LABELS)).toBe('')
+  })
+})
+
+describe('shift log', () => {
+  it('takes names from the newest record', () => {
+    const names = namesFromRecords([
+      { user_id: 'u1', user_name: 'Old', checked_at: '2026-11-01T00:00:00Z' },
+      { user_id: 'u1', user_name: 'New', checked_at: '2026-11-02T00:00:00Z' },
+      { user_id: 'u2', user_name: '  ', checked_at: '2026-11-02T00:00:00Z' },
+      { user_id: null, user_name: 'Gone', checked_at: '2026-11-02T00:00:00Z' },
+    ])
+    expect([...names]).toEqual([['u1', 'New']])
+    const labels = { you: 'You', driver: 'Driver', unknown: 'Unknown' }
+    expect(personLabel('u1', names, null, labels)).toBe('New')
+    expect(personLabel('u1', names, 'u1', labels)).toBe('New (You)')
+    expect(personLabel('abcdef1234', names, null, labels)).toBe('Driver abcdef12')
+    expect(personLabel(null, names, null, labels)).toBe('Unknown')
+  })
+
+  it('finds the trips the vehicle started during the shift', () => {
+    const trips = [
+      { id: 'before', vehicle_id: 'v1', started_at: '2026-11-28T22:00:00Z', ended_at: null },
+      { id: 't2', vehicle_id: 'v1', started_at: '2026-11-29T01:00:00Z', ended_at: null },
+      { id: 't1', vehicle_id: 'v1', started_at: '2026-11-28T23:00:00Z', ended_at: null },
+      { id: 'other', vehicle_id: 'v2', started_at: '2026-11-28T23:00:00Z', ended_at: null },
+      { id: 'never', vehicle_id: 'v1', started_at: null, ended_at: null },
+      { id: 'after', vehicle_id: 'v1', started_at: '2026-11-29T04:00:00Z', ended_at: null },
+    ]
+    expect(tripsInShift(shift, trips).map(t => t.id)).toEqual(['t1', 't2'])
+    // An open shift runs until now.
+    const open = { ...shift, ended_at: null }
+    expect(tripsInShift(open, trips, new Date('2026-11-29T05:00:00Z')).map(t => t.id)).toEqual(['t1', 't2', 'after'])
+    expect(tripsInShift({ ...shift, vehicle_id: null }, trips)).toEqual([])
+  })
+
+  it('lists failed checks nobody confirmed', () => {
+    const list = [
+      record({ id: 'ok' }),
+      record({ id: 'failed', passed: false }),
+      record({ id: 'done', passed: false, confirmed_at: '2026-11-29T00:00:00Z' }),
+    ]
+    expect(awaitingConfirmation(list).map(r => r.id)).toEqual(['failed'])
+  })
+
+  it('puts the driver first', () => {
+    expect(sortedCrew(shift.shift_crew).map(c => c.user_id)).toEqual(['u1', 'u2'])
+  })
+
+  it('works with local dates', () => {
+    expect(formatDateTime('2026-11-28T22:40:00Z', TZ)).toBe('2026-11-29 07:40')
+    expect(formatDateTime(null, TZ)).toBe('')
+    expect(dateRange('2026-11-23', '2026-11-29', TZ)).toEqual({
+      start: '2026-11-22T15:00:00.000Z',
+      end: '2026-11-29T15:00:00.000Z',
+    })
+    expect(daysBefore('2026-12-03', 6)).toBe('2026-11-27')
+    expect(daysBefore('2026-03-01', 1)).toBe('2026-02-28')
+  })
+})
+
+describe('CSV', () => {
+  it('quotes and defuses formulas', () => {
+    expect(csvField('a,b')).toBe('"a,b"')
+    expect(csvField('say "hi"')).toBe('"say ""hi"""')
+    expect(csvField('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"')
+    expect(csvField('-1')).toBe('\'-1')
+    expect(csvField(-1)).toBe('-1')
+    expect(csvField(null)).toBe('')
+    expect(toCsv([['a', 1], ['b', true]])).toBe('a,1\r\nb,true\r\n')
+  })
+
+  it('exports one row per shift', () => {
+    const csv = shiftsCsv([shift], [{ id: 't1', vehicle_id: 'v1', started_at: '2026-11-28T23:00:00Z', ended_at: null, label: '08:00 A' }], ctx)
+    const [header, row] = csv.trim().split('\r\n')
+    expect(header).toBe('csv.vehicle,csv.startedAt,csv.endedAt,csv.endedHow,csv.driver,csv.assistants,csv.tracking,csv.trips,csv.handover,csv.shiftId')
+    expect(row).toBe('Bus 1,2026-11-29 07:40,2026-11-29 12:00,endedHow.automatic,N:u1,N:u2,csv.yes,08:00 A,,s1')
+  })
+
+  it('exports checklist records with one column per question', () => {
+    const failed = record({
+      id: 'r2',
+      passed: false,
+      blocking_failed: true,
+      confirmed_by: 'u9',
+      confirmed_at: '2026-11-29T00:00:00Z',
+      answers: [
+        { item_id: 'd', key: 'alcohol_detected', label: { en: 'Alcohol detected' }, kind: 'yes_no', value: true, ok: false },
+        { item_id: 'x', key: null, label: { en: 'Note' }, kind: 'text', value: 'checked, ok', ok: true },
+      ],
+    })
+    const lines = recordsCsv([record(), failed], ctx).trim().split('\r\n')
+    expect(lines[0]).toBe('csv.checkedAt,csv.checklist,csv.moment,csv.vehicle,csv.person,csv.result,csv.failedItems,csv.confirmedBy,csv.confirmedAt,Checked by,Method,Reading (mg/L),Alcohol detected,Note')
+    expect(lines[1]).toBe('2026-11-29 07:35,Alcohol check before driving,moment.shift_start,Bus 1,Tanaka,checks.passed,,,,Sato,Video call,0,No,')
+    expect(lines[2]).toBe('2026-11-29 07:35,Alcohol check before driving,moment.shift_start,Bus 1,Tanaka,checks.failed,Alcohol detected,N:u9,2026-11-29 09:00,,,,Yes,"checked, ok"')
+  })
+})
+
+describe('phone setup QR code', async () => {
+  const { isSecretKey, phoneSetupPayload } = await import('../../app/utils/phoneSetup')
+  const base = {
+    supabaseUrl: 'https://abc.supabase.co',
+    supabaseKey: 'sb_publishable_x',
+    traccarUrl: 'https://traccar.example.org:5055',
+    operatorId: 'd0000000-0000-4000-8000-000000000001',
+    operatorName: 'さくら幼稚園',
+    phone: 'personal' as const,
+  }
+
+  it('builds the v1 payload', () => {
+    const r = phoneSetupPayload(base)
+    expect(r).toEqual({ localOnly: false, payload: expect.any(String) })
+    expect(JSON.parse((r as { payload: string }).payload)).toEqual({ t: 'buspilot-setup', v: 1, ...base })
+  })
+
+  it('refuses what the app refuses', () => {
+    expect(phoneSetupPayload({ ...base, traccarUrl: ' ' })).toEqual({ problem: 'traccarMissing' })
+    expect(phoneSetupPayload({ ...base, traccarUrl: 'http://traccar.example.org' })).toEqual({ problem: 'badUrl' })
+    expect(phoneSetupPayload({ ...base, supabaseKey: 'sb_secret_abc' })).toEqual({ problem: 'secretKey' })
+    const payload = btoa(JSON.stringify({ role: 'service_role' })).replace(/=+$/, '')
+    expect(isSecretKey(`eyJhbGciOiJIUzI1NiJ9.${payload}.sig`)).toBe(true)
+    expect(isSecretKey(`eyJhbGciOiJIUzI1NiJ9.${btoa(JSON.stringify({ role: 'anon' }))}.sig`)).toBe(false)
+  })
+
+  it('marks a local stack and caps the name', () => {
+    const r = phoneSetupPayload({ ...base, supabaseUrl: 'http://127.0.0.1:55321', traccarUrl: 'http://localhost:5055', operatorName: 'あ'.repeat(120) })
+    expect('localOnly' in r && r.localOnly).toBe(true)
+    expect(JSON.parse((r as { payload: string }).payload).operatorName).toHaveLength(100)
+  })
+})

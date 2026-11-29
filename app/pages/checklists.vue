@@ -1,0 +1,139 @@
+<script setup lang="ts">
+// Checklists (server#29): checks staff run in the vehicle app at shift
+// start, shift end or before each trip, like a pilot's pre-flight checks.
+// The built-in alcohol check (アルコールチェック) is created by the server
+// (create_alcohol_check_template); its records are kept exactly one year.
+import type { Database } from '~/types/database.types'
+import type { ChecklistFull } from '~/components/ChecklistDialog.vue'
+
+definePageMeta({ roles: ['owner', 'editor'] })
+
+const { t } = useI18n()
+const supabase = useSupabaseClient<Database>()
+const op = useOperator()
+const notify = useNotify()
+const text = useText()
+
+const checklists = shallowRef<ChecklistFull[]>([])
+const vehicles = shallowRef<{ id: string, name: string }[]>([])
+
+const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
+  const [c, v] = await Promise.all([
+    supabase
+      .from('checklist')
+      .select('id, name, moment, template, active, sort_order, checklist_item(id, key, label, help, kind, required, expected, options, blocks_start, position), checklist_vehicle(vehicle_id)')
+      .eq('operator_id', operatorId)
+      .order('sort_order')
+      .order('created_at'),
+    supabase.from('vehicle').select('id, name').eq('operator_id', operatorId).order('name'),
+  ])
+  if (isStale()) return
+  for (const res of [c, v]) if (res.error) throw res.error
+  checklists.value = (c.data ?? []) as unknown as ChecklistFull[]
+  vehicles.value = v.data ?? []
+})
+
+const byMoment = computed(() => CHECKLIST_MOMENTS
+  .map(m => ({ moment: m, lists: checklists.value.filter(c => c.moment === m) }))
+  .filter(g => g.lists.length > 0))
+const missingAlcohol = computed(() => missingAlcoholMoments(checklists.value))
+const vehicleName = (id: string) => vehicles.value.find(v => v.id === id)?.name ?? '—'
+const blockingCount = (c: ChecklistFull) => c.checklist_item.filter(i => i.blocks_start).length
+
+// Editor
+const dialog = ref(false)
+const editing = ref<ChecklistFull | null>(null)
+function openDialog(c: ChecklistFull | null) {
+  editing.value = c
+  dialog.value = true
+}
+
+// Alcohol check template
+const creating = ref(false)
+async function addAlcoholCheck() {
+  const operatorId = op.currentId.value
+  if (!operatorId) return
+  creating.value = true
+  const { error: err } = await supabase.rpc('create_alcohol_check_template', { p_operator_id: operatorId })
+  creating.value = false
+  if (err) return notify.error(err)
+  notify.success(t('checklists.alcoholAdded'))
+  await reload()
+}
+
+// Delete
+const deleteDialog = ref(false)
+const deleting = ref<ChecklistFull | null>(null)
+const busy = ref(false)
+function askDelete(c: ChecklistFull) {
+  deleting.value = c
+  deleteDialog.value = true
+}
+async function remove() {
+  if (!deleting.value) return
+  busy.value = true
+  const { error: err } = await supabase.from('checklist').delete().eq('id', deleting.value.id)
+  busy.value = false
+  if (err) return notify.error(err)
+  deleteDialog.value = false
+  notify.success(t('common.deleted'))
+  await reload()
+}
+</script>
+
+<template>
+  <div>
+    <PageHeader :title="t('checklists.title')" :subtitle="t('checklists.subtitle')">
+      <v-btn color="primary" prepend-icon="mdi-plus" data-testid="new-checklist" @click="openDialog(null)">{{ t('checklists.new') }}</v-btn>
+    </PageHeader>
+    <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: error }) }}</v-alert>
+
+    <v-card v-if="!loading && missingAlcohol.length > 0" border flat class="mb-4" data-testid="alcohol-template">
+      <v-card-item prepend-icon="mdi-glass-wine" :title="t('checklists.alcoholTitle')" />
+      <v-card-text class="text-body-2">{{ t('checklists.alcoholText') }}</v-card-text>
+      <v-card-actions>
+        <v-btn color="primary" variant="tonal" :loading="creating" data-testid="add-alcohol-check" @click="addAlcoholCheck">{{ t('checklists.alcoholAdd') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+
+    <section v-for="g in byMoment" :key="g.moment" class="mb-6">
+      <h2 class="text-subtitle-1 font-weight-bold mb-2">{{ t(`moment.${g.moment}`) }}</h2>
+      <v-card border flat>
+        <v-list lines="three">
+          <template v-for="(c, i) in g.lists" :key="c.id">
+            <v-divider v-if="i > 0" />
+            <v-list-item data-testid="checklist-row" @click="openDialog(c)">
+              <v-list-item-title class="font-weight-bold">
+                {{ text(c.name) }}
+              </v-list-item-title>
+              <div class="d-flex flex-wrap align-center ga-1 mt-1">
+                <StatusChip v-if="c.template" tone="primary">{{ t('checklists.alcoholChip') }}</StatusChip>
+                <StatusChip v-if="!c.active" tone="unknown">{{ t('checklists.inactive') }}</StatusChip>
+                <span class="text-caption text-medium-emphasis">{{ t('checklists.itemCount', { n: c.checklist_item.length }) }}</span>
+                <span v-if="blockingCount(c) > 0" class="text-caption text-error">· {{ t('checklists.blockingCount', { n: blockingCount(c) }) }}</span>
+                <span class="text-caption text-medium-emphasis">·
+                  {{ c.checklist_vehicle.length === 0 ? t('checklists.allVehicles') : c.checklist_vehicle.map(v => vehicleName(v.vehicle_id)).join(', ') }}
+                </span>
+              </div>
+              <template #append>
+                <v-btn size="small" variant="text" icon="mdi-delete-outline" :aria-label="t('common.delete')" data-testid="delete-checklist" @click.stop="askDelete(c)" />
+              </template>
+            </v-list-item>
+          </template>
+        </v-list>
+      </v-card>
+    </section>
+    <EmptyState v-if="!loading && checklists.length === 0" icon="mdi-clipboard-check-outline" :title="t('checklists.empty')" :text="t('checklists.emptyText')" />
+
+    <ChecklistDialog v-model="dialog" :checklist="editing" :vehicles="vehicles" @saved="reload" />
+
+    <ConfirmDialog
+      v-model="deleteDialog"
+      :title="t('checklists.deleteTitle', { name: deleting ? text(deleting.name) : '' })"
+      :text="deleting?.template ? t('checklists.deleteAlcoholText') : t('checklists.deleteText')"
+      :confirm-label="t('common.delete')"
+      :busy="busy"
+      @confirm="remove"
+    />
+  </div>
+</template>

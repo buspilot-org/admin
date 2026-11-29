@@ -16,6 +16,10 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/routes', icon: 'mdi-map-marker-path', label: 'nav.routes', roles: EDITORS },
   { to: '/schedule', icon: 'mdi-timetable', label: 'nav.schedule', roles: EDITORS },
   { to: '/vehicles', icon: 'mdi-bus', label: 'nav.vehicles', roles: EDITORS },
+  { to: '/drivers', icon: 'mdi-card-account-details-outline', label: 'nav.drivers', roles: EDITORS },
+  { to: '/checklists', icon: 'mdi-clipboard-check-outline', label: 'nav.checklists', roles: EDITORS },
+  // Personal data about employees: owners and editors only (server#29).
+  { to: '/shifts', icon: 'mdi-account-clock', label: 'nav.shifts', roles: EDITORS },
   { to: '/audiences', icon: 'mdi-account-group', label: 'nav.audiences', roles: EDITORS },
   { to: '/news', icon: 'mdi-bullhorn', label: 'nav.news', roles: EDITORS },
   { to: '/settings', icon: 'mdi-cog', label: 'nav.settings', roles: ['owner'] },

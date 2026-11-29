@@ -1,0 +1,276 @@
+<script setup lang="ts">
+// Shift log (server#29): who drove which vehicle and trips, the crew,
+// check-in and check-out, handovers, and checklist records with failed checks
+// first. Personal data about employees: owners and editors only (RLS and the
+// page roles), never riders. CSV export for an inspection (alcohol check).
+import type { Database } from '~/types/database.types'
+import type { CsvContext, RecordRow, ShiftRow } from '~/utils/shiftLog'
+
+definePageMeta({ roles: ['owner', 'editor'] })
+
+const { t, locale } = useI18n()
+const supabase = useSupabaseClient<Database>()
+const op = useOperator()
+const notify = useNotify()
+const text = useText()
+const staffNames = useStaffNames()
+
+interface TripRow {
+  id: string
+  vehicle_id: string | null
+  started_at: string | null
+  ended_at: string | null
+  kind: string
+  title: unknown
+  route: { name: unknown, short_name: string | null } | null
+}
+
+const todayLocal = computed(() => dateInTimeZone(new Date(), op.timezone.value))
+const from = ref(daysBefore(todayLocal.value, 6))
+const to = ref(todayLocal.value)
+const tab = ref<'shifts' | 'checks'>('shifts')
+
+const shifts = shallowRef<ShiftRow[]>([])
+const records = shallowRef<RecordRow[]>([])
+const trips = shallowRef<TripRow[]>([])
+const options = shallowRef<Map<string, { value: string, label: unknown }[]>>(new Map())
+const now = ref(new Date())
+
+const rangeValid = computed(() => /^\d{4}-\d{2}-\d{2}$/.test(from.value) && /^\d{4}-\d{2}-\d{2}$/.test(to.value) && from.value <= to.value)
+
+const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
+  if (!rangeValid.value) return
+  now.value = new Date()
+  const { start, end } = dateRange(from.value, to.value, op.timezone.value)
+  const [s, r, items] = await Promise.all([
+    supabase
+      .from('shift')
+      .select('id, vehicle_id, vehicle_name, started_at, started_by, ended_at, ended_how, ended_by, takeover_of, tracking_device_id, shift_crew(user_id, role, tracking, joined_at, left_at)')
+      .eq('operator_id', operatorId)
+      .lt('started_at', end)
+      .or(`ended_at.is.null,ended_at.gte."${start}"`)
+      .order('started_at', { ascending: false })
+      .limit(1000),
+    supabase
+      .from('checklist_record')
+      .select('id, checklist_id, checklist_name, template, moment, shift_id, vehicle_name, user_id, user_name, answers, passed, blocking_failed, checked_at, confirmed_by, confirmed_at')
+      .eq('operator_id', operatorId)
+      .gte('checked_at', start)
+      .lt('checked_at', end)
+      .order('checked_at', { ascending: false })
+      .limit(2000),
+    supabase.from('checklist_item').select('id, options').eq('operator_id', operatorId).eq('kind', 'choice'),
+  ])
+  if (isStale()) return
+  for (const res of [s, r, items]) if (res.error) throw res.error
+  shifts.value = (s.data ?? []) as unknown as ShiftRow[]
+  records.value = (r.data ?? []) as unknown as RecordRow[]
+  options.value = new Map((items.data ?? []).map(i => [i.id, Array.isArray(i.options) ? i.options as { value: string, label: unknown }[] : []]))
+
+  // Trips the shifts' vehicles started while a shift was open.
+  const vehicleIds = [...new Set(shifts.value.map(x => x.vehicle_id).filter((id): id is string => !!id))]
+  if (vehicleIds.length > 0) {
+    const earliest = shifts.value.reduce((min, x) => (x.started_at < min ? x.started_at : min), end)
+    const tr = await supabase
+      .from('trip_instance')
+      .select('id, vehicle_id, started_at, ended_at, kind, title, route(name, short_name)')
+      .eq('operator_id', operatorId)
+      .in('vehicle_id', vehicleIds)
+      .gte('started_at', earliest)
+      .order('started_at')
+      .limit(5000)
+    if (isStale()) return
+    if (tr.error) throw tr.error
+    trips.value = (tr.data ?? []) as unknown as TripRow[]
+  }
+  else {
+    trips.value = []
+  }
+  await staffNames.load(operatorId, isStale)
+  if (isStale()) return
+  staffNames.addFrom(records.value)
+})
+
+const name = (userId: string | null) => staffNames.label(userId)
+function optionLabel(itemId: string | null, value: string): string | null {
+  const opt = itemId ? options.value.get(itemId)?.find(o => o.value === value) : undefined
+  return opt ? text(opt.label) || null : null
+}
+function tripLabel(trip: TripRow): string {
+  const what = trip.kind === 'live'
+    ? (text(trip.title) || t('today.liveTrip'))
+    : (trip.route ? (trip.route.short_name || text(trip.route.name)) : t('shifts.trip'))
+  return `${trip.started_at ? formatClock(trip.started_at, op.timezone.value) : ''} ${what}`.trim()
+}
+const shiftTrips = (s: ShiftRow) => tripsInShift(s, trips.value, now.value)
+const shiftRecords = (s: ShiftRow) => records.value.filter(r => r.shift_id === s.id).sort((a, b) => a.checked_at.localeCompare(b.checked_at))
+const shiftById = (id: string | null) => (id ? shifts.value.find(s => s.id === id) ?? null : null)
+const takenOverBy = (s: ShiftRow) => shifts.value.find(x => x.takeover_of === s.id) ?? null
+const driverOf = (s: ShiftRow | null) => s?.shift_crew.find(c => c.role === 'driver')?.user_id ?? s?.started_by ?? null
+const waiting = computed(() => awaitingConfirmation(records.value))
+
+function endedChip(s: ShiftRow): { label: string, tone: 'primary' | 'unknown' | 'delayed' } {
+  if (!s.ended_how) return { label: t('shifts.open'), tone: 'primary' }
+  if (s.ended_how === 'automatic') return { label: t('endedHow.automatic'), tone: 'delayed' }
+  if (s.ended_how === 'takeover') return { label: t('endedHow.takeover'), tone: 'unknown' }
+  return { label: t('endedHow.by_hand'), tone: 'unknown' }
+}
+const clock = (iso: string | null) => (iso ? formatClock(iso, op.timezone.value) : '')
+const day = (iso: string) => dateInTimeZone(new Date(iso), op.timezone.value)
+
+// Confirm a failed check
+const confirmingId = ref<string | null>(null)
+async function confirm(id: string) {
+  confirmingId.value = id
+  const { error: err } = await supabase.rpc('confirm_checklist_record', { p_record_id: id })
+  confirmingId.value = null
+  if (err) return notify.error(err)
+  notify.success(t('checks.confirmedNotice'))
+  await reload()
+}
+
+// CSV export
+function csvContext(): CsvContext {
+  return {
+    timeZone: op.timezone.value,
+    locale: locale.value,
+    languages: op.languages.value,
+    name,
+    t: (key: string) => t(key),
+    answer: { yes: t('common.yes'), no: t('common.no'), photo: t('checks.photo') },
+    optionLabel,
+  }
+}
+function download(filename: string, csv: string) {
+  // A byte order mark, so Excel opens Japanese text as UTF-8.
+  const blob = new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+const slug = computed(() => op.operator.value?.slug ?? 'buspilot')
+function exportShifts() {
+  const labelled = trips.value.map(x => ({ ...x, label: tripLabel(x) }))
+  download(`${slug.value}-shifts-${from.value}_${to.value}.csv`, shiftsCsv(shifts.value, labelled, csvContext()))
+}
+function exportChecks(onlyAlcohol: boolean) {
+  const list = onlyAlcohol ? records.value.filter(r => r.template === ALCOHOL_TEMPLATE) : records.value
+  const sorted = [...list].sort((a, b) => a.checked_at.localeCompare(b.checked_at))
+  download(`${slug.value}-${onlyAlcohol ? 'alcohol-checks' : 'checks'}-${from.value}_${to.value}.csv`, recordsCsv(sorted, csvContext()))
+}
+</script>
+
+<template>
+  <div>
+    <PageHeader :title="t('shifts.title')" :subtitle="t('shifts.subtitle')">
+      <v-menu>
+        <template #activator="{ props }">
+          <v-btn v-bind="props" variant="tonal" prepend-icon="mdi-download" :disabled="loading" data-testid="export-menu">{{ t('shifts.export') }}</v-btn>
+        </template>
+        <v-list density="compact">
+          <v-list-item prepend-icon="mdi-account-clock" :title="t('shifts.exportShifts')" data-testid="export-shifts" @click="exportShifts" />
+          <v-list-item prepend-icon="mdi-clipboard-check-outline" :title="t('shifts.exportChecks')" data-testid="export-checks" @click="exportChecks(false)" />
+          <v-list-item prepend-icon="mdi-glass-wine" :title="t('shifts.exportAlcohol')" data-testid="export-alcohol" @click="exportChecks(true)" />
+        </v-list>
+      </v-menu>
+    </PageHeader>
+
+    <div class="d-flex flex-wrap align-center ga-3 mb-2">
+      <v-text-field v-model="from" type="date" :label="t('shifts.from')" density="compact" hide-details style="max-width: 180px" data-testid="range-from" />
+      <v-text-field v-model="to" type="date" :label="t('shifts.to')" density="compact" hide-details style="max-width: 180px" data-testid="range-to" />
+      <v-btn variant="tonal" prepend-icon="mdi-refresh" :loading="loading" :disabled="!rangeValid" data-testid="range-apply" @click="reload">{{ t('shifts.show') }}</v-btn>
+    </div>
+    <p class="text-caption text-medium-emphasis mb-4">{{ t('shifts.privacy') }}</p>
+    <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: error }) }}</v-alert>
+
+    <section v-if="waiting.length > 0" class="mb-6" data-testid="awaiting">
+      <h2 class="text-subtitle-1 font-weight-bold mb-1 text-error">
+        <v-icon icon="mdi-alert-circle" /> {{ t('checks.awaitingTitle', { n: waiting.length }) }}
+      </h2>
+      <p class="text-body-2 mb-2">{{ t('checks.awaitingText') }}</p>
+      <v-card border flat>
+        <template v-for="(r, i) in waiting" :key="r.id">
+          <v-divider v-if="i > 0" />
+          <ChecklistRecordItem :record="r" :name="name" :option-label="optionLabel" :confirming="confirmingId === r.id" @confirm="confirm" />
+        </template>
+      </v-card>
+    </section>
+
+    <v-tabs v-model="tab" class="mb-3">
+      <v-tab value="shifts" data-testid="tab-shifts">{{ t('shifts.tabShifts', { n: shifts.length }) }}</v-tab>
+      <v-tab value="checks" data-testid="tab-checks">{{ t('shifts.tabChecks', { n: records.length }) }}</v-tab>
+    </v-tabs>
+
+    <v-window v-model="tab">
+      <v-window-item value="shifts">
+        <v-card v-for="s in shifts" :key="s.id" border flat class="mb-3" data-testid="shift-card" :data-shift-id="s.id">
+          <v-card-item>
+            <div class="d-flex flex-wrap align-center ga-2">
+              <v-icon icon="mdi-bus" />
+              <span class="text-subtitle-1 font-weight-bold">{{ s.vehicle_name }}</span>
+              <StatusChip :tone="endedChip(s).tone" data-testid="shift-ended">{{ endedChip(s).label }}</StatusChip>
+              <v-spacer />
+              <span class="tabular text-body-2" data-testid="shift-times">
+                {{ day(s.started_at) }} {{ clock(s.started_at) }} – {{ s.ended_at ? (day(s.ended_at) === day(s.started_at) ? clock(s.ended_at) : `${day(s.ended_at)} ${clock(s.ended_at)}`) : t('shifts.now') }}
+              </span>
+            </div>
+          </v-card-item>
+          <v-card-text>
+            <div v-if="s.takeover_of" class="text-body-2 mb-2" data-testid="shift-handover-from">
+              <v-icon icon="mdi-swap-horizontal" size="small" />
+              {{ shiftById(s.takeover_of)
+                ? t('shifts.tookOverFrom', { person: name(driverOf(shiftById(s.takeover_of))), vehicle: shiftById(s.takeover_of)!.vehicle_name, time: clock(shiftById(s.takeover_of)!.started_at) })
+                : t('shifts.tookOver') }}
+            </div>
+            <div v-if="s.ended_how === 'takeover'" class="text-body-2 mb-2" data-testid="shift-handover-to">
+              <v-icon icon="mdi-swap-horizontal" size="small" />
+              {{ takenOverBy(s) ? t('shifts.takenOverBy', { person: name(driverOf(takenOverBy(s))), time: clock(s.ended_at) }) : t('shifts.takenOver', { time: clock(s.ended_at) }) }}
+            </div>
+
+            <div class="text-caption text-medium-emphasis">{{ t('shifts.crew') }}</div>
+            <div v-for="c in sortedCrew(s.shift_crew)" :key="c.user_id" class="d-flex flex-wrap align-center ga-2 text-body-2" data-testid="crew-member">
+              <v-icon :icon="c.role === 'driver' ? 'mdi-steering' : 'mdi-account'" size="small" />
+              <span class="font-weight-bold">{{ name(c.user_id) }}</span>
+              <span class="text-medium-emphasis">{{ t(`crewRole.${c.role}`) }}</span>
+              <v-icon v-if="c.tracking" icon="mdi-crosshairs-gps" size="small" :aria-label="t('shifts.tracking')" :title="t('shifts.tracking')" />
+              <span class="tabular text-medium-emphasis">{{ clock(c.joined_at) }}–{{ c.left_at ? clock(c.left_at) : '' }}</span>
+            </div>
+            <div v-if="s.shift_crew.length === 0" class="text-body-2 text-medium-emphasis">{{ t('shifts.noCrew') }}</div>
+
+            <div class="text-caption text-medium-emphasis mt-2">{{ t('shifts.trips') }}</div>
+            <div class="d-flex flex-wrap ga-1" data-testid="shift-trips">
+              <v-chip v-for="trip in shiftTrips(s)" :key="trip.id" size="small" variant="tonal">{{ tripLabel(trip) }}</v-chip>
+              <span v-if="shiftTrips(s).length === 0" class="text-body-2 text-medium-emphasis">{{ t('shifts.noTrips') }}</span>
+            </div>
+
+            <template v-if="shiftRecords(s).length > 0">
+              <div class="text-caption text-medium-emphasis mt-2">{{ t('shifts.checks') }}</div>
+              <v-card border flat>
+                <template v-for="(r, i) in shiftRecords(s)" :key="r.id">
+                  <v-divider v-if="i > 0" />
+                  <ChecklistRecordItem :record="r" :name="name" :option-label="optionLabel" :confirming="confirmingId === r.id" @confirm="confirm" />
+                </template>
+              </v-card>
+            </template>
+          </v-card-text>
+        </v-card>
+        <EmptyState v-if="!loading && shifts.length === 0" icon="mdi-account-clock" :title="t('shifts.empty')" :text="t('shifts.emptyText')" />
+      </v-window-item>
+
+      <v-window-item value="checks">
+        <v-card v-if="records.length > 0" border flat>
+          <template v-for="(r, i) in records" :key="r.id">
+            <v-divider v-if="i > 0" />
+            <ChecklistRecordItem :record="r" :name="name" :option-label="optionLabel" :confirming="confirmingId === r.id" @confirm="confirm" />
+          </template>
+        </v-card>
+        <EmptyState v-else-if="!loading" icon="mdi-clipboard-check-outline" :title="t('checks.empty')" />
+      </v-window-item>
+    </v-window>
+  </div>
+</template>
