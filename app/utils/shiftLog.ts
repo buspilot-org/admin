@@ -99,8 +99,8 @@ export function formatAnswer(a: Answer, labels: AnswerLabels, optionLabel?: (ite
 }
 
 /**
- * Display names from the records: they keep a copy of the person's name.
- * The schema exposes no other staff names to the console yet.
+ * Display names from the records: they keep a copy of the person's name,
+ * also for people who are no longer staff (list_staff has the others).
  */
 export function namesFromRecords(records: readonly Pick<RecordRow, 'user_id' | 'user_name' | 'checked_at'>[]): Map<string, string> {
   const names = new Map<string, string>()

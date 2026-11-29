@@ -181,3 +181,25 @@ export async function riderDevice(): Promise<string> {
   await api('/rest/v1/device?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ id }) })
   return id
 }
+
+/**
+ * Sets or clears a staff member's display name (staff_profile, server#32) as
+ * if they had set it themselves. Test accounts only.
+ */
+export async function setStaffName(userId: string, name: string | null) {
+  if (name === null) {
+    await api(`/rest/v1/staff_profile?user_id=eq.${userId}`, { method: 'DELETE' })
+    return
+  }
+  await api('/rest/v1/staff_profile?on_conflict=user_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ user_id: userId, display_name: name, set_by_self: true, set_at_operator: null }),
+  })
+}
+
+/** The user id for an email (admin API), or null. */
+export async function userIdOf(email: string): Promise<string | null> {
+  const list = await api('/auth/v1/admin/users?per_page=1000')
+  return (list.users as { id: string, email?: string }[]).find(u => u.email === email)?.id ?? null
+}

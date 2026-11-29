@@ -1,11 +1,25 @@
 <script setup lang="ts">
+import type { Database } from '~/types/database.types'
+
 const { t, locale, locales, setLocale } = useI18n()
-const supabase = useSupabaseClient()
+const supabase = useSupabaseClient<Database>()
 const user = useSupabaseUser()
 const op = useOperator()
 const text = useText()
 const { mode, cycle } = useThemeMode()
 const drawer = ref<boolean | null>(null)
+
+// The signed-in person's display name (staff_profile, own row only), shown
+// to others in Office and in the shift log. Loaded when the menu opens.
+const myName = ref<string | null>(null)
+const nameDialog = ref(false)
+async function loadMyName(open: boolean) {
+  const uid = user.value?.sub
+  if (!open || !uid) return
+  const { data } = await supabase.from('staff_profile').select('display_name').eq('user_id', uid).maybeSingle()
+  myName.value = data?.display_name ?? null
+}
+const me = computed(() => user.value?.sub ? { userId: user.value.sub, name: myName.value, isMe: true } : null)
 
 const nav = computed(() => navFor(op.role.value))
 const themeIcon = computed(() => ({ system: 'mdi-theme-light-dark', light: 'mdi-white-balance-sunny', dark: 'mdi-weather-night' })[mode.value])
@@ -66,17 +80,26 @@ async function signOut() {
     <v-btn icon :aria-label="t(`theme.${mode}`)" :title="t(`theme.${mode}`)" @click="cycle">
       <v-icon :icon="themeIcon" />
     </v-btn>
-    <v-menu>
+    <v-menu @update:model-value="loadMyName">
       <template #activator="{ props }">
-        <v-btn v-bind="props" icon="mdi-account-circle" :aria-label="t('nav.account')" />
+        <v-btn v-bind="props" icon="mdi-account-circle" :aria-label="t('nav.account')" data-testid="account-menu" />
       </template>
       <v-list density="compact">
         <v-list-item :subtitle="user?.email" :title="op.operator.value ? text(op.operator.value.name) : ''" />
+        <v-list-item
+          prepend-icon="mdi-rename"
+          :title="t('staffName.menu')"
+          :subtitle="myName ?? t('staffName.notSet')"
+          data-testid="my-name"
+          @click="nameDialog = true"
+        />
         <v-divider />
         <v-list-item prepend-icon="mdi-logout" :title="t('auth.signOut')" @click="signOut" />
       </v-list>
     </v-menu>
   </v-app-bar>
+
+  <StaffNameDialog v-model="nameDialog" :person="me" @saved="(n) => myName = n" />
 
   <v-main>
     <v-container fluid class="pa-4 pa-md-6" style="max-width: 1400px">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Operator settings (owners): display name per language, branding, languages,
-// time zone and default route visibility. Staff management is a follow-up
-// (needs an Edge Function for invitations).
+// time zone and default route visibility. Staff are managed on the drivers
+// page (invitations, names, removal).
 import type { Database } from '~/types/database.types'
 import type { Branding } from '~/utils/branding'
 

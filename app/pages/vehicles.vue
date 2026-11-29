@@ -24,6 +24,7 @@ const activeTrips = shallowRef<{ id: string, status: string }[]>([])
 const drivers = shallowRef<string[]>([])
 const assignments = shallowRef<{ user_id: string, vehicle_id: string }[]>([])
 const now = ref(new Date())
+const staffNames = useStaffNames()
 const user = useSupabaseUser()
 
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
@@ -33,6 +34,8 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
     supabase.from('vehicle_state').select('*').eq('operator_id', operatorId),
     supabase.from('staff_role').select('user_id').eq('operator_id', operatorId).eq('role', 'driver').order('created_at'),
     supabase.from('driver_vehicle').select('user_id, vehicle_id').eq('operator_id', operatorId),
+    // Best effort: without names, drivers show as id labels.
+    staffNames.load(operatorId, isStale),
   ])
   if (isStale()) return
   for (const res of [v, s, d, dv]) if (res.error) throw res.error
@@ -69,7 +72,12 @@ function stateOf(v: VehicleRow) {
 
 // Drivers
 const driversOf = (v: VehicleRow) => assignments.value.filter(a => a.vehicle_id === v.id).map(a => a.user_id)
-const driverLabel = (userId: string) => staffLabel(userId, user.value?.sub ?? null, { you: t('drivers.you'), driver: t('drivers.driver') })
+// Names from list_staff; drivers without a name are "Driver 1a2b3c4d".
+const driverLabel = (userId: string) => personLabel(userId, staffNames.names.value, user.value?.sub ?? null, {
+  you: t('drivers.you'),
+  driver: t('drivers.driver'),
+  unknown: t('drivers.unknown'),
+})
 const driverDialog = ref(false)
 const driverVehicle = ref<VehicleRow | null>(null)
 function openDrivers(v: VehicleRow) {
@@ -174,7 +182,7 @@ async function save() {
     <EmptyState v-else-if="!loading" icon="mdi-bus" :title="t('vehicles.empty')" />
 
     <PhoneSetupDialog v-model="phoneDialog" />
-    <DriverVehicleDialog v-model="driverDialog" :vehicle="driverVehicle" :drivers="drivers" :assigned="driverVehicle ? driversOf(driverVehicle) : []" @saved="reload" />
+    <DriverVehicleDialog v-model="driverDialog" :vehicle="driverVehicle" :drivers="drivers" :assigned="driverVehicle ? driversOf(driverVehicle) : []" :label-of="driverLabel" @saved="reload" />
 
     <v-dialog v-model="dialog" max-width="480">
       <v-card :title="editing ? t('vehicles.edit') : t('vehicles.new')">

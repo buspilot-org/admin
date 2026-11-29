@@ -645,6 +645,20 @@ isOneToOne: false
       referencedColumns: ["operator_id","id"]
     }
                   ]
+                },"staff_profile": {
+                  Row: {
+                    "display_name": string,"set_at_operator": string | null,"set_by_self": boolean,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "display_name": string,"set_at_operator"?: string | null,"set_by_self"?: boolean,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "display_name"?: string,"set_at_operator"?: string | null,"set_by_self"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"staff_role": {
                   Row: {
                     "created_at": string,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"user_id": string
@@ -1093,6 +1107,11 @@ isOneToOne: false
 "join_shift":
 { Args: { "p_shift_id": string }; Returns: Json
                            },
+"list_staff":
+{ Args: { "p_operator_id": string }; Returns: {
+              "added_at": string,"display_name": string | null,"email": string | null,"can_rename": boolean | null,"is_me": boolean,"role": Database["public"]['Enums']["staff_role_kind"],"signed_in": boolean | null,"user_id": string
+            }[]
+                           },
 "my_routes":
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,
@@ -1135,6 +1154,9 @@ isOneToOne: false
 { Args: { "p_from": string,"p_operator_id"?: string,"p_to": string }; Returns: {
               "calendar_id": string,"national_holiday": Json,"operator_id": string,"service_date": string
             }[]
+                           },
+"set_staff_display_name":
+{ Args: { "p_display_name": string | null,"p_operator_id"?: string,"p_user_id": string }; Returns: string | null
                            },
 "start_shift":
 { Args: { "p_device_id"?: string,"p_planned_shift_id"?: string,"p_takeover"?: boolean,"p_vehicle_id": string }; Returns: Json

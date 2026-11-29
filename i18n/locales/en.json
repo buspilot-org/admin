@@ -493,8 +493,6 @@
     "vehiclesText": "This person can start a shift on these vehicles and sees their trips on Today. Without vehicles, they can still join a shift as an assistant.",
     "inactive": "inactive",
     "noVehicles": "No vehicles yet. Add one under Vehicles first.",
-    "inviteTitle": "Inviting new staff",
-    "inviteText": "Inviting staff from Office is not available yet. Until then, ask the Buspilot team to add a new driver or assistant. They then appear here.",
     "assistantOnly": "No vehicles: can join shifts as an assistant",
     "inShift": "In a shift on {vehicle} since {time}",
     "vehicles": "Vehicles",
@@ -505,7 +503,47 @@
     "emptyText": "Staff registered as drivers appear here.",
     "removeTitle": "Remove {person}?",
     "removeText": "They can no longer sign in to this operator in the vehicle app or in Office, and their vehicles are cleared. The shift log and checklist records stay for the retention period.",
-    "removeInShift": "This person is in a shift right now. Please end their shift first (or hand the vehicle over to someone else), because after removing them they cannot end it themselves."
+    "removeInShift": "This person is in a shift right now. Please end their shift first (or hand the vehicle over to someone else), because after removing them they cannot end it themselves.",
+    "invite": {
+      "button": "Invite staff",
+      "title": "Invite staff",
+      "text": "Enter their email address and role. People new to Buspilot get an invitation email. They sign in with a code sent by email, so no password is needed.",
+      "email": "Email address",
+      "role": "Role",
+      "roleHint": {
+        "driver": "Starts shifts and sees the trips of their vehicles.",
+        "editor": "Edits schedules, vehicles, news and more. Cannot invite staff.",
+        "owner": "Manages everything, including staff and operator settings."
+      },
+      "name": "Name (optional)",
+      "nameHint": "Shown in Office and in the shift log. They can change it later.",
+      "send": "Invite",
+      "added": "Added {email}. If they are new to Buspilot, we sent them an invitation email. They can sign in with this email address.",
+      "alreadyStaff": "This person is already on your staff. Their role was not changed.",
+      "notAllowed": "Only owners can invite staff.",
+      "invalidEmail": "Please check the email address.",
+      "invalid": "Please check what you entered.",
+      "rateLimited": "Too many invitations in a short time. Please try again in about an hour.",
+      "failed": "The invitation failed. Please wait a moment and try again.",
+      "ownersOnly": "Owners invite new staff. If you need someone added, please ask an owner."
+    },
+    "notSignedIn": "Not signed in yet",
+    "officeTitle": "Owners and editors",
+    "officeText": "Staff who manage trips and settings in Office.",
+    "removeOfficeText": "They can no longer sign in to this operator in Office. The last owner cannot be removed."
+  },
+  "staffName": {
+    "button": "Name",
+    "menu": "Your name",
+    "notSet": "Not set",
+    "title": "Set name",
+    "ownTitle": "Your name",
+    "text": "The name shown in Office and in the shift log. They can change it themselves. Leave it empty to remove the name.",
+    "ownText": "The name other staff see in staff lists and in the shift log. Leave it empty to remove your name.",
+    "label": "Name",
+    "hint": "For example: Taro Yamada",
+    "tooLong": "Please use at most {max} characters.",
+    "invalid": "This contains characters that cannot be used."
   },
   "moment": {
     "shift_start": "Shift start",
