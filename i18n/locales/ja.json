@@ -289,7 +289,7 @@
     "copyFailed": "コピーできません。コードを書き留めてください。",
     "print": "シートを印刷",
     "closeTitle": "コードを控えずに閉じますか？",
-    "closeText": "コードは再表示できません。紛失した場合は無効にして新しいコードを作成してください。",
+    "closeText": "コードは再表示できません。シートを紛失した場合は、コードを再発行してください。",
     "closeConfirm": "閉じる",
     "qrLabel": "参加用 QR コード",
     "createdAt": "作成日",
@@ -308,7 +308,13 @@
       "used_up": "上限到達"
     },
     "expiryInPast": "有効期限が過去の日付です。",
-    "revokedWithMemberships": "コードを無効にし、利用者 {n} 人を外しました"
+    "revokedWithMemberships": "コードを無効にし、利用者 {n} 人を外しました",
+    "reissue": "再発行",
+    "reissueTitle": "コードを再発行しますか？",
+    "reissueText": "「{label}」を新しいコードに置き換えます。古いコードは使えなくなります。すでに参加した利用者はそのままです。",
+    "reissueUnlabelled": "{date} に作成したコード",
+    "reissueConfirm": "再発行する",
+    "reissued": "招待コードを再発行しました"
   },
   "sheet": {
     "code": "コード",

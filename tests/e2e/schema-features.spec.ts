@@ -1,5 +1,6 @@
 // The admin console on the server's schema from buspilot-org/server#4: post
-// categories, revoking codes with their memberships, branding upload,
+// categories, revoking codes with their memberships, reissuing codes
+// (server#28), branding upload,
 // drivers and vehicles, live trips. Everything created here is labelled
 // "e2e …" or belongs to the test accounts and is removed afterwards.
 import { expect, test } from '@playwright/test'
@@ -108,6 +109,64 @@ test('revoke a code together with the memberships made with it', async ({ page }
     const memberships = await select<{ revoked_at: string | null }>('membership', `device_id=eq.${device}&select=revoked_at`)
     expect(memberships).toHaveLength(1)
     expect(memberships[0]!.revoked_at).not.toBeNull()
+  }
+  finally {
+    await deleteUser(device)
+  }
+})
+
+test('reissue a code: new code on the sheet, old one revoked, riders stay', async ({ page }) => {
+  await openToday(page)
+  await page.goto('/audiences')
+  await page.getByRole('link', { name: '朝便A 保護者' }).click()
+  await page.getByTestId('invite-new').click()
+  const codeLabel = label('reissue')
+  await page.getByTestId('invite-label').locator('input').fill(codeLabel)
+  await page.getByTestId('invite-create').click()
+  const oldCode = (await page.getByRole('dialog').getByTestId('invite-code').textContent())!.trim()
+  await page.getByTestId('invite-done').click()
+  await page.getByRole('button', { name: '閉じる' }).click()
+
+  // A rider joins with the old code; then the sheet is "lost".
+  const device = await riderRedeems(oldCode)
+  try {
+    const rows = page.getByTestId('invite-row').filter({ hasText: codeLabel })
+    await expect(rows).toHaveCount(1)
+    await rows.getByTestId('invite-reissue').click()
+    const confirm = page.getByTestId('invite-reissue-dialog')
+    await expect(confirm).toContainText(`「${codeLabel}」を新しいコードに置き換えます。古いコードは使えなくなります。すでに参加した利用者はそのままです。`)
+    await page.getByTestId('invite-reissue-confirm').click()
+
+    // The new code on the same printable sheet (QR code, ja/en, label).
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('招待コードを再発行しました')
+    const code = dialog.getByTestId('invite-code')
+    await expect(code).toHaveText(/^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$/)
+    const newCode = (await code.textContent())!.trim()
+    expect(newCode).not.toBe(oldCode)
+    await expect(dialog.getByRole('img', { name: '参加用 QR コード' })).toBeVisible()
+    await expect(dialog.locator('section[lang="en"]')).toContainText('How to join')
+    await expect(dialog).toContainText(codeLabel)
+    await page.getByTestId('invite-done').click()
+    await page.getByRole('button', { name: '閉じる' }).click()
+
+    // The old code revoked, the new one active, with the same label.
+    await expect(rows).toHaveCount(2)
+    // Newest first: the new code is active, the old one revoked (status chips).
+    await expect(rows.locator('.v-chip')).toHaveText(['有効', '無効'])
+    await expect(rows.nth(0).getByTestId('invite-reissue')).toHaveCount(1)
+    await expect(rows.nth(1).getByTestId('invite-reissue')).toHaveCount(0)
+
+    // The rider who joined with the old code stays.
+    const memberships = await select<{ revoked_at: string | null }>('membership', `device_id=eq.${device}&select=revoked_at`)
+    expect(memberships).toHaveLength(1)
+    expect(memberships[0]!.revoked_at).toBeNull()
+
+    // The new code works for a new rider.
+    const second = await riderRedeems(newCode)
+    await deleteUser(second)
+    const codes = await select<{ uses: number, revoked_at: string | null }>('invite_code', `label=eq.${encodeURIComponent(codeLabel)}&select=uses,revoked_at&order=created_at`)
+    expect(codes.map(c => [c.uses, c.revoked_at === null])).toEqual([[1, false], [1, true]])
   }
   finally {
     await deleteUser(device)

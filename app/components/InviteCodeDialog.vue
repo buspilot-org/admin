@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // Create an invite code with create_invite_code (server generates the code
 // and stores only its hash), then show it once with QR code and a printable
-// sheet.
+// sheet. With `reissue`, the dialog instead confirms replacing that code
+// (reissue_invite_code: same label, expiry and max uses; old code revoked,
+// riders who joined stay) and shows the new code on the same sheet.
 import type { Database } from '~/types/database.types'
 
-const props = defineProps<{ audienceId: string, audienceName: string }>()
+const props = defineProps<{ audienceId: string, audienceName: string, reissue?: ReissueTarget | null }>()
 const open = defineModel<boolean>({ required: true })
 const emit = defineEmits<{ created: [] }>()
 
@@ -35,6 +37,11 @@ watch(open, (isOpen) => {
 const maxUsesValue = computed(() => (maxUses.value.trim() === '' ? null : Number(maxUses.value)))
 const today = computed(() => dateInTimeZone(new Date(), op.timezone.value))
 const expiryInPast = computed(() => !!expiresDate.value && expiresDate.value < today.value)
+const reissueLabel = computed(() => {
+  const r = props.reissue
+  if (!r) return ''
+  return r.label || t('invite.reissueUnlabelled', { date: dateInTimeZone(new Date(r.created_at), op.timezone.value) })
+})
 const valid = computed(() => !expiryInPast.value && (maxUsesValue.value === null || (Number.isInteger(maxUsesValue.value) && maxUsesValue.value > 0)))
 const joinUrl = computed(() => (created.value ? inviteJoinUrl(String(config.public.riderJoinUrl), created.value.code) : ''))
 
@@ -55,6 +62,29 @@ async function create() {
   busy.value = false
   if (error || !row) return notify.error(error ?? t('invite.createFailed'))
   created.value = { code: row.code, expiresDate: expiresDate.value || null, label: label.value.trim() || null }
+  emit('created')
+}
+
+async function confirmReissue() {
+  const target = props.reissue
+  if (!target) return
+  busy.value = true
+  let code: string
+  try {
+    ({ code } = await reissueInviteCode(supabase, target.id))
+  }
+  catch (err) {
+    busy.value = false
+    return notify.error(err)
+  }
+  await Promise.all(UI_LOCALES.map(l => nuxtApp.$i18n.loadLocaleMessages(l).catch(() => {})))
+  busy.value = false
+  created.value = {
+    code,
+    // Same expiry as the old code: the end of that day in the operator's time zone.
+    expiresDate: target.expires_at ? dateInTimeZone(new Date(target.expires_at), op.timezone.value) : null,
+    label: target.label,
+  }
   emit('created')
 }
 
@@ -92,7 +122,15 @@ function close() {
 
 <template>
   <v-dialog :model-value="open" max-width="800" persistent @update:model-value="requestClose">
-    <v-card v-if="!created" :title="t('invite.new')">
+    <v-card v-if="!created && reissue" :title="t('invite.reissueTitle')" :text="t('invite.reissueText', { label: reissueLabel })" data-testid="invite-reissue-dialog">
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" @click="open = false">{{ t('common.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" :loading="busy" data-testid="invite-reissue-confirm" @click="confirmReissue">{{ t('invite.reissueConfirm') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+
+    <v-card v-else-if="!created" :title="t('invite.new')">
       <v-card-text>
         <p class="text-body-2 mb-4">{{ t('invite.newHint', { audience: audienceName }) }}</p>
         <v-text-field v-model="label" :label="t('invite.label')" :hint="t('invite.labelHint')" persistent-hint class="mb-2" data-testid="invite-label" />
@@ -106,7 +144,7 @@ function close() {
       </v-card-actions>
     </v-card>
 
-    <v-card v-else :title="t('invite.created')">
+    <v-card v-else :title="t(reissue ? 'invite.reissued' : 'invite.created')">
       <v-card-text>
         <v-alert type="warning" variant="tonal" density="compact" class="mb-4">{{ t('invite.shownOnce') }}</v-alert>
         <div class="d-flex justify-center overflow-auto border rounded">

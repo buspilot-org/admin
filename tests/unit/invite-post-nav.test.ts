@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { inviteJoinUrl, inviteStatus, revokeInviteCode } from '../../app/utils/invite'
+import { canReissueInvite, inviteJoinUrl, inviteStatus, reissueInviteCode, revokeInviteCode } from '../../app/utils/invite'
 import { isValidLinkUrl, postStatus, postTemplate, riderDate } from '../../app/utils/post'
 import { NAV_ITEMS, navFor } from '../../app/utils/navigation'
 
@@ -30,6 +30,30 @@ describe('revoking invite codes', () => {
   it('throws the server error', async () => {
     const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: 'invite code not found or not allowed' } })
     await expect(revokeInviteCode({ rpc }, 'code-1', false)).rejects.toEqual({ message: 'invite code not found or not allowed' })
+  })
+})
+
+describe('reissuing invite codes', () => {
+  it('offers reissue for active and used-up codes only', () => {
+    const now = new Date('2026-11-23T00:00:00Z')
+    const code = { revoked_at: null, expires_at: null, max_uses: 3, uses: 1 }
+    expect(canReissueInvite(code, now)).toBe(true)
+    expect(canReissueInvite({ ...code, uses: 3 }, now)).toBe(true)
+    expect(canReissueInvite({ ...code, revoked_at: '2026-11-01T00:00:00Z' }, now)).toBe(false)
+    expect(canReissueInvite({ ...code, expires_at: '2026-11-22T00:00:00Z' }, now)).toBe(false)
+  })
+
+  it('calls reissue_invite_code once and returns the new code', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [{ invite_code_id: 'code-2', code: 'ABCDE-FGHJK' }], error: null })
+    await expect(reissueInviteCode({ rpc }, 'code-1')).resolves.toEqual({ inviteCodeId: 'code-2', code: 'ABCDE-FGHJK' })
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(rpc).toHaveBeenCalledWith('reissue_invite_code', { p_invite_code_id: 'code-1' })
+  })
+
+  it('throws the server error, or when no code comes back', async () => {
+    const err = { code: '22023', message: 'invite code is already revoked: create a new code instead' }
+    await expect(reissueInviteCode({ rpc: vi.fn().mockResolvedValue({ data: null, error: err }) }, 'code-1')).rejects.toEqual(err)
+    await expect(reissueInviteCode({ rpc: vi.fn().mockResolvedValue({ data: [], error: null }) }, 'code-1')).rejects.toThrow('no code')
   })
 })
 

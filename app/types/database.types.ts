@@ -850,6 +850,11 @@ isOneToOne: false
               "audience_id": string,"operator_id": string,"status": string
             }[]
                            },
+"reissue_invite_code":
+{ Args: { "p_invite_code_id": string }; Returns: {
+              "code": string,"invite_code_id": string
+            }[]
+                           },
 "revoke_invite_code":
 { Args: { "p_invite_code_id": string,"p_revoke_memberships"?: boolean }; Returns: number
                            },
