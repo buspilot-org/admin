@@ -3,8 +3,8 @@
 // the short one. The operator's setting and its alcohol checklists are put
 // back afterwards (checklists the test added are removed).
 import { expect, test } from '@playwright/test'
-import { api, OPERATOR_ID, select } from './local-supabase'
-import { OWNER_STATE } from './global-setup'
+import { api, asUser, OPERATOR_ID, select, tokenOf, VEHICLE_ID } from './local-supabase'
+import { DRIVER_STATE, OWNER_STATE } from './global-setup'
 
 test.describe.configure({ mode: 'serial' })
 test.use({ storageState: OWNER_STATE })
@@ -99,4 +99,43 @@ test('alcohol check: choose the short self-declaration, see the legal warning, t
   await expect(page.locator('[data-testid="checklist-row"][data-template="alcohol_check:full:shift_start"]')).toContainText('アルコールチェック・1年保存')
   const keys = await select<{ key: string }>('checklist_item', `checklist_id=eq.${startList!.id}&select=key&order=position`)
   expect(keys.map(k => k.key)).toEqual(['checked_by', 'method', 'detector', 'reading', 'alcohol_detected', 'instructions'])
+})
+
+test('shift log: a mistaken "no" on the short check, answered again, shows both records', async ({ page }) => {
+  await api('/rest/v1/rpc/create_alcohol_check_template', {
+    method: 'POST',
+    body: JSON.stringify({ p_operator_id: OPERATOR_ID, p_kind: 'short', p_hours: 12 }),
+  })
+  const [list] = (await alcoholLists()).filter(l => l.moment === 'shift_start')
+  const [question] = await select<{ id: string }>('checklist_item', `checklist_id=eq.${list!.id}&key=eq.no_alcohol&select=id`)
+  const driver = await tokenOf(DRIVER_STATE)
+  const submit = async (answer: boolean) => {
+    const res = await asUser(driver, '/rest/v1/rpc/submit_checklist', {
+      method: 'POST',
+      body: JSON.stringify({ p_checklist_id: list!.id, p_vehicle_id: VEHICLE_ID, p_answers: { [question!.id]: answer } }),
+    })
+    expect(res.ok).toBe(true)
+    const body = (await res.json()) as { id: string, passed: boolean }
+    created.push(body.id)
+    return body
+  }
+  // Deleted in any case: a failed "no" left behind would block this driver
+  // for 24 hours (shifts.spec.ts starts shifts with them).
+  const created: string[] = []
+  try {
+    const no = await submit(false)
+    const yes = await submit(true)
+    expect(yes.passed).toBe(true)
+    await page.goto('/shifts')
+    await page.getByTestId('tab-checks').click()
+    const failed = page.locator(`[data-testid="check-record"][data-record-id="${no.id}"]`)
+    await expect(failed.getByTestId('answered-again')).toContainText('本人が答え直して合格しました')
+    await expect(failed.getByTestId('confirm-record')).toHaveCount(0)
+    await expect(page.locator(`[data-testid="check-record"][data-record-id="${yes.id}"]`)).toBeVisible()
+    // Not among the failed checks waiting for someone.
+    await expect(page.getByTestId('awaiting').locator(`[data-record-id="${no.id}"]`)).toHaveCount(0)
+  }
+  finally {
+    if (created.length > 0) await api(`/rest/v1/checklist_record?id=in.(${created.join(',')})`, { method: 'DELETE' })
+  }
 })
