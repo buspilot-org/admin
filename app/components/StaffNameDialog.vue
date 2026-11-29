@@ -2,7 +2,7 @@
 // Set a name (set_staff_display_name). For oneself (account menu): one's
 // own name, shown at every operator one works for. For owners, someone on
 // their staff: the name this operator gives, shown until the person has
-// signed in and has a name of their own (can_rename). Empty clears it.
+// used this operator with a name of their own (can_rename). Empty clears it.
 import type { Database } from '~/types/database.types'
 
 const props = defineProps<{

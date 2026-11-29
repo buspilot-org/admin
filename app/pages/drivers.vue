@@ -3,7 +3,7 @@
 // on the vehicles chosen here (driver_vehicle); any staff member can join a
 // shift as an assistant, so assistants need no vehicles. Below them, the
 // office staff (owners and editors). The list comes from list_staff
-// (server#32): owners see emails and who has not signed in yet, editors names
+// (server#32): owners see emails and who has not used it yet, editors names
 // only. Owners invite staff by email (InviteStaffDialog), set names where
 // allowed (can_rename) and remove staff (staff_role, RLS: owners only).
 import type { Database } from '~/types/database.types'
@@ -63,7 +63,9 @@ async function openName(s: StaffMember) {
   // For one's own row list_staff may show the name this operator gave;
   // the dialog edits one's own name (staff_profile, own row only).
   if (s.is_me) {
-    const { data } = await supabase.from('staff_profile').select('display_name').eq('user_id', s.user_id).maybeSingle()
+    const { data, error: err } = await supabase.from('staff_profile').select('display_name').eq('user_id', s.user_id).maybeSingle()
+    // Without the current name, saving could clear it by mistake.
+    if (err) return notify.error(err)
     name = data?.display_name ?? null
   }
   naming.value = { userId: s.user_id, name, isMe: s.is_me }
