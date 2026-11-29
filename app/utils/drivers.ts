@@ -19,3 +19,19 @@ export function staffLabel(userId: string, ownUserId: string | null, labels: { y
   if (userId === ownUserId) return labels.you
   return `${labels.driver} ${userId.slice(0, 8)}`
 }
+
+/**
+ * A staff member's name where the console knows it (checklist records keep
+ * a copy of the person's display name), else the label above.
+ */
+export function personLabel(
+  userId: string | null,
+  names: ReadonlyMap<string, string>,
+  ownUserId: string | null,
+  labels: { you: string, driver: string, unknown: string },
+): string {
+  if (!userId) return labels.unknown
+  const name = names.get(userId)
+  if (name) return userId === ownUserId ? `${name} (${labels.you})` : name
+  return staffLabel(userId, ownUserId, labels)
+}

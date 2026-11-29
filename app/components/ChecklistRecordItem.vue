@@ -1,0 +1,78 @@
+<script setup lang="ts">
+// One checklist record in the shift log: who, when, which vehicle, the
+// result, and the answers (failed ones highlighted). Owners and editors
+// confirm a failed check here (confirm_checklist_record): confirming a failed
+// blocking check lets that person start a shift again.
+import type { RecordRow } from '~/utils/shiftLog'
+
+const props = defineProps<{
+  record: RecordRow
+  /** A person's label for a user id. */
+  name: (userId: string | null) => string
+  optionLabel: (itemId: string | null, value: string, key: string | null) => string | null
+  confirming?: boolean
+}>()
+const emit = defineEmits<{ confirm: [id: string] }>()
+
+const { t } = useI18n()
+const op = useOperator()
+const user = useSupabaseUser()
+// Nobody clears their own failed blocking check (confirm_checklist_record).
+const ownBlocking = computed(() => props.record.blocking_failed && !!props.record.user_id && props.record.user_id === user.value?.sub)
+const text = useText()
+const expanded = ref(false)
+
+const answers = computed(() => readAnswers(props.record.answers))
+const answerLabels = computed(() => ({ yes: t('common.yes'), no: t('common.no'), photo: t('checks.photo') }))
+const failed = computed(() => !props.record.passed)
+</script>
+
+<template>
+  <div class="record pa-3" :class="{ 'record--failed': failed }" data-testid="check-record" :data-record-id="record.id">
+    <div class="d-flex flex-wrap align-center ga-2">
+      <StatusChip :tone="failed ? 'error' : 'on-time'">{{ failed ? t('checks.failed') : t('checks.passed') }}</StatusChip>
+      <StatusChip v-if="record.blocking_failed && record.moment === 'shift_start'" tone="error">{{ t('checks.blocking') }}</StatusChip>
+      <span class="font-weight-bold">{{ text(record.checklist_name) }}</span>
+      <v-spacer />
+      <v-btn size="small" variant="text" :append-icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" data-testid="toggle-answers" @click="expanded = !expanded">{{ t('checks.answers') }}</v-btn>
+    </div>
+    <div class="text-body-2 text-medium-emphasis mt-1">
+      {{ formatDateTime(record.checked_at, op.timezone.value) }} · {{ record.vehicle_name }} · {{ record.user_name || name(record.user_id) }} · {{ t(`moment.${record.moment}`) }}
+    </div>
+    <div v-if="failed" class="d-flex flex-wrap align-center ga-2 mt-2">
+      <span v-if="record.confirmed_at" class="text-body-2" data-testid="confirmed">
+        <v-icon icon="mdi-check-decagram" size="small" /> {{ t('checks.confirmedBy', { person: name(record.confirmed_by), time: formatDateTime(record.confirmed_at, op.timezone.value) }) }}
+      </span>
+      <template v-else>
+        <span class="text-body-2 text-error">{{ record.blocking_failed && record.moment === 'shift_start' ? t('checks.awaitingBlocking') : t('checks.awaiting') }}</span>
+        <span v-if="ownBlocking" class="text-body-2" data-testid="confirm-own">{{ t('checks.confirmOwn') }}</span>
+        <v-btn v-else size="small" color="primary" variant="flat" :loading="confirming" data-testid="confirm-record" @click="emit('confirm', record.id)">{{ t('checks.confirm') }}</v-btn>
+      </template>
+    </div>
+    <v-table v-if="expanded" density="compact" class="mt-2 bg-transparent" data-testid="answers">
+      <tbody>
+        <tr v-for="(a, i) in answers" :key="i" :class="{ 'answer--failed': !a.ok }">
+          <td>{{ text(a.label) }}</td>
+          <td class="text-right">
+            <v-icon v-if="!a.ok" icon="mdi-alert-circle" color="error" size="small" :aria-label="t('checks.failed')" />
+            {{ formatAnswer(a, answerLabels, optionLabel) || '—' }}
+          </td>
+        </tr>
+      </tbody>
+    </v-table>
+  </div>
+</template>
+
+<style scoped>
+.record {
+  border-left: 4px solid transparent;
+}
+.record--failed {
+  border-left-color: var(--bp-error-text);
+  background: var(--bp-error-tint);
+}
+.answer--failed td {
+  color: var(--bp-error-text);
+  font-weight: 700;
+}
+</style>

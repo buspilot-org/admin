@@ -2,6 +2,8 @@
 // Vehicles with their current state and drivers. The Traccar device ID
 // decides whose bus a tracker's positions belong to, so only the Buspilot team
 // sets it (column privilege in the schema); editors see it read-only.
+// "Sign-in required" (server#29): positions only from the phone of an open
+// shift. Only owners switch it (trigger in the schema); editors see it.
 import type { Database } from '~/types/database.types'
 
 definePageMeta({ roles: ['owner', 'editor'] })
@@ -75,18 +77,23 @@ function openDrivers(v: VehicleRow) {
   driverDialog.value = true
 }
 
+// "Connect a phone" (setup QR code for the vehicle app)
+const phoneDialog = ref(false)
+
 // Dialog
 const dialog = ref(false)
 const editing = ref<VehicleRow | null>(null)
 const name = ref('')
 const capacity = ref<string>('')
 const active = ref(true)
+const signIn = ref(true)
 const busy = ref(false)
 function openDialog(v: VehicleRow | null) {
   editing.value = v
   name.value = v?.name ?? ''
   capacity.value = v?.capacity ? String(v.capacity) : ''
   active.value = v?.active ?? true
+  signIn.value = v?.sign_in_required ?? true
   dialog.value = true
 }
 const capacityValue = computed(() => (capacity.value.trim() === '' ? null : Number(capacity.value)))
@@ -96,7 +103,13 @@ async function save() {
   if (!valid.value || !op.currentId.value) return
   busy.value = true
   // Only the columns editors may write: never traccar_device_id.
-  const values = { name: name.value.trim(), capacity: capacityValue.value, active: active.value }
+  // sign_in_required only from owners: the schema refuses a change by others.
+  const values = {
+    name: name.value.trim(),
+    capacity: capacityValue.value,
+    active: active.value,
+    ...(op.isOwner.value ? { sign_in_required: signIn.value } : {}),
+  }
   const { error: err } = editing.value
     ? await supabase.from('vehicle').update(values).eq('id', editing.value.id)
     : await supabase.from('vehicle').insert({ ...values, operator_id: op.currentId.value })
@@ -111,6 +124,7 @@ async function save() {
 <template>
   <div>
     <PageHeader :title="t('vehicles.title')">
+      <v-btn variant="tonal" prepend-icon="mdi-cellphone-link" data-testid="connect-phone" @click="phoneDialog = true">{{ t('vehicles.connectPhone') }}</v-btn>
       <v-btn color="primary" prepend-icon="mdi-plus" @click="openDialog(null)">{{ t('vehicles.new') }}</v-btn>
     </PageHeader>
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: error }) }}</v-alert>
@@ -122,6 +136,7 @@ async function save() {
             <th>{{ t('vehicles.name') }}</th>
             <th>{{ t('vehicles.capacity') }}</th>
             <th>{{ t('vehicles.traccarId') }}</th>
+            <th>{{ t('vehicles.signIn') }}</th>
             <th>{{ t('vehicles.stateLabel') }}</th>
             <th>{{ t('drivers.title') }}</th>
             <th>{{ t('vehicles.active') }}</th>
@@ -135,6 +150,9 @@ async function save() {
             <td class="tabular">
               <span v-if="v.traccar_device_id">{{ v.traccar_device_id }}</span>
               <span v-else class="text-medium-emphasis">{{ t('vehicles.noTracker') }}</span>
+            </td>
+            <td data-testid="vehicle-sign-in">
+              <StatusChip :tone="v.sign_in_required ? 'primary' : 'unknown'">{{ v.sign_in_required ? t('vehicles.signInRequired') : t('vehicles.noSignIn') }}</StatusChip>
             </td>
             <td>
               <StatusChip :tone="stateOf(v).tone">{{ stateOf(v).label }}</StatusChip>
@@ -155,6 +173,7 @@ async function save() {
     </v-card>
     <EmptyState v-else-if="!loading" icon="mdi-bus" :title="t('vehicles.empty')" />
 
+    <PhoneSetupDialog v-model="phoneDialog" />
     <DriverVehicleDialog v-model="driverDialog" :vehicle="driverVehicle" :drivers="drivers" :assigned="driverVehicle ? driversOf(driverVehicle) : []" @saved="reload" />
 
     <v-dialog v-model="dialog" max-width="480">
@@ -171,7 +190,17 @@ async function save() {
             disabled
             data-testid="traccar-id"
           />
-          <v-switch v-model="active" color="primary" :label="t('vehicles.active')" class="mt-2" />
+          <v-switch v-model="active" color="primary" :label="t('vehicles.active')" class="mt-2" hide-details />
+          <v-switch
+            v-model="signIn"
+            color="primary"
+            :label="t('vehicles.signInRequired')"
+            :disabled="!op.isOwner.value"
+            :hint="op.isOwner.value ? (signIn ? t('vehicles.signInHint') : t('vehicles.noSignInHint')) : t('vehicles.signInOwnerOnly')"
+            persistent-hint
+            data-testid="sign-in-switch"
+          />
+          <v-alert v-if="signIn && editing?.traccar_device_id" type="warning" variant="tonal" density="compact" class="mt-2" data-testid="sign-in-tracker-warning">{{ t('vehicles.signInTrackerWarning') }}</v-alert>
         </v-card-text>
         <v-card-actions>
           <v-spacer />
