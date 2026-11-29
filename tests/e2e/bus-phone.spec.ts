@@ -69,7 +69,7 @@ test('a vehicle without sign-in gets a QR code for its own phone; the code can b
 
   // The list says "phone in this bus", never the ID.
   await dialog.getByRole('button', { name: '完了' }).click()
-  await expect(row(page, busName).getByTestId('vehicle-bus-phone')).toHaveText('このバスのスマートフォン')
+  await expect(row(page, busName).getByTestId('vehicle-bus-phone')).toHaveText('スマートフォン用のコードあり')
   await expect(page.getByTestId('vehicles-table')).not.toContainText(first.deviceId)
 
   // Opening again shows the same code.
@@ -91,7 +91,13 @@ test('a vehicle with another tracker asks before switching to a phone', async ({
   await expect(dialog.getByTestId('bus-phone-other-tracker')).toBeVisible()
   await expect(dialog.getByTestId('bus-phone-qr')).toHaveCount(0)
   expect(await deviceIdOf(trackerName)).toBe(`E2E-TRACKER-${stamp}`)
+  // Asks first: going back to the tracker needs the Buspilot team.
   await dialog.getByTestId('bus-phone-switch').click()
+  await expect(page.getByText('スマートフォンに切り替えますか？')).toBeVisible()
+  await page.getByRole('button', { name: 'キャンセル' }).click()
+  expect(await deviceIdOf(trackerName)).toBe(`E2E-TRACKER-${stamp}`)
+  await dialog.getByTestId('bus-phone-switch').click()
+  await page.getByRole('button', { name: '切り替える', exact: true }).click()
   if (await dialog.getByTestId('bus-phone-problem').count() > 0) return
   const payload = await payloadOf(page)
   expect(payload.deviceId).toMatch(PHONE_ID)

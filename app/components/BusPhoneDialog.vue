@@ -18,41 +18,54 @@ const config = useRuntimeConfig()
 const op = useOperator()
 const notify = useNotify()
 
-type State = 'loading' | 'ready' | 'otherTracker' | 'failed'
+type State = 'loading' | 'ready' | 'otherTracker' | 'failed' | 'notReady'
 const state = ref<State>('loading')
 const deviceId = ref<string | null>(null)
 const busy = ref(false)
 const confirmReplace = ref(false)
+const confirmSwitch = ref(false)
 // Answers of an older request (closed and opened for another vehicle
-// meanwhile) are dropped.
+// meanwhile) do not change what the dialog shows.
 let request = 0
+
+const positionsUrl = computed(() => positionsUrlFrom(config.public))
+// Without a usable position URL there can be no code: don't make an ID.
+const configProblem = computed(() => busPhoneConfigProblem(positionsUrl.value))
 
 async function load(replace: boolean) {
   const v = props.vehicle
   if (!v) return
+  if (configProblem.value) {
+    state.value = 'notReady'
+    return
+  }
   const mine = ++request
   if (!replace) state.value = 'loading'
   busy.value = true
   const { data, error } = await supabase.rpc('issue_vehicle_phone_id', { p_vehicle_id: v.id, p_replace: replace })
-  if (mine !== request) return
-  busy.value = false
+  const current = mine === request
+  if (current) busy.value = false
   if (error) {
+    if (!current) return
     if (error.code === OTHER_TRACKER_CODE && !replace) {
       state.value = 'otherTracker'
-      return
     }
-    if (replace) {
-      notify.error(error)
-      return
+    else if (replace) {
+      // Plain words, not the database's message.
+      notify.info(t('busPhone.failed'))
     }
-    state.value = 'failed'
+    else {
+      state.value = 'failed'
+    }
     return
   }
-  const changed = data !== v.traccar_device_id
+  // Saved on the server even if the dialog was closed meanwhile: say so and
+  // reload the list, so nobody wonders whether the old phone was cut off.
+  if (replace) notify.success(t('busPhone.replaced'))
+  if (data !== v.traccar_device_id) emit('changed')
+  if (!current) return
   deviceId.value = data
   state.value = 'ready'
-  if (replace) notify.success(t('busPhone.replaced'))
-  if (changed) emit('changed')
 }
 
 watch(open, (isOpen) => {
@@ -64,19 +77,21 @@ watch(open, (isOpen) => {
     request++
     busy.value = false
     confirmReplace.value = false
+    confirmSwitch.value = false
   }
 }, { immediate: true })
 
 async function replace() {
   await load(true)
   confirmReplace.value = false
+  confirmSwitch.value = false
 }
 
 const result = computed(() => {
   const o = op.operator.value
   if (!o || !props.vehicle || !deviceId.value) return null
   return busPhonePayload({
-    positionsUrl: positionsUrlFrom(config.public),
+    positionsUrl: positionsUrl.value,
     deviceId: deviceId.value,
     vehicleName: props.vehicle.name,
     operatorName: pickText(o.name, o.languages[0] ?? 'ja', o.languages),
@@ -94,10 +109,15 @@ const result = computed(() => {
 
         <template v-else-if="state === 'otherTracker'">
           <v-alert type="warning" variant="tonal" density="compact" class="mb-3" data-testid="bus-phone-other-tracker">{{ t('busPhone.otherTracker') }}</v-alert>
-          <v-btn color="primary" variant="flat" :loading="busy" data-testid="bus-phone-switch" @click="load(true)">{{ t('busPhone.switchToPhone') }}</v-btn>
+          <v-btn color="primary" variant="flat" data-testid="bus-phone-switch" @click="confirmSwitch = true">{{ t('busPhone.switchToPhone') }}</v-btn>
         </template>
 
-        <v-alert v-else-if="state === 'failed'" type="error" variant="tonal" density="compact" data-testid="bus-phone-failed">{{ t('busPhone.failed') }}</v-alert>
+        <template v-else-if="state === 'failed'">
+          <v-alert type="error" variant="tonal" density="compact" class="mb-3" data-testid="bus-phone-failed">{{ t('busPhone.failed') }}</v-alert>
+          <v-btn variant="tonal" prepend-icon="mdi-refresh" data-testid="bus-phone-retry" @click="load(false)">{{ t('busPhone.retry') }}</v-btn>
+        </template>
+
+        <v-alert v-else-if="state === 'notReady' && configProblem" type="info" variant="tonal" density="compact" data-testid="bus-phone-problem">{{ t(`busPhone.problem.${configProblem}`) }}</v-alert>
 
         <template v-else-if="result && 'payload' in result">
           <p class="text-body-2 mb-3">{{ t('busPhone.text', { vehicle: vehicle?.name ?? '' }) }}</p>
@@ -125,6 +145,14 @@ const result = computed(() => {
       :title="t('busPhone.replaceTitle')"
       :text="t('busPhone.replaceText', { vehicle: vehicle?.name ?? '' })"
       :confirm-label="t('busPhone.replaceConfirm')"
+      :busy="busy"
+      @confirm="replace"
+    />
+    <ConfirmDialog
+      v-model="confirmSwitch"
+      :title="t('busPhone.switchTitle')"
+      :text="t('busPhone.switchText', { vehicle: vehicle?.name ?? '' })"
+      :confirm-label="t('busPhone.switchConfirm')"
       :busy="busy"
       @confirm="replace"
     />

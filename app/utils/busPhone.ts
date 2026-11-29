@@ -6,7 +6,9 @@
 // phone stops). No Supabase key: a bus phone only sends positions.
 //
 // Payload v1: { t: 'buspilot-fixed', v: 1, positionsUrl, deviceId,
-// vehicleName, operatorName }. The names are for display on the phone only.
+// vehicleName, operatorName }. The names are for display on the phone only
+// and are cut to 30 and 50 characters, so the code stays easy to scan from a
+// screen (error correction H).
 
 import { checkUrl } from './phoneSetup'
 
@@ -26,23 +28,30 @@ export function isBusPhoneId(id: string | null | undefined): boolean {
 
 const cut = (value: string, max: number) => [...value.trim()].slice(0, max).join('')
 
+/** What stops any code before an ID is made: no or no usable position URL. */
+export function busPhoneConfigProblem(positionsUrl: string): Exclude<BusPhoneProblem, 'badId'> | null {
+  const url = positionsUrl.trim()
+  if (!url) return 'positionsMissing'
+  return checkUrl(url) === 'bad' ? 'badUrl' : null
+}
+
 /**
  * The QR payload, or what stops it. `localOnly` means the position URL is
  * http on this computer: only a debug build of the app accepts the code.
  */
 export function busPhonePayload(input: BusPhoneInput): { payload: string, localOnly: boolean } | { problem: BusPhoneProblem } {
   const positionsUrl = input.positionsUrl.trim()
-  if (!positionsUrl) return { problem: 'positionsMissing' }
+  const problem = busPhoneConfigProblem(positionsUrl)
+  if (problem) return { problem }
   const check = checkUrl(positionsUrl)
-  if (check === 'bad') return { problem: 'badUrl' }
   if (!isBusPhoneId(input.deviceId)) return { problem: 'badId' }
   const payload = {
     t: 'buspilot-fixed',
     v: 1,
     positionsUrl,
     deviceId: input.deviceId,
-    vehicleName: cut(input.vehicleName, 60),
-    operatorName: cut(input.operatorName, 100),
+    vehicleName: cut(input.vehicleName, 30),
+    operatorName: cut(input.operatorName, 50),
   }
   return { payload: JSON.stringify(payload), localOnly: check === 'http' }
 }

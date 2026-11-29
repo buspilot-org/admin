@@ -259,7 +259,7 @@
     "signInTrackerWarning": "This vehicle has a tracker. While sign-in is required, its location is not used: only the phone of the person driving shares the location. Turn sign-in off if the tracker should keep working.",
     "connectPhone": "Connect a phone",
     "connectBusPhone": "Connect a phone that stays in this bus",
-    "busPhone": "Phone in this bus"
+    "busPhone": "Phone code made"
   },
   "audiences": {
     "title": "Audiences and invite codes",
@@ -747,7 +747,7 @@
     "step1": "Install the Buspilot vehicle app on the phone that stays in the bus.",
     "step2": "Tap \"Use without sign-in\", then \"Scan the code from the office\", and scan this code.",
     "step3": "Done when the phone says \"This phone is now the phone of {vehicle}\".",
-    "keepPrivate": "Anyone with this code can send this bus's location. Don't print it or put it up. If it gets lost, or you change the phone, press \"Replace code\".",
+    "keepPrivate": "Anyone with this code can send this bus's location. Don't print it, put it up, or send a photo of it. If it gets lost, or you change the phone, press \"Replace code\".",
     "replace": "Replace code",
     "replaceTitle": "Replace the code?",
     "replaceText": "The phone now connected to {vehicle} will no longer send its location. Then scan the new code with the phone that stays in the bus.",
@@ -760,7 +760,11 @@
       "positionsMissing": "This code is not ready yet. Please ask the Buspilot team to finish the setup for your office.",
       "badUrl": "The code cannot be made right now. Please ask the Buspilot team for help.",
       "badId": "The code cannot be made right now. Please ask the Buspilot team for help."
-    }
+    },
+    "retry": "Try again",
+    "switchTitle": "Switch to a phone?",
+    "switchText": "The location from the tracker registered for {vehicle} will no longer be used. Going back to that tracker needs a request to the Buspilot team.",
+    "switchConfirm": "Switch"
   },
   "alcoholMethod": {
     "face_to_face": "Face to face",
