@@ -661,14 +661,14 @@ isOneToOne: false
                   ]
                 },"staff_role": {
                   Row: {
-                    "created_at": string,"display_name": string | null,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"user_id": string
+                    "created_at": string,"display_name": string | null,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"seen_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"user_id": string
+                    "created_at"?: string,"display_name"?: string | null,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"seen_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string | null,"operator_id"?: string,"role"?: Database["public"]['Enums']["staff_role_kind"],"user_id"?: string
+                    "created_at"?: string,"display_name"?: string | null,"operator_id"?: string,"role"?: Database["public"]['Enums']["staff_role_kind"],"seen_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1111,6 +1111,9 @@ isOneToOne: false
 { Args: { "p_operator_id": string }; Returns: {
               "added_at": string,"display_name": string | null,"email": string | null,"can_rename": boolean | null,"is_me": boolean,"role": Database["public"]['Enums']["staff_role_kind"],"signed_in": boolean | null,"user_id": string
             }[]
+                           },
+"mark_operator_seen":
+{ Args: { "p_operator_id": string }; Returns: undefined
                            },
 "my_routes":
 { Args: Record<PropertyKey, never>; Returns: {

@@ -9,7 +9,7 @@ const props = defineProps<{
   person: { userId: string, name: string | null, isMe: boolean } | null
 }>()
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ saved: [name: string | null] }>()
+const emit = defineEmits<{ saved: [name: string | null], refused: [] }>()
 
 const { t } = useI18n()
 const supabase = useSupabaseClient<Database>()
@@ -44,7 +44,7 @@ async function save() {
     if (error.code === '42501') {
       notify.error({ message: t('staffName.notAllowed') })
       open.value = false
-      emit('saved', null)
+      emit('refused')
       return
     }
     return notify.error(error)

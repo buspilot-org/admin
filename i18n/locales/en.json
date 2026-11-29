@@ -516,7 +516,7 @@
         "owner": "Manages everything, including staff and operator settings."
       },
       "name": "Name (optional)",
-      "nameHint": "Shown in Office and in the shift log. They can change it later.",
+      "nameHint": "The name your operator uses for them, shown until they start using Buspilot here with a name of their own.",
       "send": "Invite",
       "added": "Added {email}. If they are new to Buspilot, we sent them an invitation email. They can sign in with this email address.",
       "alreadyStaff": "This person is already on your staff. Their role was not changed.",
@@ -528,7 +528,7 @@
       "ownersOnly": "Only owners can invite new staff. If you need someone added, please ask an owner.",
       "notSignedIn": "Your sign-in has expired. Please sign in again."
     },
-    "notSignedIn": "Not signed in yet",
+    "notSignedIn": "Not active here yet",
     "officeTitle": "Owners and editors",
     "officeText": "Staff who manage trips and settings in Office.",
     "removeOfficeText": "They can no longer sign in to this operator in Office or in the vehicle app.",
@@ -541,14 +541,15 @@
     "notSet": "Not set",
     "title": "Set name",
     "ownTitle": "Your name",
-    "text": "The name your operator uses for this person. Once they sign in and set a name of their own, theirs is shown. Leave it empty to remove it.",
-    "ownText": "The name other staff see in staff lists and in the shift log. Leave it empty to remove your name.",
+    "text": "The name your operator uses for this person. Once they use this operator with a name of their own, theirs is shown. Leave it empty to remove it.",
+    "ownText": "Your own name. Other staff see it in staff lists and the shift log at every operator you work for (once you have used it there). Leave it empty to remove it.",
     "label": "Name",
     "hint": "For example: Taro Yamada",
     "tooLong": "Please use at most {max} characters.",
     "invalid": "This contains characters that cannot be used.",
     "buttonFor": "Edit the name of {person}",
-    "notAllowed": "This name could not be changed. The list is being refreshed."
+    "notAllowed": "This name could not be changed. The list is being refreshed.",
+    "loading": "Loading"
   },
   "moment": {
     "shift_start": "Shift start",

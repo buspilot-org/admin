@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Under a staff member's name: their email (owners only; list_staff sends it
-// to nobody else) and, for owners, whether they have signed in since being
-// added (for example after an invitation).
+// to nobody else) and, for owners, whether they have used this operator yet
+// (for example after an invitation).
 import type { StaffMember } from '~/utils/drivers'
 
 defineProps<{ member: Pick<StaffMember, 'email' | 'signed_in' | 'is_me'> }>()

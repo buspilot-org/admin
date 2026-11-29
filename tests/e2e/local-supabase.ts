@@ -203,6 +203,12 @@ export async function clearGivenName(userId: string) {
   await api(`/rest/v1/staff_role?operator_id=eq.${OPERATOR_ID}&user_id=eq.${userId}`, { method: 'PATCH', body: JSON.stringify({ display_name: null }) })
 }
 
+/** What Office does when the person opens the demo operator (server#32 seen_at). */
+export async function markOperatorSeen(token: string) {
+  const res = await asUser(token, '/rest/v1/rpc/mark_operator_seen', { method: 'POST', body: JSON.stringify({ p_operator_id: OPERATOR_ID }) })
+  if (!res.ok) throw new Error(`mark_operator_seen: ${res.status} ${await res.text()}`)
+}
+
 /** The user id for an email (admin API), or null. */
 export async function userIdOf(email: string): Promise<string | null> {
   const list = await api('/auth/v1/admin/users?per_page=1000')

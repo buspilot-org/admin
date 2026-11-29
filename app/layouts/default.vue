@@ -17,10 +17,17 @@ const nameDialog = ref(false)
 async function loadMyName(open: boolean) {
   const uid = user.value?.sub
   if (!open || !uid) return
-  const { data } = await supabase.from('staff_profile').select('display_name').eq('user_id', uid).maybeSingle()
+  const { data, error } = await supabase.from('staff_profile').select('display_name').eq('user_id', uid).maybeSingle()
+  if (error) return
   myName.value = data?.display_name ?? null
   myNameLoaded.value = true
 }
+// Tell the server this person uses the selected operator: from then on
+// other staff there see the person's own name (server#32, seen_at).
+watch(() => op.currentId.value, (id) => {
+  if (id) void supabase.rpc('mark_operator_seen', { p_operator_id: id }).then(() => {}, () => {})
+}, { immediate: true })
+
 const me = computed(() => user.value?.sub ? { userId: user.value.sub, name: myName.value, isMe: true } : null)
 
 const nav = computed(() => navFor(op.role.value))
@@ -91,7 +98,7 @@ async function signOut() {
         <v-list-item
           prepend-icon="mdi-rename"
           :title="t('staffName.menu')"
-          :subtitle="myName ?? (myNameLoaded ? t('staffName.notSet') : '…')"
+          :subtitle="myName ?? (myNameLoaded ? t('staffName.notSet') : t('staffName.loading'))"
           data-testid="my-name"
           @click="nameDialog = true"
         />

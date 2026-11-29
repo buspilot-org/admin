@@ -58,8 +58,15 @@ const inviteDialog = ref(false)
 const nameDialog = ref(false)
 const naming = ref<{ userId: string, name: string | null, isMe: boolean } | null>(null)
 const mayRename = (s: StaffMember) => s.is_me || (op.isOwner.value && !!s.can_rename)
-function openName(s: StaffMember) {
-  naming.value = { userId: s.user_id, name: s.display_name, isMe: s.is_me }
+async function openName(s: StaffMember) {
+  let name = s.display_name
+  // For one's own row list_staff may show the name this operator gave;
+  // the dialog edits one's own name (staff_profile, own row only).
+  if (s.is_me) {
+    const { data } = await supabase.from('staff_profile').select('display_name').eq('user_id', s.user_id).maybeSingle()
+    name = data?.display_name ?? null
+  }
+  naming.value = { userId: s.user_id, name, isMe: s.is_me }
   nameDialog.value = true
 }
 
@@ -169,7 +176,7 @@ async function remove() {
 
     <PhoneSetupDialog v-model="phoneDialog" />
     <InviteStaffDialog v-model="inviteDialog" @invited="reload" />
-    <StaffNameDialog v-model="nameDialog" :person="naming" @saved="reload" />
+    <StaffNameDialog v-model="nameDialog" :person="naming" @saved="reload" @refused="reload" />
     <StaffVehicleDialog v-model="vehicleDialog" :person="person" :vehicles="vehicles" :assigned="person ? vehiclesOf(person.userId) : []" @saved="reload" />
 
     <ConfirmDialog

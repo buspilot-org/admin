@@ -112,6 +112,18 @@ describe('StaffNameDialog', () => {
     expect(rpc).toHaveBeenCalledWith('set_staff_display_name', { p_user_id: 'u2', p_display_name: null, p_operator_id: OP })
   })
 
+  it('closes and asks for a reload when the server refuses', async () => {
+    owner()
+    rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'staff member not found or not allowed' } })
+    const wrapper = await mountSuspended(StaffNameDialog, { props: { modelValue: true, person: { userId: 'u2', name: 'Sato', isMe: false } } })
+    await flushPromises()
+    await type('staff-name-input', 'Suzuki')
+    await click('save-staff-name')
+    expect(wrapper.emitted('refused')).toHaveLength(1)
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    expect(notices().at(-1)?.text).toContain('could not be changed')
+  })
+
   it('does not save names that are too long', async () => {
     owner()
     await mountSuspended(StaffNameDialog, { props: { modelValue: true, person: { userId: 'me', name: null, isMe: true } } })
@@ -126,7 +138,7 @@ describe('StaffContact', () => {
   it('shows the email and that the person has not signed in yet', async () => {
     const wrapper = await mountSuspended(StaffContact, { props: { member: { email: 'a@example.org', signed_in: false, is_me: false } } })
     expect(wrapper.text()).toContain('a@example.org')
-    expect(wrapper.text()).toContain('Not signed in yet')
+    expect(wrapper.text()).toContain('Not active here yet')
   })
 
   it('shows nothing for editors (no email, no sign-in state)', async () => {

@@ -14,12 +14,14 @@ import {
   E2E_LIVE_DRIVER_EMAIL,
   ensureStaff,
   clearGivenName,
+  markOperatorSeen,
   select,
   sessionFor,
   setStaffName,
+  tokenOf,
   userIdOf,
 } from './local-supabase'
-import { EDITOR_STATE, OWNER_STATE } from './global-setup'
+import { DRIVER_STATE, EDITOR_STATE, OWNER_STATE } from './global-setup'
 
 test.describe.configure({ mode: 'serial' })
 test.use({ storageState: OWNER_STATE })
@@ -31,7 +33,7 @@ async function openDrivers(page: Page) {
   await expect(page.getByRole('heading', { name: '運転手・添乗員', exact: true })).toBeVisible()
 }
 
-test('owners invite a new person, who shows as "not signed in yet" until they sign in', async ({ page }) => {
+test('owners invite a new person, who shows as "not active here yet" until they use the operator', async ({ page }) => {
   const email = `e2e-invite-${stamp}@demo.buspilot.test`
   try {
     await openDrivers(page)
@@ -61,8 +63,9 @@ test('owners invite a new person, who shows as "not signed in yet" until they si
     await expect(page.getByText('すでにこの事業者のスタッフです')).toBeVisible()
     expect(await select('staff_role', `user_id=eq.${userId}&select=role`)).toEqual([{ role: 'editor' }])
 
-    // After their first sign-in the hint goes away.
-    await sessionFor(email)
+    // After they sign in and open the operator, the hint goes away.
+    const session = await sessionFor(email) as { access_token: string }
+    await markOperatorSeen(session.access_token)
     await page.reload()
     await expect(row).toBeVisible()
     await expect(row.getByTestId('staff-not-signed-in')).toBeHidden()
@@ -86,6 +89,8 @@ test('names instead of id labels; owners name people, until they show their own 
   const driverId = await ensureStaff(E2E_LIVE_DRIVER_EMAIL, 'driver')
   await setStaffName(driverId, null)
   await clearGivenName(driverId)
+  // The driver has used the demo operator (as when they open it in Office).
+  await markOperatorSeen(await tokenOf(DRIVER_STATE))
   try {
     await openDrivers(page)
     const row = page.locator(`[data-testid="staff-row"][data-user-id="${driverId}"]`)
@@ -97,8 +102,8 @@ test('names instead of id labels; owners name people, until they show their own 
     await expect(dialog).toBeHidden()
     await expect(row).toContainText('e2e 運転 一郎')
 
-    // Once the person (signed in) has a name of their own, it shows, and a
-    // name the owner gives would not: no rename button.
+    // Once the person (who uses this operator) has a name of their own, it
+    // shows, and a name the owner gives would not: no rename button.
     await setStaffName(driverId, 'e2e 自分で決めた名前')
     await page.reload()
     await expect(row).toContainText('e2e 自分で決めた名前')
