@@ -171,6 +171,8 @@ describe('CSV', () => {
     const next: ShiftRow = { ...shift, id: 's2', takeover_of: 's1', shift_crew: [{ user_id: 'u3', role: 'driver', tracking: false, joined_at: shift.ended_at!, left_at: null }] }
     const rows = shiftsCsv([next, shift], [], ctx).trim().split('\r\n')
     expect(rows[1]!.endsWith(',N:u1')).toBe(true)
+    // The earlier shift lies before the period: plain words, not "unknown".
+    expect(shiftsCsv([next], [], ctx).trim().split('\r\n')[1]!.endsWith(',shifts.tookOver')).toBe(true)
   })
 
   it('exports checklist records with one column per question', () => {

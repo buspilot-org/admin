@@ -142,7 +142,11 @@ describe('checklist drafts', () => {
 })
 
 describe('reading all pages', async () => {
-  const { fetchAllPages } = await import('../../app/utils/paging')
+  const { fetchAllPages, uniqueById } = await import('../../app/utils/paging')
+
+  it('drops rows repeated across pages', () => {
+    expect(uniqueById([{ id: 'a', n: 1 }, { id: 'b', n: 2 }, { id: 'a', n: 3 }])).toEqual([{ id: 'a', n: 1 }, { id: 'b', n: 2 }])
+  })
   const source = Array.from({ length: 25 }, (_, i) => i)
   const page = (from: number, to: number) => Promise.resolve({ data: source.slice(from, to + 1), error: null })
 

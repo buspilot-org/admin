@@ -44,6 +44,7 @@ const busy = ref(false)
 // continues from what was written instead of inserting a second checklist
 // or duplicate items.
 const savedId = ref<string | null>(null)
+const pendingId = ref('')
 const savedItemIds = ref<Set<string>>(new Set())
 const savedVehicleIds = ref<string[]>([])
 
@@ -61,6 +62,8 @@ watch(open, (isOpen) => {
   appliesTo.value = vehicleIds.value.length > 0 ? 'some' : 'all'
   items.value = [...(c?.checklist_item ?? [])].sort((a, b) => a.position - b.position).map(row => draftFromRow(row, langs))
   savedId.value = c?.id ?? null
+  // Fixed per opening, so a retry after a lost response finds the same row.
+  pendingId.value = crypto.randomUUID()
   savedItemIds.value = new Set(c?.checklist_item.map(i => i.id) ?? [])
   savedVehicleIds.value = [...vehicleIds.value]
 }, { immediate: true })
@@ -118,8 +121,12 @@ async function save() {
       if (error) throw error
     }
     else {
-      checklistId = crypto.randomUUID()
-      const { error } = await supabase.from('checklist').insert({ ...values, id: checklistId, operator_id: operatorId, moment: moment.value, active: false })
+      checklistId = pendingId.value
+      // Upsert: a retry after a lost response finds the row it already wrote.
+      const { error } = await supabase.from('checklist').upsert(
+        { ...values, id: checklistId, operator_id: operatorId, moment: moment.value, active: false },
+        { onConflict: 'id', ignoreDuplicates: true },
+      )
       if (error) throw error
       savedId.value = checklistId
     }
@@ -130,7 +137,10 @@ async function save() {
     const startCheck = moment.value === 'shift_start'
     const rows = items.value.map((d, i) => {
       const row = rowFromDraft(d, (i + 1) * 10)
-      return { ...row, blocks_start: row.blocks_start && startCheck, id: d.id!, operator_id: operatorId, checklist_id: checklistId! }
+      // Regulated template items keep what the server set (the alcohol check
+      // blocks at both moments: a failed end check needs someone else to confirm it).
+      const blocks = lockedItem(d) ? d.blocksStart : row.blocks_start && startCheck
+      return { ...row, blocks_start: blocks, id: d.id!, operator_id: operatorId, checklist_id: checklistId! }
     })
     const { error: itemsError } = await supabase.from('checklist_item').upsert(rows, { onConflict: 'id' })
     if (itemsError) throw itemsError
@@ -152,7 +162,10 @@ async function save() {
       savedVehicleIds.value = savedVehicleIds.value.filter(id => !remove.includes(id))
     }
     if (add.length > 0) {
-      const { error } = await supabase.from('checklist_vehicle').insert(add.map(vehicleId => ({ operator_id: operatorId, checklist_id: checklistId!, vehicle_id: vehicleId })))
+      const { error } = await supabase.from('checklist_vehicle').upsert(
+        add.map(vehicleId => ({ operator_id: operatorId, checklist_id: checklistId!, vehicle_id: vehicleId })),
+        { onConflict: 'checklist_id,vehicle_id', ignoreDuplicates: true },
+      )
       if (error) throw error
       savedVehicleIds.value = [...savedVehicleIds.value, ...add]
     }
@@ -178,7 +191,7 @@ async function save() {
     <v-card :title="checklist ? t('checklists.edit') : t('checklists.new')" data-testid="checklist-dialog">
       <v-card-text>
         <v-alert v-if="isTemplate" type="info" variant="tonal" density="compact" class="mb-4" icon="mdi-glass-wine" data-testid="alcohol-info">
-          {{ t('checklists.alcoholInfo') }}
+          {{ moment === 'shift_start' ? t('checklists.alcoholInfo') : t('checklists.alcoholInfoEnd') }}
         </v-alert>
         <I18nTextField v-model="name" :languages="op.languages.value" :label="t('checklists.name')" required />
         <v-select
@@ -216,7 +229,7 @@ async function save() {
             </div>
           </v-card-item>
           <v-card-text>
-            <I18nTextField v-model="d.label" :languages="op.languages.value" :label="t('checklists.question')" required />
+            <I18nTextField v-model="d.label" :languages="op.languages.value" :label="t('checklists.question')" :disabled="lockedItem(d)" required />
             <I18nTextField v-model="d.help" :languages="op.languages.value" :label="t('checklists.help')" />
 
             <div v-if="d.kind === 'yes_no'" class="mb-2">
@@ -237,7 +250,7 @@ async function save() {
             <div v-if="d.kind === 'choice'" class="mb-2">
               <div class="text-caption mb-1">{{ t('checklists.options') }}</div>
               <div v-for="o in d.options" :key="o.value" class="d-flex align-start ga-2">
-                <I18nTextField v-model="o.label" :languages="op.languages.value" :label="t('checklists.option')" required class="flex-grow-1" />
+                <I18nTextField v-model="o.label" :languages="op.languages.value" :label="t('checklists.option')" :disabled="lockedItem(d)" required class="flex-grow-1" />
                 <v-checkbox
                   :model-value="d.passing.includes(o.value)"
                   :label="t('checklists.passes')"

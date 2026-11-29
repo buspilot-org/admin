@@ -74,7 +74,8 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
   ])
   if (isStale()) return
   if (items.error) throw items.error
-  const shiftRows = s.rows as unknown as ShiftRow[]
+  // New rows arriving between page requests can repeat a row: keep the first.
+  const shiftRows = uniqueById(s.rows as unknown as ShiftRow[])
   let tripRows: TripRow[] = []
   let tripsTruncated = false
 
@@ -97,11 +98,11 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
       .order('id')
       .range(a, b))
     if (isStale()) return
-    tripRows = tr.rows as unknown as TripRow[]
+    tripRows = uniqueById(tr.rows as unknown as TripRow[])
     tripsTruncated = tr.truncated
   }
   shifts.value = shiftRows
-  records.value = r.rows as unknown as RecordRow[]
+  records.value = uniqueById(r.rows as unknown as RecordRow[])
   trips.value = tripRows
   options.value = new Map((items.data ?? []).map(i => [i.id, Array.isArray(i.options) ? i.options as { value: string, label: unknown }[] : []]))
   truncated.value = s.truncated || r.truncated || tripsTruncated
@@ -117,10 +118,10 @@ const name = (userId: string | null) => staffNames.label(userId)
 // Records keep the option value only; the label comes from the checklist
 // while it exists, else (alcohol check) from the template's known options.
 const ALCOHOL_METHODS = ['face_to_face', 'video', 'phone']
-function optionLabel(itemId: string | null, value: string): string | null {
+function optionLabel(itemId: string | null, value: string, key?: string | null): string | null {
   const opt = itemId ? options.value.get(itemId)?.find(o => o.value === value) : undefined
   if (opt) return text(opt.label) || null
-  return ALCOHOL_METHODS.includes(value) ? t(`alcoholMethod.${value}`) : null
+  return key === 'method' && ALCOHOL_METHODS.includes(value) ? t(`alcoholMethod.${value}`) : null
 }
 function tripLabel(trip: TripRow): string {
   const what = trip.kind === 'live'
@@ -199,7 +200,7 @@ function exportChecks(onlyAlcohol: boolean) {
     <PageHeader :title="t('shifts.title')" :subtitle="t('shifts.subtitle')">
       <v-menu>
         <template #activator="{ props }">
-          <v-btn v-bind="props" variant="tonal" prepend-icon="mdi-download" :disabled="loading || !applied || rangeChanged" data-testid="export-menu">{{ t('shifts.export') }}</v-btn>
+          <v-btn v-bind="props" variant="tonal" prepend-icon="mdi-download" :disabled="loading || !applied || rangeChanged || truncated" data-testid="export-menu">{{ t('shifts.export') }}</v-btn>
         </template>
         <v-list density="compact">
           <v-list-item prepend-icon="mdi-account-clock" :title="t('shifts.exportShifts')" data-testid="export-shifts" @click="exportShifts" />

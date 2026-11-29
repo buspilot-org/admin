@@ -9,7 +9,7 @@ const props = defineProps<{
   record: RecordRow
   /** A person's label for a user id. */
   name: (userId: string | null) => string
-  optionLabel: (itemId: string | null, value: string) => string | null
+  optionLabel: (itemId: string | null, value: string, key: string | null) => string | null
   confirming?: boolean
 }>()
 const emit = defineEmits<{ confirm: [id: string] }>()
@@ -31,7 +31,7 @@ const failed = computed(() => !props.record.passed)
   <div class="record pa-3" :class="{ 'record--failed': failed }" data-testid="check-record" :data-record-id="record.id">
     <div class="d-flex flex-wrap align-center ga-2">
       <StatusChip :tone="failed ? 'error' : 'on-time'">{{ failed ? t('checks.failed') : t('checks.passed') }}</StatusChip>
-      <StatusChip v-if="record.blocking_failed" tone="error">{{ t('checks.blocking') }}</StatusChip>
+      <StatusChip v-if="record.blocking_failed && record.moment === 'shift_start'" tone="error">{{ t('checks.blocking') }}</StatusChip>
       <span class="font-weight-bold">{{ text(record.checklist_name) }}</span>
       <v-spacer />
       <v-btn size="small" variant="text" :append-icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" data-testid="toggle-answers" @click="expanded = !expanded">{{ t('checks.answers') }}</v-btn>
@@ -44,7 +44,7 @@ const failed = computed(() => !props.record.passed)
         <v-icon icon="mdi-check-decagram" size="small" /> {{ t('checks.confirmedBy', { person: name(record.confirmed_by), time: formatDateTime(record.confirmed_at, op.timezone.value) }) }}
       </span>
       <template v-else>
-        <span class="text-body-2 text-error">{{ record.blocking_failed ? t('checks.awaitingBlocking') : t('checks.awaiting') }}</span>
+        <span class="text-body-2 text-error">{{ record.blocking_failed && record.moment === 'shift_start' ? t('checks.awaitingBlocking') : t('checks.awaiting') }}</span>
         <span v-if="ownBlocking" class="text-body-2" data-testid="confirm-own">{{ t('checks.confirmOwn') }}</span>
         <v-btn v-else size="small" color="primary" variant="flat" :loading="confirming" data-testid="confirm-record" @click="emit('confirm', record.id)">{{ t('checks.confirm') }}</v-btn>
       </template>

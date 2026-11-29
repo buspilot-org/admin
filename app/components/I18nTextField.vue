@@ -10,7 +10,8 @@ const props = withDefaults(defineProps<{
   textarea?: boolean
   /** At least one language must be filled. */
   required?: boolean
-}>(), { textarea: false, required: false })
+  disabled?: boolean
+}>(), { textarea: false, required: false, disabled: false })
 
 const emit = defineEmits<{ 'update:modelValue': [value: I18nText] }>()
 const { t } = useI18n()
@@ -45,6 +46,7 @@ function languageName(lang: string) {
         :lang="lang"
         rows="3"
         auto-grow
+        :disabled="disabled"
         :data-testid="`i18n-${lang}`"
         @update:model-value="update(lang, $event)"
       />
@@ -52,6 +54,7 @@ function languageName(lang: string) {
         v-else
         :model-value="modelValue[lang] ?? ''"
         :label="languageName(lang)"
+        :disabled="disabled"
         :lang="lang"
         :data-testid="`i18n-${lang}`"
         @update:model-value="update(lang, $event)"

@@ -88,11 +88,11 @@ export interface AnswerLabels {
  * An answer as text. Choice answers hold the option value; `optionLabel`
  * turns it into the option's label while the checklist still has it.
  */
-export function formatAnswer(a: Answer, labels: AnswerLabels, optionLabel?: (itemId: string | null, value: string) => string | null): string {
+export function formatAnswer(a: Answer, labels: AnswerLabels, optionLabel?: (itemId: string | null, value: string, key: string | null) => string | null): string {
   const v = a.value
   if (v === null || v === undefined) return ''
   if (a.kind === 'yes_no' && typeof v === 'boolean') return v ? labels.yes : labels.no
-  if (a.kind === 'choice' && typeof v === 'string') return optionLabel?.(a.item_id, v) ?? v
+  if (a.kind === 'choice' && typeof v === 'string') return optionLabel?.(a.item_id, v, a.key) ?? v
   if (a.kind === 'photo') return typeof v === 'string' && v ? labels.photo : ''
   if (typeof v === 'string' || typeof v === 'number') return String(v)
   return JSON.stringify(v)
@@ -185,7 +185,7 @@ export interface CsvContext {
   /** Header and value labels in the UI language. */
   t: (key: string) => string
   answer: AnswerLabels
-  optionLabel?: (itemId: string | null, value: string) => string | null
+  optionLabel?: (itemId: string | null, value: string, key: string | null) => string | null
 }
 
 const TIME_COLUMNS = new Set(['startedAt', 'endedAt', 'checkedAt', 'confirmedAt'])
@@ -214,7 +214,8 @@ export function shiftsCsv(shifts: readonly ShiftRow[], trips: readonly (TripLike
       crew.some(c => c.tracking) || s.tracking_device_id ? ctx.t('csv.yes') : ctx.t('csv.no'),
       tripsInShift(s, trips).map(t => t.label).join(' / '),
       // Who handed the vehicle over (plain names, no ids).
-      s.takeover_of ? ctx.name(driverOf(shifts.find(x => x.id === s.takeover_of))) : '',
+      // The earlier shift may lie before the period: then say so plainly.
+      s.takeover_of ? (shifts.some(x => x.id === s.takeover_of) ? ctx.name(driverOf(shifts.find(x => x.id === s.takeover_of))) : ctx.t('shifts.tookOver')) : '',
     ]
   })
   return toCsv([header, ...rows])

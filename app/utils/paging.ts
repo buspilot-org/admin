@@ -2,6 +2,8 @@
 // that must be complete, such as the shift log and its CSV export for an
 // inspection, are read page by page.
 
+// PAGE_SIZE must not exceed the project's max_rows: a smaller max_rows would
+// make the first page look complete.
 export const PAGE_SIZE = 1000
 
 /**
@@ -23,4 +25,10 @@ export async function fetchAllPages<T>(
     if (got.length < pageSize) return { rows, truncated: false }
   }
   return { rows, truncated: true }
+}
+
+/** The rows with duplicate ids removed (first one kept). */
+export function uniqueById<T extends { id: string }>(rows: readonly T[]): T[] {
+  const seen = new Set<string>()
+  return rows.filter(r => (seen.has(r.id) ? false : (seen.add(r.id), true)))
 }

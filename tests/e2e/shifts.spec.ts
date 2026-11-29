@@ -31,8 +31,6 @@ const like = (column: string) => `${column}=like.${encodeURIComponent(`${E2E_LAB
 // Alcohol checklists that existed before the tests (kept; the ones the tests
 // add are removed).
 let alcoholBefore: string[] = []
-// The demo bus's sign-in setting before the tests (restored afterwards).
-let signInBefore = false
 
 async function cleanUp() {
   await api(`/rest/v1/checklist_record?${like('vehicle_name')}`, { method: 'DELETE' })
@@ -43,8 +41,6 @@ async function cleanUp() {
 
 test.beforeAll(async () => {
   await cleanUp()
-  const [bus] = await select<{ sign_in_required: boolean }>('vehicle', `id=eq.${VEHICLE_ID}&select=sign_in_required`)
-  signInBefore = bus?.sign_in_required ?? false
   alcoholBefore = (await select<{ id: string }>('checklist', `operator_id=eq.${OPERATOR_ID}&template=eq.alcohol_check&select=id`)).map(r => r.id)
 })
 
@@ -53,7 +49,8 @@ test.afterAll(async () => {
   const after = await select<{ id: string }>('checklist', `operator_id=eq.${OPERATOR_ID}&template=eq.alcohol_check&select=id`)
   const added = after.map(r => r.id).filter(id => !alcoholBefore.includes(id))
   if (added.length > 0) await api(`/rest/v1/checklist?id=in.(${added.join(',')})`, { method: 'DELETE' })
-  await api(`/rest/v1/vehicle?id=eq.${VEHICLE_ID}`, { method: 'PATCH', body: JSON.stringify({ sign_in_required: signInBefore }) })
+  // The seed's value (false). A run killed mid-test must not leave true behind for good.
+  await api(`/rest/v1/vehicle?id=eq.${VEHICLE_ID}`, { method: 'PATCH', body: JSON.stringify({ sign_in_required: false }) })
 })
 
 async function open(page: Page, path: string, heading: string) {
@@ -180,7 +177,19 @@ test('checklists: the alcohol check template and a checklist of our own', async 
   await expect(detected.getByTestId('blocks-start').locator('input')).toBeDisabled()
   await expect(detected.getByTestId('expect-yes-no').getByRole('button', { name: 'どの回答でも' })).toBeDisabled()
   await expect(dialog.getByRole('combobox', { name: '実施するとき' })).toBeDisabled()
+  await expect(detected.getByTestId('i18n-ja').first().locator('input')).toBeDisabled()
   await dialog.getByRole('button', { name: 'キャンセル' }).click()
+
+  // Saving the after-driving alcohol check keeps "alcohol detected" blocking
+  // (someone else must confirm a positive check).
+  await page.getByTestId('checklist-row').filter({ hasText: '乗務後アルコールチェック' }).getByTestId('edit-checklist').click()
+  await dialog.getByTestId('save-checklist').click()
+  await expect(dialog).toBeHidden()
+  const [endItem] = await select<{ blocks_start: boolean }>(
+    'checklist_item',
+    `key=eq.alcohol_detected&checklist_id=in.(${(await select<{ id: string }>('checklist', `operator_id=eq.${OPERATOR_ID}&template=eq.alcohol_check&moment=eq.shift_end&select=id`)).map(c => c.id).join(',')})&select=blocks_start`,
+  )
+  expect(endItem!.blocks_start).toBe(true)
 
   // A checklist of our own at shift start, so items can block the start.
   const name = label('タイヤ点検')

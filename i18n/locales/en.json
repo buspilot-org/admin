@@ -556,7 +556,7 @@
     "blocksStart": "A failed answer blocks the shift start",
     "blocksNeedsExpectation": "To block the start, choose which answers pass.",
     "addItem": "Add item:",
-    "alcoholInfo": "Built-in alcohol check (アルコールチェック). Records are kept for exactly one year, as the regulation requires. The questions the regulation asks for cannot be removed, and \"Alcohol detected\" always stops the shift from starting. Your safe driving manager stays responsible for the check.",
+    "alcoholInfo": "Built-in alcohol check (アルコールチェック). Records are kept for exactly one year, as the regulation requires. The questions the regulation asks for cannot be removed or changed, and \"Alcohol detected\" always stops the shift from starting. Your safe driving manager stays responsible for the check.",
     "alcoholTitle": "Alcohol check",
     "alcoholText": "Adds the built-in alcohol check for shift start and shift end: who checked, method, detector used, reading, result and instructions. The record also holds the driver, vehicle, date and time. Records are kept one year.",
     "alcoholAdd": "Add alcohol check",
@@ -569,7 +569,8 @@
     "emptyText": "Add the alcohol check above, or a checklist of your own, for example tyres and lights or a left-behind check.",
     "deleteTitle": "Delete {name}?",
     "deleteText": "Staff no longer run it. Records already made stay in the shift log.",
-    "deleteAlcoholText": "Staff no longer run the alcohol check. Records already made are kept for one year. You can add the alcohol check again later."
+    "deleteAlcoholText": "Staff no longer run the alcohol check. Records already made are kept for one year. You can add the alcohol check again later.",
+    "alcoholInfoEnd": "Built-in alcohol check after driving (アルコールチェック). Records are kept for exactly one year, as the regulation requires. The questions the regulation asks for cannot be removed or changed. If alcohol is detected, another owner or editor must confirm the check. Your safe driving manager stays responsible for the check."
   },
   "checks": {
     "passed": "Passed",
