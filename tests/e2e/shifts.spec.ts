@@ -160,6 +160,7 @@ test('checklists: the alcohol check template and a checklist of our own', async 
   // record is the default kind, alcohol-check.spec.ts covers the short one).
   const setting = page.getByTestId('alcohol-setting')
   await expect(setting).toBeVisible()
+  // Also matches 「足りないアルコールチェックを追加」 (one moment missing).
   const add = setting.getByRole('button', { name: 'アルコールチェックを追加' })
   if (await add.isVisible()) {
     await add.click()

@@ -193,7 +193,7 @@ async function save() {
     <v-card :title="checklist ? t('checklists.edit') : t('checklists.new')" data-testid="checklist-dialog">
       <v-card-text>
         <v-alert v-if="isTemplate" type="info" variant="tonal" density="compact" class="mb-4" icon="mdi-glass-wine" data-testid="alcohol-info">
-          {{ checklist?.template_kind === 'short' ? t('checklists.alcoholInfoShort') : moment === 'shift_start' ? t('checklists.alcoholInfo') : t('checklists.alcoholInfoEnd') }}
+          {{ t(`checklists.${checklist?.template_kind === 'short' ? 'alcoholInfoShort' : 'alcoholInfo'}${moment === 'shift_start' ? '' : 'End'}`) }}
         </v-alert>
         <I18nTextField v-model="name" :languages="op.languages.value" :label="t('checklists.name')" required />
         <v-select

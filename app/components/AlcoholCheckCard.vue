@@ -58,15 +58,16 @@ async function save() {
   })
   busy.value = false
   if (error) return notify.error(error)
-  notify.success(props.none ? t('alcoholCheck.added') : t('alcoholCheck.saved'))
+  notify.success(props.missing ? t('alcoholCheck.added') : t('alcoholCheck.saved'))
   emit('saved')
 }
 </script>
 
 <template>
   <v-card border flat class="mb-6" data-testid="alcohol-setting">
-    <v-card-item prepend-icon="mdi-glass-wine" :title="t('alcoholCheck.title')" :subtitle="t('alcoholCheck.kept')" />
+    <v-card-item prepend-icon="mdi-glass-wine" :title="t('alcoholCheck.title')" />
     <v-card-text>
+      <p class="text-body-2 text-medium-emphasis mb-2">{{ t('alcoholCheck.kept') }}</p>
       <v-radio-group v-model="kind" :label="t('alcoholCheck.kind')" hide-details class="mb-2" data-testid="alcohol-kind">
         <v-radio value="short" data-testid="alcohol-kind-short">
           <template #label>
@@ -102,7 +103,7 @@ async function save() {
           style="max-width: 320px"
           data-testid="alcohol-hours"
         />
-        <v-alert type="warning" variant="tonal" :title="t('alcoholCheck.shortWarningTitle')" class="mb-2" data-testid="alcohol-short-warning">
+        <v-alert type="warning" variant="tonal" role="note" :title="t('alcoholCheck.shortWarningTitle')" class="mb-2" data-testid="alcohol-short-warning">
           {{ t('alcoholCheck.shortWarning') }}
         </v-alert>
       </template>

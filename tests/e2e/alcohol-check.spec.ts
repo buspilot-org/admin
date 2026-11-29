@@ -48,7 +48,9 @@ test('alcohol check: choose the short self-declaration, see the legal warning, t
   if ((await operatorSetting()).alcohol_check_kind !== 'full' || (await alcoholLists()).length < 2) {
     await card.getByTestId('alcohol-kind-full').locator('input').check()
     await card.getByTestId('save-alcohol-check').click()
+    await expect.poll(async () => (await operatorSetting()).alcohol_check_kind).toBe('full')
     await expect.poll(async () => (await alcoholLists()).length).toBe(2)
+    await expect(card.getByTestId('save-alcohol-check')).toBeDisabled()
     await page.reload()
   }
   await expect(card.getByTestId('alcohol-kind-full').locator('input')).toBeChecked()
@@ -58,7 +60,7 @@ test('alcohol check: choose the short self-declaration, see the legal warning, t
   // Short: the warning in plain words, the hours, a note about the switch.
   await card.getByTestId('alcohol-kind-short').locator('input').check()
   const warning = card.getByTestId('alcohol-short-warning')
-  await expect(warning).toContainText('簡易版では法律の義務を満たしません')
+  await expect(warning).toContainText('簡易版は法律の義務を満たしません')
   await expect(warning).toContainText('乗車定員11人以上')
   await expect(warning).toContainText('法定の記録（詳細）')
   await expect(card.getByTestId('alcohol-switch-note')).toBeVisible()
@@ -73,7 +75,8 @@ test('alcohol check: choose the short self-declaration, see the legal warning, t
   await expect(page.getByText('アルコールチェックを保存しました')).toBeVisible()
 
   await expect.poll(operatorSetting).toEqual({ alcohol_check_kind: 'short', alcohol_check_hours: 8 })
-  const before = page.getByTestId('checklist-row').filter({ hasText: '乗務前の飲酒確認' })
+  // Rows by template, not by name (a renamed list keeps its name).
+  const before = page.locator('[data-testid="checklist-row"][data-template="alcohol_check:short:shift_start"]')
   await expect(before).toContainText('飲酒確認（簡易）・1年保存')
   const [startList] = (await alcoholLists()).filter(l => l.moment === 'shift_start')
   expect(startList!.template_kind).toBe('short')
@@ -87,12 +90,13 @@ test('alcohol check: choose the short self-declaration, see the legal warning, t
   await dialog.getByRole('button', { name: 'キャンセル' }).click()
 
   // Back to the full record: no warning, the full questions again.
+  await expect(page.getByText('アルコールチェックを保存しました')).toBeHidden()
   await card.getByTestId('alcohol-kind-full').locator('input').check()
   await expect(warning).toBeHidden()
   await card.getByTestId('save-alcohol-check').click()
   await expect(page.getByText('アルコールチェックを保存しました')).toBeVisible()
   await expect.poll(async () => (await operatorSetting()).alcohol_check_kind).toBe('full')
-  await expect(page.getByTestId('checklist-row').filter({ hasText: '乗務前アルコールチェック' })).toContainText('アルコールチェック・1年保存')
+  await expect(page.locator('[data-testid="checklist-row"][data-template="alcohol_check:full:shift_start"]')).toContainText('アルコールチェック・1年保存')
   const keys = await select<{ key: string }>('checklist_item', `checklist_id=eq.${startList!.id}&select=key&order=position`)
   expect(keys.map(k => k.key)).toEqual(['checked_by', 'method', 'detector', 'reading', 'alcohol_detected', 'instructions'])
 })

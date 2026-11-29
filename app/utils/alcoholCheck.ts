@@ -9,6 +9,8 @@ export type AlcoholKind = typeof ALCOHOL_KINDS[number]
 /** Short check: "I have not drunk alcohol in the last N hours", N in this range. */
 export const ALCOHOL_HOURS_MIN = 1
 export const ALCOHOL_HOURS_MAX = 48
+/** The server's default (operator.alcohol_check_hours). */
+export const ALCOHOL_HOURS_DEFAULT = 12
 
 export interface AlcoholSetting {
   kind: AlcoholKind

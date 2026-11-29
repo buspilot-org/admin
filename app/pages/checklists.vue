@@ -18,7 +18,10 @@ const text = useText()
 
 const checklists = shallowRef<ChecklistFull[]>([])
 const vehicles = shallowRef<{ id: string, name: string }[]>([])
-const alcoholSetting = shallowRef<AlcoholSetting>({ kind: 'full', hours: 12 })
+const alcoholSetting = shallowRef<AlcoholSetting>({ kind: 'full', hours: ALCOHOL_HOURS_DEFAULT })
+// Set after the first load: the alcohol card then stays mounted through
+// reloads, so a choice not saved yet is not lost.
+const loaded = ref(false)
 
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
   const [c, v, o] = await Promise.all([
@@ -33,7 +36,8 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
   ])
   if (isStale()) return
   for (const res of [c, v, o]) if (res.error) throw res.error
-  alcoholSetting.value = { kind: asAlcoholKind(o.data?.alcohol_check_kind), hours: o.data?.alcohol_check_hours ?? 12 }
+  alcoholSetting.value = { kind: asAlcoholKind(o.data?.alcohol_check_kind), hours: o.data?.alcohol_check_hours ?? ALCOHOL_HOURS_DEFAULT }
+  loaded.value = true
   checklists.value = (c.data ?? []) as unknown as ChecklistFull[]
   vehicles.value = v.data ?? []
 })
@@ -81,7 +85,7 @@ async function remove() {
     </PageHeader>
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: error }) }}</v-alert>
 
-    <AlcoholCheckCard v-if="!loading && !error" :saved="alcoholSetting" :missing="missingAlcohol.length > 0" :none="noAlcohol" @saved="reload" />
+    <AlcoholCheckCard v-if="loaded && !error" :saved="alcoholSetting" :missing="missingAlcohol.length > 0" :none="noAlcohol" @saved="reload" />
 
     <section v-for="g in byMoment" :key="g.moment" class="mb-6">
       <h2 class="text-subtitle-1 font-weight-bold mb-2">{{ t(`moment.${g.moment}`) }}</h2>
@@ -89,7 +93,7 @@ async function remove() {
         <v-list lines="three">
           <template v-for="(c, i) in g.lists" :key="c.id">
             <v-divider v-if="i > 0" />
-            <v-list-item data-testid="checklist-row">
+            <v-list-item data-testid="checklist-row" :data-template="c.template ? `${c.template}:${c.template_kind}:${c.moment}` : undefined">
               <v-list-item-title class="font-weight-bold">
                 {{ text(c.name) }}
               </v-list-item-title>
