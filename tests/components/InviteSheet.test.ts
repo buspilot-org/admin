@@ -5,7 +5,7 @@ import InviteSheet from '~/components/InviteSheet.vue'
 describe('InviteSheet', () => {
   it('shows the code, a QR code and instructions in Japanese and English', async () => {
     // Messages load per locale; the invite dialog loads both first.
-    await Promise.all((['ja', 'en'] as const).map(l => useNuxtApp().$i18n.loadLocaleMessages(l)))
+    await Promise.all(UI_LOCALES.map(l => useNuxtApp().$i18n.loadLocaleMessages(l)))
     const wrapper = await mountSuspended(InviteSheet, {
       props: {
         code: 'ABCDE-FGHJK',

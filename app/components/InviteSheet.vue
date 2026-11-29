@@ -17,9 +17,8 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const SHEET_LANGUAGES = ['ja', 'en'] as const
-type SheetLanguage = typeof SHEET_LANGUAGES[number]
-const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {}) => t(key, named, { locale: lang })
+const SHEET_LANGUAGES = UI_LOCALES
+const tl = (key: string, lang: UiLocale, named: Record<string, unknown> = {}) => t(key, named, { locale: lang })
 
 // The short address printed under the QR code (brand QR board: always print
 // the short URL; brand#4 D8): host and path only, e.g. buspilot.org/join. The

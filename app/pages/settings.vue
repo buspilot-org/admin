@@ -9,7 +9,7 @@ definePageMeta({ roles: ['owner'] })
 
 type Visibility = Database['public']['Enums']['route_visibility']
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const supabase = useSupabaseClient<Database>()
 const op = useOperator()
 const user = useSupabaseUser()
@@ -28,7 +28,7 @@ const previewLang = ref('ja')
 const busy = ref(false)
 const nuxtApp = useNuxtApp()
 // The preview's sample text is shown in each UI language; load them all.
-onMounted(() => Promise.all((['ja', 'en'] as const).map(l => nuxtApp.$i18n.loadLocaleMessages(l).catch(() => {}))))
+onMounted(() => Promise.all(UI_LOCALES.map(l => nuxtApp.$i18n.loadLocaleMessages(l).catch(() => {}))))
 
 function fill() {
   const o = op.operator.value
@@ -60,9 +60,12 @@ const timezoneValid = computed(() => {
   }
 })
 const valid = computed(() => !!cleanI18nText(name.value) && !!hex.value && logoValid.value && coverValid.value && languages.value.length > 0 && timezoneValid.value)
-const languageItems = computed(() => LANGUAGE_CHOICES.map(l => ({ value: l, title: t(`languages.${l}`) })))
+// Stored languages that are no longer offered (e.g. German) stay listed, so
+// their chip has a label; the code stands in where there is no name.
+const languageItems = computed(() => [...new Set([...LANGUAGE_CHOICES, ...languages.value])]
+  .map(l => ({ value: l, title: te(`languages.${l}`) ? t(`languages.${l}`) : l })))
 // The sample text exists in the UI languages only.
-const previewUiLocale = computed(() => (['ja', 'en'] as const).find(l => l === previewLang.value) ?? 'en')
+const previewUiLocale = computed(() => UI_LOCALES.find(l => l === previewLang.value) ?? 'en')
 const previewName = computed(() => pickText(name.value, previewLang.value, languages.value))
 
 // Images uploaded on this page (deleted on save unless saved).
