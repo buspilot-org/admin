@@ -38,63 +38,89 @@ const now = ref(new Date())
 
 const rangeValid = computed(() => /^\d{4}-\d{2}-\d{2}$/.test(from.value) && /^\d{4}-\d{2}-\d{2}$/.test(to.value) && from.value <= to.value)
 
+// The range the shown data (and so the export) was loaded for.
+const applied = ref<{ from: string, to: string } | null>(null)
+const truncated = ref(false)
+
+const SHIFT_SELECT = 'id, vehicle_id, vehicle_name, started_at, started_by, ended_at, ended_how, ended_by, takeover_of, tracking_device_id, shift_crew(user_id, role, tracking, joined_at, left_at)'
+const RECORD_SELECT = 'id, checklist_id, checklist_name, template, moment, shift_id, vehicle_name, user_id, user_name, answers, passed, blocking_failed, checked_at, confirmed_by, confirmed_at'
+
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
   if (!rangeValid.value) return
   now.value = new Date()
-  const { start, end } = dateRange(from.value, to.value, op.timezone.value)
+  const range = { from: from.value, to: to.value }
+  const { start, end } = dateRange(range.from, range.to, op.timezone.value)
+  // Complete lists, read page by page (the API returns at most 1000 rows).
   const [s, r, items] = await Promise.all([
-    supabase
+    fetchAllPages((a, b) => supabase
       .from('shift')
-      .select('id, vehicle_id, vehicle_name, started_at, started_by, ended_at, ended_how, ended_by, takeover_of, tracking_device_id, shift_crew(user_id, role, tracking, joined_at, left_at)')
+      .select(SHIFT_SELECT)
       .eq('operator_id', operatorId)
       .lt('started_at', end)
       .or(`ended_at.is.null,ended_at.gte."${start}"`)
       .order('started_at', { ascending: false })
-      .limit(1000),
-    supabase
+      .order('id')
+      .range(a, b)),
+    fetchAllPages((a, b) => supabase
       .from('checklist_record')
-      .select('id, checklist_id, checklist_name, template, moment, shift_id, vehicle_name, user_id, user_name, answers, passed, blocking_failed, checked_at, confirmed_by, confirmed_at')
+      .select(RECORD_SELECT)
       .eq('operator_id', operatorId)
       .gte('checked_at', start)
       .lt('checked_at', end)
       .order('checked_at', { ascending: false })
-      .limit(2000),
+      .order('id')
+      .range(a, b)),
     supabase.from('checklist_item').select('id, options').eq('operator_id', operatorId).eq('kind', 'choice'),
   ])
   if (isStale()) return
-  for (const res of [s, r, items]) if (res.error) throw res.error
-  shifts.value = (s.data ?? []) as unknown as ShiftRow[]
-  records.value = (r.data ?? []) as unknown as RecordRow[]
-  options.value = new Map((items.data ?? []).map(i => [i.id, Array.isArray(i.options) ? i.options as { value: string, label: unknown }[] : []]))
+  if (items.error) throw items.error
+  const shiftRows = s.rows as unknown as ShiftRow[]
+  let tripRows: TripRow[] = []
+  let tripsTruncated = false
 
   // Trips the shifts' vehicles started while a shift was open.
-  const vehicleIds = [...new Set(shifts.value.map(x => x.vehicle_id).filter((id): id is string => !!id))]
+  const vehicleIds = [...new Set(shiftRows.map(x => x.vehicle_id).filter((id): id is string => !!id))]
   if (vehicleIds.length > 0) {
-    const earliest = shifts.value.reduce((min, x) => (x.started_at < min ? x.started_at : min), end)
-    const tr = await supabase
+    const earliest = shiftRows.reduce((min, x) => (x.started_at < min ? x.started_at : min), end)
+    const latest = shiftRows.reduce((max, x) => {
+      const until = x.ended_at ?? now.value.toISOString()
+      return until > max ? until : max
+    }, earliest)
+    const tr = await fetchAllPages((a, b) => supabase
       .from('trip_instance')
       .select('id, vehicle_id, started_at, ended_at, kind, title, route(name, short_name)')
       .eq('operator_id', operatorId)
       .in('vehicle_id', vehicleIds)
       .gte('started_at', earliest)
+      .lte('started_at', latest)
       .order('started_at')
-      .limit(5000)
+      .order('id')
+      .range(a, b))
     if (isStale()) return
-    if (tr.error) throw tr.error
-    trips.value = (tr.data ?? []) as unknown as TripRow[]
+    tripRows = tr.rows as unknown as TripRow[]
+    tripsTruncated = tr.truncated
   }
-  else {
-    trips.value = []
-  }
+  shifts.value = shiftRows
+  records.value = r.rows as unknown as RecordRow[]
+  trips.value = tripRows
+  options.value = new Map((items.data ?? []).map(i => [i.id, Array.isArray(i.options) ? i.options as { value: string, label: unknown }[] : []]))
+  truncated.value = s.truncated || r.truncated || tripsTruncated
+  applied.value = range
   await staffNames.load(operatorId, isStale)
   if (isStale()) return
   staffNames.addFrom(records.value)
 })
+// The fields changed but "Show" was not pressed: the list (and export) is for the old range.
+const rangeChanged = computed(() => !!applied.value && (applied.value.from !== from.value || applied.value.to !== to.value))
 
 const name = (userId: string | null) => staffNames.label(userId)
+// Records keep the option value only; the label comes from the checklist
+// while it exists, else (alcohol check) from the template's known options.
+const ALCOHOL_METHODS = ['face_to_face', 'video', 'phone']
 function optionLabel(itemId: string | null, value: string): string | null {
   const opt = itemId ? options.value.get(itemId)?.find(o => o.value === value) : undefined
-  return opt ? text(opt.label) || null : null
+  if (opt) return text(opt.label) || null
+  return ALCOHOL_METHODS.includes(value) ? t(`alcoholMethod.${value}`) : null
 }
 function tripLabel(trip: TripRow): string {
   const what = trip.kind === 'live'
@@ -124,6 +150,8 @@ async function confirm(id: string) {
   confirmingId.value = id
   const { error: err } = await supabase.rpc('confirm_checklist_record', { p_record_id: id })
   confirmingId.value = null
+  // Refused (for example the person's own check): say what to do instead.
+  if (err?.code === '42501') return notify.info(t('checks.notAllowed'))
   if (err) return notify.error(err)
   notify.success(t('checks.confirmedNotice'))
   await reload()
@@ -154,14 +182,15 @@ function download(filename: string, csv: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 const slug = computed(() => op.operator.value?.slug ?? 'buspilot')
+const rangeName = () => (applied.value ? `${applied.value.from}_${applied.value.to}` : 'export')
 function exportShifts() {
   const labelled = trips.value.map(x => ({ ...x, label: tripLabel(x) }))
-  download(`${slug.value}-shifts-${from.value}_${to.value}.csv`, shiftsCsv(shifts.value, labelled, csvContext()))
+  download(`${slug.value}-shifts-${rangeName()}.csv`, shiftsCsv(shifts.value, labelled, csvContext()))
 }
 function exportChecks(onlyAlcohol: boolean) {
   const list = onlyAlcohol ? records.value.filter(r => r.template === ALCOHOL_TEMPLATE) : records.value
   const sorted = [...list].sort((a, b) => a.checked_at.localeCompare(b.checked_at))
-  download(`${slug.value}-${onlyAlcohol ? 'alcohol-checks' : 'checks'}-${from.value}_${to.value}.csv`, recordsCsv(sorted, csvContext()))
+  download(`${slug.value}-${onlyAlcohol ? 'alcohol-checks' : 'checks'}-${rangeName()}.csv`, recordsCsv(sorted, csvContext()))
 }
 </script>
 
@@ -170,7 +199,7 @@ function exportChecks(onlyAlcohol: boolean) {
     <PageHeader :title="t('shifts.title')" :subtitle="t('shifts.subtitle')">
       <v-menu>
         <template #activator="{ props }">
-          <v-btn v-bind="props" variant="tonal" prepend-icon="mdi-download" :disabled="loading" data-testid="export-menu">{{ t('shifts.export') }}</v-btn>
+          <v-btn v-bind="props" variant="tonal" prepend-icon="mdi-download" :disabled="loading || !applied || rangeChanged" data-testid="export-menu">{{ t('shifts.export') }}</v-btn>
         </template>
         <v-list density="compact">
           <v-list-item prepend-icon="mdi-account-clock" :title="t('shifts.exportShifts')" data-testid="export-shifts" @click="exportShifts" />
@@ -186,6 +215,8 @@ function exportChecks(onlyAlcohol: boolean) {
       <v-btn variant="tonal" prepend-icon="mdi-refresh" :loading="loading" :disabled="!rangeValid" data-testid="range-apply" @click="reload">{{ t('shifts.show') }}</v-btn>
     </div>
     <p class="text-caption text-medium-emphasis mb-4">{{ t('shifts.privacy') }}</p>
+    <v-alert v-if="rangeChanged" type="info" variant="tonal" density="compact" class="mb-4" data-testid="range-changed">{{ t('shifts.rangeChanged') }}</v-alert>
+    <v-alert v-if="truncated" type="warning" variant="tonal" density="compact" class="mb-4" data-testid="truncated">{{ t('shifts.truncated') }}</v-alert>
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: error }) }}</v-alert>
 
     <section v-if="waiting.length > 0" class="mb-6" data-testid="awaiting">

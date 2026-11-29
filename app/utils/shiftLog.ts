@@ -188,9 +188,18 @@ export interface CsvContext {
   optionLabel?: (itemId: string | null, value: string) => string | null
 }
 
+const TIME_COLUMNS = new Set(['startedAt', 'endedAt', 'checkedAt', 'confirmedAt'])
+
+/** A header; time columns name the time zone they are in. */
+function csvHeader(key: string, ctx: CsvContext): string {
+  const label = ctx.t(`csv.${key}`)
+  return TIME_COLUMNS.has(key) ? `${label} (${ctx.timeZone})` : label
+}
+
 /** One row per shift. */
 export function shiftsCsv(shifts: readonly ShiftRow[], trips: readonly (TripLike & { label: string })[], ctx: CsvContext): string {
-  const header = ['vehicle', 'startedAt', 'endedAt', 'endedHow', 'driver', 'assistants', 'tracking', 'trips', 'handover', 'shiftId'].map(k => ctx.t(`csv.${k}`))
+  const header = ['vehicle', 'startedAt', 'endedAt', 'endedHow', 'driver', 'assistants', 'tracking', 'trips', 'handover'].map(k => csvHeader(k, ctx))
+  const driverOf = (s: ShiftRow | undefined) => s?.shift_crew.find(c => c.role === 'driver')?.user_id ?? s?.started_by ?? null
   const rows = shifts.map((s) => {
     const crew = sortedCrew(s.shift_crew)
     const drivers = crew.filter(c => c.role === 'driver').map(c => ctx.name(c.user_id))
@@ -204,8 +213,8 @@ export function shiftsCsv(shifts: readonly ShiftRow[], trips: readonly (TripLike
       assistants.join(' / '),
       crew.some(c => c.tracking) || s.tracking_device_id ? ctx.t('csv.yes') : ctx.t('csv.no'),
       tripsInShift(s, trips).map(t => t.label).join(' / '),
-      s.takeover_of ?? '',
-      s.id,
+      // Who handed the vehicle over (plain names, no ids).
+      s.takeover_of ? ctx.name(driverOf(shifts.find(x => x.id === s.takeover_of))) : '',
     ]
   })
   return toCsv([header, ...rows])
@@ -226,7 +235,7 @@ export function recordsCsv(records: readonly RecordRow[], ctx: CsvContext): stri
     }
   }
   const header = [
-    ...['checkedAt', 'checklist', 'moment', 'vehicle', 'person', 'result', 'failedItems', 'confirmedBy', 'confirmedAt'].map(k => ctx.t(`csv.${k}`)),
+    ...['checkedAt', 'checklist', 'moment', 'vehicle', 'person', 'result', 'failedItems', 'confirmedBy', 'confirmedAt'].map(k => csvHeader(k, ctx)),
     ...columns.map(c => c.label),
   ]
   const rows = records.map((r) => {
@@ -244,7 +253,9 @@ export function recordsCsv(records: readonly RecordRow[], ctx: CsvContext): stri
       formatDateTime(r.confirmed_at, ctx.timeZone),
       ...columns.map((c) => {
         const a = byColumn.get(c.id)
-        return a ? formatAnswer(a, ctx.answer, ctx.optionLabel) : ''
+        if (!a) return ''
+        // Numbers stay numbers (no formula guard, so -0.1 is not shown as '-0.1).
+        return a.kind === 'number' && typeof a.value === 'number' ? a.value : formatAnswer(a, ctx.answer, ctx.optionLabel)
       }),
     ]
   })

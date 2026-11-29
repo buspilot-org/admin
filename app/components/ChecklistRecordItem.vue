@@ -16,6 +16,9 @@ const emit = defineEmits<{ confirm: [id: string] }>()
 
 const { t } = useI18n()
 const op = useOperator()
+const user = useSupabaseUser()
+// Nobody clears their own failed blocking check (confirm_checklist_record).
+const ownBlocking = computed(() => props.record.blocking_failed && !!props.record.user_id && props.record.user_id === user.value?.sub)
 const text = useText()
 const expanded = ref(false)
 
@@ -42,7 +45,8 @@ const failed = computed(() => !props.record.passed)
       </span>
       <template v-else>
         <span class="text-body-2 text-error">{{ record.blocking_failed ? t('checks.awaitingBlocking') : t('checks.awaiting') }}</span>
-        <v-btn size="small" color="primary" variant="flat" :loading="confirming" data-testid="confirm-record" @click="emit('confirm', record.id)">{{ t('checks.confirm') }}</v-btn>
+        <span v-if="ownBlocking" class="text-body-2" data-testid="confirm-own">{{ t('checks.confirmOwn') }}</span>
+        <v-btn v-else size="small" color="primary" variant="flat" :loading="confirming" data-testid="confirm-record" @click="emit('confirm', record.id)">{{ t('checks.confirm') }}</v-btn>
       </template>
     </div>
     <v-table v-if="expanded" density="compact" class="mt-2 bg-transparent" data-testid="answers">

@@ -131,6 +131,10 @@ async function remove() {
       :confirm-label="t('staff.remove')"
       :busy="busy"
       @confirm="remove"
-    />
+    >
+      <v-card-text v-if="removing && inShift(removing)" class="pt-0">
+        <v-alert type="warning" variant="tonal" density="compact" data-testid="remove-in-shift">{{ t('staff.removeInShift') }}</v-alert>
+      </v-card-text>
+    </ConfirmDialog>
   </div>
 </template>

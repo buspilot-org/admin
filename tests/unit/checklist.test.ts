@@ -140,3 +140,23 @@ describe('checklist drafts', () => {
     ])).toEqual([])
   })
 })
+
+describe('reading all pages', async () => {
+  const { fetchAllPages } = await import('../../app/utils/paging')
+  const source = Array.from({ length: 25 }, (_, i) => i)
+  const page = (from: number, to: number) => Promise.resolve({ data: source.slice(from, to + 1), error: null })
+
+  it('reads until a short page', async () => {
+    expect(await fetchAllPages(page, 100, 10)).toEqual({ rows: source, truncated: false })
+  })
+
+  it('stops at the limit and says so', async () => {
+    const r = await fetchAllPages(page, 20, 10)
+    expect(r.rows).toHaveLength(20)
+    expect(r.truncated).toBe(true)
+  })
+
+  it('passes errors on', async () => {
+    await expect(fetchAllPages(() => Promise.resolve({ data: null, error: new Error('x') }))).rejects.toThrow('x')
+  })
+})

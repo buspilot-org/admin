@@ -102,7 +102,7 @@ async function remove() {
         <v-list lines="three">
           <template v-for="(c, i) in g.lists" :key="c.id">
             <v-divider v-if="i > 0" />
-            <v-list-item data-testid="checklist-row" @click="openDialog(c)">
+            <v-list-item data-testid="checklist-row">
               <v-list-item-title class="font-weight-bold">
                 {{ text(c.name) }}
               </v-list-item-title>
@@ -116,7 +116,8 @@ async function remove() {
                 </span>
               </div>
               <template #append>
-                <v-btn size="small" variant="text" icon="mdi-delete-outline" :aria-label="t('common.delete')" data-testid="delete-checklist" @click.stop="askDelete(c)" />
+                <v-btn size="small" variant="text" icon="mdi-pencil" :aria-label="`${t('common.edit')}: ${text(c.name)}`" data-testid="edit-checklist" @click="openDialog(c)" />
+                <v-btn size="small" variant="text" icon="mdi-delete-outline" :aria-label="`${t('common.delete')}: ${text(c.name)}`" data-testid="delete-checklist" @click="askDelete(c)" />
               </template>
             </v-list-item>
           </template>

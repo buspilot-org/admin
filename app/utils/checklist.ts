@@ -36,6 +36,8 @@ export interface ChoiceOption {
 
 /** One item in the editor. */
 export interface ItemDraft {
+  /** Stable key for the editor's list (survives moves and removals). */
+  uid: string
   /** Existing item id, null for a new item. */
   id: string | null
   /** Stable machine key of template items (kept as is). */
@@ -62,8 +64,11 @@ function asOptions(value: unknown, languages: readonly string[]): ChoiceOption[]
     .map(o => ({ value: o.value, label: i18nFormValue(o.label, languages) }))
 }
 
+let draftSeq = 0
+
 export function newItemDraft(kind: ItemKind, languages: readonly string[]): ItemDraft {
   return {
+    uid: `draft-${++draftSeq}`,
     id: null,
     key: null,
     label: i18nFormValue({}, languages),

@@ -44,7 +44,7 @@ function record(over: Partial<RecordRow> = {}): RecordRow {
     answers: [
       { item_id: 'c', key: 'checked_by', label: { ja: '確認者', en: 'Checked by' }, kind: 'text', value: 'Sato', ok: true },
       { item_id: 'm', key: 'method', label: { en: 'Method' }, kind: 'choice', value: 'video', ok: true },
-      { item_id: 'r', key: 'reading', label: { en: 'Reading (mg/L)' }, kind: 'number', value: 0, ok: true },
+      { item_id: 'r', key: 'reading', label: { en: 'Reading (mg/L)' }, kind: 'number', value: -0.5, ok: true },
       { item_id: 'd', key: 'alcohol_detected', label: { en: 'Alcohol detected' }, kind: 'yes_no', value: false, ok: true },
     ],
     passed: true,
@@ -87,7 +87,7 @@ describe('answers', () => {
     expect(formatAnswer(checkedBy!, LABELS)).toBe('Sato')
     expect(formatAnswer(method!, LABELS, ctx.optionLabel)).toBe('Video call')
     expect(formatAnswer(method!, LABELS)).toBe('video')
-    expect(formatAnswer(reading!, LABELS)).toBe('0')
+    expect(formatAnswer(reading!, LABELS)).toBe('-0.5')
     expect(formatAnswer(detected!, LABELS)).toBe('No')
     expect(formatAnswer({ item_id: null, key: null, label: {}, kind: 'photo', value: 'op/1.jpg', ok: true }, LABELS)).toBe('Photo')
     expect(formatAnswer({ item_id: null, key: null, label: {}, kind: 'text', value: null, ok: true }, LABELS)).toBe('')
@@ -165,8 +165,12 @@ describe('CSV', () => {
   it('exports one row per shift', () => {
     const csv = shiftsCsv([shift], [{ id: 't1', vehicle_id: 'v1', started_at: '2026-11-28T23:00:00Z', ended_at: null, label: '08:00 A' }], ctx)
     const [header, row] = csv.trim().split('\r\n')
-    expect(header).toBe('csv.vehicle,csv.startedAt,csv.endedAt,csv.endedHow,csv.driver,csv.assistants,csv.tracking,csv.trips,csv.handover,csv.shiftId')
-    expect(row).toBe('Bus 1,2026-11-29 07:40,2026-11-29 12:00,endedHow.automatic,N:u1,N:u2,csv.yes,08:00 A,,s1')
+    expect(header).toBe('csv.vehicle,csv.startedAt (Asia/Tokyo),csv.endedAt (Asia/Tokyo),csv.endedHow,csv.driver,csv.assistants,csv.tracking,csv.trips,csv.handover')
+    expect(row).toBe('Bus 1,2026-11-29 07:40,2026-11-29 12:00,endedHow.automatic,N:u1,N:u2,csv.yes,08:00 A,')
+    // A handover names the person who handed over.
+    const next: ShiftRow = { ...shift, id: 's2', takeover_of: 's1', shift_crew: [{ user_id: 'u3', role: 'driver', tracking: false, joined_at: shift.ended_at!, left_at: null }] }
+    const rows = shiftsCsv([next, shift], [], ctx).trim().split('\r\n')
+    expect(rows[1]!.endsWith(',N:u1')).toBe(true)
   })
 
   it('exports checklist records with one column per question', () => {
@@ -182,8 +186,8 @@ describe('CSV', () => {
       ],
     })
     const lines = recordsCsv([record(), failed], ctx).trim().split('\r\n')
-    expect(lines[0]).toBe('csv.checkedAt,csv.checklist,csv.moment,csv.vehicle,csv.person,csv.result,csv.failedItems,csv.confirmedBy,csv.confirmedAt,Checked by,Method,Reading (mg/L),Alcohol detected,Note')
-    expect(lines[1]).toBe('2026-11-29 07:35,Alcohol check before driving,moment.shift_start,Bus 1,Tanaka,checks.passed,,,,Sato,Video call,0,No,')
+    expect(lines[0]).toBe('csv.checkedAt (Asia/Tokyo),csv.checklist,csv.moment,csv.vehicle,csv.person,csv.result,csv.failedItems,csv.confirmedBy,csv.confirmedAt (Asia/Tokyo),Checked by,Method,Reading (mg/L),Alcohol detected,Note')
+    expect(lines[1]).toBe('2026-11-29 07:35,Alcohol check before driving,moment.shift_start,Bus 1,Tanaka,checks.passed,,,,Sato,Video call,-0.5,No,')
     expect(lines[2]).toBe('2026-11-29 07:35,Alcohol check before driving,moment.shift_start,Bus 1,Tanaka,checks.failed,Alcohol detected,N:u9,2026-11-29 09:00,,,,Yes,"checked, ok"')
   })
 })

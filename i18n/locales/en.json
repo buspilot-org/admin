@@ -252,10 +252,10 @@
     "signIn": "Sign-in",
     "signInRequired": "Sign-in required",
     "noSignIn": "No sign-in",
-    "signInHint": "Staff sign in on any phone and start a shift. Positions come only from the phone of an open shift, and checklists run.",
-    "noSignInHint": "A dedicated phone or installed tracker sends positions as this vehicle. Drivers check in without tracking.",
-    "signInOwnerOnly": "Only owners change this.",
-    "signInTrackerWarning": "This vehicle has a tracker. With sign-in required, its positions are ignored: only the phone of an open shift counts.",
+    "signInHint": "Staff sign in on any phone and start their shift. The bus location is shared only from the phone of the person driving, and the checklists are done.",
+    "noSignInHint": "A phone kept in this bus, or a built-in tracker, shares the bus location. Drivers check in without sharing their location.",
+    "signInOwnerOnly": "Only owners can change this. Please ask an owner.",
+    "signInTrackerWarning": "This vehicle has a built-in tracker. While sign-in is required, its location is not used: only the phone of the person driving shares the location. Turn sign-in off if the tracker should keep working.",
     "connectPhone": "Connect a phone"
   },
   "audiences": {
@@ -426,7 +426,8 @@
     "dialogTitle": "Drivers of {vehicle}",
     "dialogText": "Drivers see only the trips of their vehicles (and trips without a vehicle) on Today.",
     "none": "No staff member has the driver role at this operator.",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "staffMember": "Staff"
   },
   "live": {
     "title": "Live trips",
@@ -480,7 +481,7 @@
   },
   "staff": {
     "title": "Drivers and assistants",
-    "subtitle": "Staff with the driver role. Drivers start shifts on their vehicles; anyone on the staff can join a shift as an assistant.",
+    "subtitle": "Staff registered as drivers. Drivers start shifts on their vehicles; anyone on the staff can join a shift as an assistant.",
     "vehiclesTitle": "Vehicles of {person}",
     "vehiclesText": "This person can start a shift on these vehicles and sees their trips on Today. Without vehicles, they can still join a shift as an assistant.",
     "inactive": "inactive",
@@ -491,12 +492,13 @@
     "inShift": "In a shift on {vehicle} since {time}",
     "vehicles": "Vehicles",
     "remove": "Remove",
-    "removeRefused": "Only owners can remove staff.",
+    "removeRefused": "Only owners can remove staff. Please ask an owner.",
     "removed": "Removed. Their shift log and checklist records are kept.",
     "empty": "No drivers or assistants yet",
-    "emptyText": "Staff with the driver role appear here.",
+    "emptyText": "Staff registered as drivers appear here.",
     "removeTitle": "Remove {person}?",
-    "removeText": "They can no longer sign in to this operator in the vehicle app or in Office, and their vehicles are cleared. The shift log and checklist records stay for the retention period."
+    "removeText": "They can no longer sign in to this operator in the vehicle app or in Office, and their vehicles are cleared. The shift log and checklist records stay for the retention period.",
+    "removeInShift": "This person is in a shift right now. Please end their shift first (or hand the vehicle over to someone else), because after removing them they cannot end it themselves."
   },
   "moment": {
     "shift_start": "Shift start",
@@ -504,7 +506,7 @@
     "before_trip": "Before each trip"
   },
   "momentHint": {
-    "shift_start": "Runs before the shift starts. A failed blocking item stops the start.",
+    "shift_start": "Done before the shift starts. If an item marked \"cannot start\" fails, the shift cannot start.",
     "shift_end": "Runs when the shift ends.",
     "before_trip": "Runs before each trip of the shift."
   },
@@ -547,7 +549,7 @@
     "blocksStart": "A failed answer blocks the shift start",
     "blocksNeedsExpectation": "To block the start, choose which answers pass.",
     "addItem": "Add item:",
-    "alcoholInfo": "Built-in alcohol check (アルコールチェック). Records are kept for exactly one year, as the regulation requires. The fields the regulation asks for cannot be removed. Your safe driving manager stays responsible for the check.",
+    "alcoholInfo": "Built-in alcohol check (アルコールチェック). Records are kept for exactly one year, as the regulation requires. The questions the regulation asks for cannot be removed, and \"Alcohol detected\" always stops the shift from starting. Your safe driving manager stays responsible for the check.",
     "alcoholTitle": "Alcohol check",
     "alcoholText": "Adds the built-in alcohol check for shift start and shift end: who checked, method, detector used, reading, result and instructions. The record also holds the driver, vehicle, date and time. Records are kept one year.",
     "alcoholAdd": "Add alcohol check",
@@ -565,7 +567,7 @@
   "checks": {
     "passed": "Passed",
     "failed": "Failed",
-    "blocking": "Blocks start",
+    "blocking": "Cannot start",
     "photo": "Photo",
     "answers": "Answers",
     "confirmedBy": "Confirmed by {person}, {time}",
@@ -574,8 +576,10 @@
     "confirm": "Confirm",
     "confirmedNotice": "Check confirmed",
     "awaitingTitle": "Failed checks to confirm ({n})",
-    "awaitingText": "Look at each failed check before you confirm it. Confirming a blocking check lets the person start a shift again. You cannot confirm your own check.",
-    "empty": "No checklist records in this period"
+    "awaitingText": "Look at each failed check before you confirm it. When you confirm a check that stopped a shift, that person can start again. Nobody can confirm their own check that stopped their shift.",
+    "empty": "No checklist records in this period",
+    "confirmOwn": "You did this check yourself. Please ask another owner or editor to confirm it.",
+    "notAllowed": "You cannot confirm this check. Please ask another owner or editor."
   },
   "shifts": {
     "title": "Shift log",
@@ -592,24 +596,26 @@
     "tabChecks": "Checks ({n})",
     "open": "In shift",
     "now": "now",
-    "tookOverFrom": "Took over from {person} ({vehicle}, since {time})",
-    "tookOver": "Took over an open shift",
-    "takenOverBy": "Taken over by {person} at {time}",
-    "takenOver": "Taken over at {time}",
+    "tookOverFrom": "Handed over from {person} ({vehicle}, driving since {time})",
+    "tookOver": "Handed over from an earlier shift",
+    "takenOverBy": "Handed over to {person} at {time}",
+    "takenOver": "Handed over at {time}",
     "crew": "Crew",
-    "tracking": "This phone sent the positions",
+    "tracking": "This phone shared the bus location",
     "noCrew": "Nobody on the crew",
     "trips": "Trips",
     "trip": "Trip",
     "noTrips": "No trips",
     "checks": "Checks",
     "empty": "No shifts in this period",
-    "emptyText": "Shifts appear here when staff check in on a vehicle in the vehicle app."
+    "emptyText": "Shifts appear here when staff check in on a vehicle in the vehicle app.",
+    "rangeChanged": "You changed the dates. Press \"Show\" to see that period; the export also uses the period shown.",
+    "truncated": "This period has too many entries to show them all. Please choose a shorter period, for example one month, and export it month by month."
   },
   "endedHow": {
     "by_hand": "Ended",
     "automatic": "Ended automatically",
-    "takeover": "Taken over"
+    "takeover": "Handed over"
   },
   "crewRole": {
     "driver": "Driver",
@@ -622,10 +628,9 @@
     "endedHow": "How it ended",
     "driver": "Driver",
     "assistants": "Assistants",
-    "tracking": "Tracking",
+    "tracking": "Shared bus location",
     "trips": "Trips",
-    "handover": "Took over shift",
-    "shiftId": "Shift ID",
+    "handover": "Handed over from",
     "yes": "Yes",
     "no": "No",
     "checkedAt": "Date and time",
@@ -648,12 +653,17 @@
     "step1": "Install the Buspilot vehicle app.",
     "step2": "Tap \"Scan QR code\" and scan this code.",
     "step3": "Sign in with your staff email address.",
-    "noSecrets": "The code holds no password or secret, only this operator and the server addresses. You can print it and pin it up in the depot.",
-    "localOnly": "This console runs against a local server (http), which only a development build of the app accepts.",
+    "noSecrets": "The code contains no password. You can print it and put it up in the office.",
+    "localOnly": "This is a test version of Office. The code works only with a test version of the vehicle app.",
     "problem": {
-      "traccarMissing": "The tracking server address is not set for this console yet, so there is no setup code. Ask the Buspilot team.",
-      "badUrl": "The server addresses of this console are not valid https addresses, so there is no setup code.",
-      "secretKey": "This console is configured with a secret key. It is never put in a QR code; ask the Buspilot team."
+      "traccarMissing": "The setup code is not ready yet. Please ask the Buspilot team to finish the setup for your office.",
+      "badUrl": "The setup code cannot be made right now. Please ask the Buspilot team for help.",
+      "secretKey": "The setup code cannot be made right now. Please ask the Buspilot team for help."
     }
+  },
+  "alcoholMethod": {
+    "face_to_face": "Face to face",
+    "video": "Video call",
+    "phone": "Phone"
   }
 }

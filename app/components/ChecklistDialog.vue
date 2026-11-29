@@ -30,6 +30,7 @@ const supabase = useSupabaseClient<Database>()
 const op = useOperator()
 const notify = useNotify()
 const { smAndDown } = useDisplay()
+const text = useText()
 
 const name = ref<I18nText>({})
 const moment = ref<ChecklistMoment>('shift_start')
@@ -38,6 +39,14 @@ const appliesTo = ref<'all' | 'some'>('all')
 const vehicleIds = ref<string[]>([])
 const items = ref<ItemDraft[]>([])
 const busy = ref(false)
+// What the database holds for this dialog's checklist, updated after each
+// step that succeeded. A save that failed halfway can then be retried: it
+// continues from what was written instead of inserting a second checklist
+// or duplicate items.
+const savedId = ref<string | null>(null)
+const savedItemIds = ref<Set<string>>(new Set())
+const savedVehicleIds = ref<string[]>([])
+
 
 const isTemplate = computed(() => !!props.checklist?.template)
 
@@ -51,6 +60,9 @@ watch(open, (isOpen) => {
   vehicleIds.value = c?.checklist_vehicle.map(v => v.vehicle_id) ?? []
   appliesTo.value = vehicleIds.value.length > 0 ? 'some' : 'all'
   items.value = [...(c?.checklist_item ?? [])].sort((a, b) => a.position - b.position).map(row => draftFromRow(row, langs))
+  savedId.value = c?.id ?? null
+  savedItemIds.value = new Set(c?.checklist_item.map(i => i.id) ?? [])
+  savedVehicleIds.value = [...vehicleIds.value]
 }, { immediate: true })
 
 const KIND_ICONS: Record<ItemKind, string> = {
@@ -96,45 +108,58 @@ async function save() {
   if (!valid.value || !operatorId) return
   busy.value = true
   try {
-    // 1. The checklist (template: the moment stays, its unique index needs it).
-    const values = { name: cleanI18nText(name.value)!, active: active.value, ...(isTemplate.value ? {} : { moment: moment.value }) }
-    let checklistId = props.checklist?.id
+    // 1. The checklist (template: the moment stays, its unique index needs
+    // it). A new checklist starts inactive, so staff never get a half-saved
+    // one; it is switched on at the end.
+    const values = { name: cleanI18nText(name.value)!, ...(isTemplate.value ? {} : { moment: moment.value }) }
+    let checklistId = savedId.value
     if (checklistId) {
       const { error } = await supabase.from('checklist').update(values).eq('id', checklistId)
       if (error) throw error
     }
     else {
       checklistId = crypto.randomUUID()
-      const { error } = await supabase.from('checklist').insert({ ...values, id: checklistId, operator_id: operatorId, moment: moment.value })
+      const { error } = await supabase.from('checklist').insert({ ...values, id: checklistId, operator_id: operatorId, moment: moment.value, active: false })
       if (error) throw error
+      savedId.value = checklistId
     }
 
-    // 2. Items: delete the removed ones, then write all in their order.
-    const keep = new Set(items.value.map(d => d.id).filter(Boolean))
-    const removed = (props.checklist?.checklist_item ?? []).map(i => i.id).filter(id => !keep.has(id))
+    // 2. Items: write all in their order (new ones get their id now, kept in
+    // the draft), then delete the removed ones.
+    for (const d of items.value) d.id ??= crypto.randomUUID()
+    const startCheck = moment.value === 'shift_start'
+    const rows = items.value.map((d, i) => {
+      const row = rowFromDraft(d, (i + 1) * 10)
+      return { ...row, blocks_start: row.blocks_start && startCheck, id: d.id!, operator_id: operatorId, checklist_id: checklistId! }
+    })
+    const { error: itemsError } = await supabase.from('checklist_item').upsert(rows, { onConflict: 'id' })
+    if (itemsError) throw itemsError
+    const keep = new Set(items.value.map(d => d.id!))
+    const removed = [...savedItemIds.value].filter(id => !keep.has(id))
+    savedItemIds.value = new Set([...savedItemIds.value, ...keep])
     if (removed.length > 0) {
       const { error } = await supabase.from('checklist_item').delete().in('id', removed)
       if (error) throw error
     }
-    const startCheck = moment.value === 'shift_start'
-    const rows = items.value.map((d, i) => {
-      const row = rowFromDraft(d, (i + 1) * 10)
-      return { ...row, blocks_start: row.blocks_start && startCheck, id: d.id ?? crypto.randomUUID(), operator_id: operatorId, checklist_id: checklistId! }
-    })
-    const { error: itemsError } = await supabase.from('checklist_item').upsert(rows, { onConflict: 'id' })
-    if (itemsError) throw itemsError
+    savedItemIds.value = keep
 
     // 3. Vehicles (none = all vehicles).
-    const before = props.checklist?.checklist_vehicle.map(v => v.vehicle_id) ?? []
-    const { add, remove } = diffIds(before, appliesTo.value === 'all' ? [] : vehicleIds.value)
+    const desired = appliesTo.value === 'all' ? [] : vehicleIds.value
+    const { add, remove } = diffIds(savedVehicleIds.value, desired)
     if (remove.length > 0) {
       const { error } = await supabase.from('checklist_vehicle').delete().eq('checklist_id', checklistId).in('vehicle_id', remove)
       if (error) throw error
+      savedVehicleIds.value = savedVehicleIds.value.filter(id => !remove.includes(id))
     }
     if (add.length > 0) {
       const { error } = await supabase.from('checklist_vehicle').insert(add.map(vehicleId => ({ operator_id: operatorId, checklist_id: checklistId!, vehicle_id: vehicleId })))
       if (error) throw error
+      savedVehicleIds.value = [...savedVehicleIds.value, ...add]
     }
+
+    // 4. On or off, last.
+    const { error: activeError } = await supabase.from('checklist').update({ active: active.value }).eq('id', checklistId)
+    if (activeError) throw activeError
     notify.success(t('common.saved'))
     open.value = false
   }
@@ -179,14 +204,14 @@ async function save() {
         <h3 class="text-subtitle-1 font-weight-bold mb-2">{{ t('checklists.items') }}</h3>
         <div v-if="items.length === 0" class="text-body-2 text-medium-emphasis mb-2">{{ t('checklists.noItems') }}</div>
 
-        <v-card v-for="(d, i) in items" :key="d.id ?? `new-${i}`" border flat class="mb-3" data-testid="checklist-item">
+        <v-card v-for="(d, i) in items" :key="d.uid" border flat class="mb-3" data-testid="checklist-item">
           <v-card-item class="pb-0">
             <div class="d-flex align-center ga-2">
               <v-icon :icon="KIND_ICONS[d.kind]" size="small" />
               <span class="text-body-2 font-weight-bold">{{ i + 1 }}. {{ t(`itemKind.${d.kind}`) }}</span>
               <v-spacer />
-              <v-btn size="small" variant="text" icon="mdi-arrow-up" :disabled="i === 0" :aria-label="t('checklists.moveUp')" @click="move(i, -1)" />
-              <v-btn size="small" variant="text" icon="mdi-arrow-down" :disabled="i === items.length - 1" :aria-label="t('checklists.moveDown')" @click="move(i, 1)" />
+              <v-btn size="small" variant="text" icon="mdi-arrow-up" :disabled="i === 0" :aria-label="`${t('checklists.moveUp')} (${i + 1})`" @click="move(i, -1)" />
+              <v-btn size="small" variant="text" icon="mdi-arrow-down" :disabled="i === items.length - 1" :aria-label="`${t('checklists.moveDown')} (${i + 1})`" @click="move(i, 1)" />
               <v-btn size="small" variant="text" icon="mdi-delete-outline" :disabled="lockedItem(d)" :aria-label="t('common.delete')" data-testid="remove-item" @click="removeItem(i)" />
             </div>
           </v-card-item>
@@ -196,7 +221,7 @@ async function save() {
 
             <div v-if="d.kind === 'yes_no'" class="mb-2">
               <div class="text-caption mb-1">{{ t('checklists.passesWhen') }}</div>
-              <v-btn-toggle v-model="d.expectYesNo" mandatory density="compact" variant="outlined" divided data-testid="expect-yes-no">
+              <v-btn-toggle v-model="d.expectYesNo" mandatory density="compact" variant="outlined" divided :disabled="lockedItem(d)" :aria-label="t('checklists.passesWhen')" data-testid="expect-yes-no">
                 <v-btn value="any" size="small">{{ t('checklists.anyAnswer') }}</v-btn>
                 <v-btn value="yes" size="small">{{ t('common.yes') }}</v-btn>
                 <v-btn value="no" size="small">{{ t('common.no') }}</v-btn>
@@ -204,8 +229,8 @@ async function save() {
             </div>
 
             <div v-else-if="d.kind === 'number'" class="d-flex ga-3">
-              <v-text-field v-model="d.min" type="number" :label="t('checklists.min')" density="compact" data-testid="number-min" />
-              <v-text-field v-model="d.max" type="number" :label="t('checklists.max')" density="compact" data-testid="number-max" />
+              <v-text-field v-model="d.min" type="number" :label="t('checklists.min')" :disabled="lockedItem(d)" density="compact" data-testid="number-min" />
+              <v-text-field v-model="d.max" type="number" :label="t('checklists.max')" :disabled="lockedItem(d)" density="compact" data-testid="number-max" />
             </div>
             <div v-if="errors[i]?.includes('range')" class="text-caption text-error mb-2">{{ t('checklists.rangeInvalid') }}</div>
 
@@ -216,6 +241,8 @@ async function save() {
                 <v-checkbox
                   :model-value="d.passing.includes(o.value)"
                   :label="t('checklists.passes')"
+                  :aria-label="`${t('checklists.passes')}: ${text(o.label)}`"
+                  :disabled="lockedItem(d)"
                   density="compact"
                   hide-details
                   @update:model-value="v => togglePassing(d, o.value, v)"
@@ -226,13 +253,13 @@ async function save() {
             </div>
 
             <div class="d-flex flex-wrap ga-x-6">
-              <v-switch v-model="d.required" color="primary" :label="t('checklists.required')" density="compact" hide-details />
+              <v-switch v-model="d.required" color="primary" :label="t('checklists.required')" :disabled="lockedItem(d)" density="compact" hide-details />
               <v-switch
                 v-if="moment === 'shift_start'"
                 v-model="d.blocksStart"
                 color="error"
                 :label="t('checklists.blocksStart')"
-                :disabled="!canFail(d)"
+                :disabled="!canFail(d) || lockedItem(d)"
                 density="compact"
                 hide-details
                 data-testid="blocks-start"

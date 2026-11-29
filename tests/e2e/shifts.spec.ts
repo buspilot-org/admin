@@ -31,6 +31,8 @@ const like = (column: string) => `${column}=like.${encodeURIComponent(`${E2E_LAB
 // Alcohol checklists that existed before the tests (kept; the ones the tests
 // add are removed).
 let alcoholBefore: string[] = []
+// The demo bus's sign-in setting before the tests (restored afterwards).
+let signInBefore = false
 
 async function cleanUp() {
   await api(`/rest/v1/checklist_record?${like('vehicle_name')}`, { method: 'DELETE' })
@@ -41,6 +43,8 @@ async function cleanUp() {
 
 test.beforeAll(async () => {
   await cleanUp()
+  const [bus] = await select<{ sign_in_required: boolean }>('vehicle', `id=eq.${VEHICLE_ID}&select=sign_in_required`)
+  signInBefore = bus?.sign_in_required ?? false
   alcoholBefore = (await select<{ id: string }>('checklist', `operator_id=eq.${OPERATOR_ID}&template=eq.alcohol_check&select=id`)).map(r => r.id)
 })
 
@@ -49,7 +53,7 @@ test.afterAll(async () => {
   const after = await select<{ id: string }>('checklist', `operator_id=eq.${OPERATOR_ID}&template=eq.alcohol_check&select=id`)
   const added = after.map(r => r.id).filter(id => !alcoholBefore.includes(id))
   if (added.length > 0) await api(`/rest/v1/checklist?id=in.(${added.join(',')})`, { method: 'DELETE' })
-  await api(`/rest/v1/vehicle?id=eq.${VEHICLE_ID}`, { method: 'PATCH', body: JSON.stringify({ sign_in_required: false }) })
+  await api(`/rest/v1/vehicle?id=eq.${VEHICLE_ID}`, { method: 'PATCH', body: JSON.stringify({ sign_in_required: signInBefore }) })
 })
 
 async function open(page: Page, path: string, heading: string) {
@@ -114,6 +118,7 @@ test.describe('as an editor', () => {
 })
 
 test('vehicle sign-in: owners switch it, with a warning for a tracker', async ({ page }) => {
+  await api(`/rest/v1/vehicle?id=eq.${VEHICLE_ID}`, { method: 'PATCH', body: JSON.stringify({ sign_in_required: false }) })
   await open(page, '/vehicles', '車両')
   const row = page.getByTestId('vehicles-table').locator('tbody tr').filter({ hasText: 'Bus 1' })
   await expect(row.getByTestId('vehicle-sign-in')).toContainText('ログイン不要')
@@ -164,13 +169,16 @@ test('checklists: the alcohol check template and a checklist of our own', async 
   }
   const alcohol = page.getByTestId('checklist-row').filter({ hasText: '乗務前アルコールチェック' })
   await expect(alcohol).toContainText('アルコールチェック・1年保存')
-  await alcohol.click()
+  await alcohol.getByTestId('edit-checklist').click()
   const dialog = page.getByTestId('checklist-dialog')
   await expect(dialog.getByTestId('alcohol-info')).toBeVisible()
   // The fields the regulation asks for cannot be removed; the moment is fixed.
   const detected = dialog.getByTestId('checklist-item').filter({ has: page.locator('input[value="酒気帯びの有無"]') })
   await expect(detected.getByTestId('remove-item')).toBeDisabled()
   await expect(detected.getByTestId('blocks-start').locator('input')).toBeChecked()
+  // …and "alcohol detected" keeps stopping the start.
+  await expect(detected.getByTestId('blocks-start').locator('input')).toBeDisabled()
+  await expect(detected.getByTestId('expect-yes-no').getByRole('button', { name: 'どの回答でも' })).toBeDisabled()
   await expect(dialog.getByRole('combobox', { name: '実施するとき' })).toBeDisabled()
   await dialog.getByRole('button', { name: 'キャンセル' }).click()
 
@@ -199,11 +207,17 @@ test('checklists: the alcohol check template and a checklist of our own', async 
   await dialog.getByTestId('checklist-item').nth(2).getByTestId('i18n-ja').first().locator('input').fill('メモ')
   await dialog.getByTestId('add-item-photo').click()
   await dialog.getByTestId('checklist-item').nth(3).getByTestId('i18n-ja').first().locator('input').fill('メーターの写真')
+  await dialog.getByTestId('add-item-choice').click()
+  const lights = dialog.getByTestId('checklist-item').nth(4)
+  await lights.getByTestId('i18n-ja').nth(0).locator('input').fill('灯火')
+  await lights.getByTestId('i18n-ja').nth(2).locator('input').fill('正常')
+  await lights.getByTestId('i18n-ja').nth(3).locator('input').fill('要修理')
+  await lights.getByRole('checkbox', { name: '合格: 正常' }).check()
   await dialog.getByTestId('save-checklist').click()
   await expect(dialog).toBeHidden()
 
   const row = page.getByTestId('checklist-row').filter({ hasText: name })
-  await expect(row).toContainText('4 項目')
+  await expect(row).toContainText('5 項目')
   await expect(row).toContainText('Bus 1')
   const [list] = await select<{ id: string, moment: string, checklist_item: { kind: string, expected: unknown, blocks_start: boolean, position: number }[], checklist_vehicle: { vehicle_id: string }[] }>(
     'checklist',
@@ -217,21 +231,22 @@ test('checklists: the alcohol check template and a checklist of our own', async 
     ['number', { min: 5 }, false],
     ['text', null, false],
     ['photo', null, false],
+    ['choice', ['o1'], false],
   ])
 
   // Edit: drop the photo item, move the note up, all vehicles.
-  await row.click()
+  await row.getByTestId('edit-checklist').click()
   await dialog.getByTestId('checklist-item').nth(3).getByTestId('remove-item').click()
   await dialog.getByTestId('checklist-item').nth(2).getByRole('button', { name: '上へ' }).click()
   await dialog.getByRole('radio', { name: 'すべての車両' }).check()
   await dialog.getByTestId('save-checklist').click()
   await expect(dialog).toBeHidden()
-  await expect(row).toContainText('3 項目')
+  await expect(row).toContainText('4 項目')
   const [edited] = await select<{ checklist_item: { kind: string, position: number }[], checklist_vehicle: unknown[] }>(
     'checklist',
     `id=eq.${list!.id}&select=checklist_item(kind,position),checklist_vehicle(vehicle_id)`,
   )
-  expect([...edited!.checklist_item].sort((a, b) => a.position - b.position).map(i => i.kind)).toEqual(['yes_no', 'text', 'number'])
+  expect([...edited!.checklist_item].sort((a, b) => a.position - b.position).map(i => i.kind)).toEqual(['yes_no', 'text', 'number', 'choice'])
   expect(edited!.checklist_vehicle).toEqual([])
 
   // Delete.
@@ -335,7 +350,7 @@ test('shift log: crew, handover, failed checks to confirm, CSV export', async ({
     const awaiting = page.getByTestId('awaiting')
     const failedRow = awaiting.getByTestId('check-record').filter({ hasText: shiftVehicleName })
     await expect(failedRow).toContainText('不合格')
-    await expect(failedRow).toContainText('開始停止')
+    await expect(failedRow).toContainText('乗務開始不可')
     await expect(failedRow).toContainText('e2e 田中')
     await failedRow.getByTestId('toggle-answers').click()
     await expect(failedRow.getByTestId('answers')).toContainText('対面')
@@ -358,7 +373,7 @@ test('shift log: crew, handover, failed checks to confirm, CSV export', async ({
     const csv = await readFile((await download.path())!, 'utf8')
     expect(csv.startsWith('﻿')).toBe(true)
     const lines = csv.slice(1).trim().split('\r\n')
-    expect(lines[0]).toContain('日時,チェックリスト,実施するとき,車両,運転者・スタッフ,結果')
+    expect(lines[0]).toContain('日時 (Asia/Tokyo),チェックリスト,実施するとき,車両,運転者・スタッフ,結果')
     expect(lines[0]).toContain('確認者')
     expect(lines[0]).toContain('使用したアルコール検知器')
     const ours = lines.filter(l => l.includes(shiftVehicleName))

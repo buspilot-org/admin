@@ -32,7 +32,8 @@ export function useStaffNames() {
 
   const label = (userId: string | null) => personLabel(userId, names.value, user.value?.sub ?? null, {
     you: t('drivers.you'),
-    driver: t('drivers.driver'),
+    // Neutral: the person may be an owner or editor (for example "confirmed by").
+    driver: t('drivers.staffMember'),
     unknown: t('drivers.unknown'),
   })
 
