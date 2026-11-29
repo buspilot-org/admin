@@ -85,6 +85,10 @@ export default defineNuxtConfig({
       // (https://engine.buspilot.org/v1/positions), part of the phone setup QR
       // code ("Connect a phone"). Empty: no QR code.
       positionsUrl: '',
+      // The engine's base URL (https://engine.buspilot.org) for the Status
+      // page's system check (NUXT_PUBLIC_ENGINE_URL). Empty: taken from
+      // positionsUrl without /v1/positions.
+      engineUrl: '',
       // Deprecated old name (NUXT_PUBLIC_TRACCAR_URL), used only while
       // positionsUrl is empty, so a build with the old variable keeps working.
       traccarUrl: '',
