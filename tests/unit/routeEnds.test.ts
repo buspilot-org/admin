@@ -39,6 +39,44 @@ describe('stopMarkers', () => {
   })
 })
 
+describe('stopMarkers: edge cases', () => {
+  it('an end stop without a location gets no marker, and no other stop takes its place', () => {
+    const s = [{ ...stop(1, 'a', 0), coordinates: null }, stop(2, 'b', 1), stop(3, 'c', 2)]
+    const m = stopMarkers(s, labels)
+    expect(m.map(x => x.icon)).toEqual(['bp-stop', 'bp-destination'])
+    const noLast = stopMarkers([stop(1, 'a', 0), stop(2, 'b', 1), { ...stop(3, 'c', 2), coordinates: null }], labels)
+    expect(noLast.map(x => x.icon)).toEqual(['bp-start', 'bp-stop'])
+  })
+
+  it('a route that passes its first stop again in the middle: one start marker with both numbers', () => {
+    const m = stopMarkers([stop(1, 'a', 0), stop(2, 'b', 1), stop(3, 'a', 0), stop(4, 'c', 2)], labels)
+    expect(m.map(x => x.label)).toEqual(['始発\n1 · 3  A', '2  B', '終点\n4  C'])
+  })
+
+  it('a loop whose first stop is also served in the middle', () => {
+    const m = stopMarkers([stop(1, 'a', 0), stop(2, 'b', 1), stop(3, 'a', 0), stop(4, 'c', 2), stop(5, 'a', 0)], labels)
+    expect(m[0]!.icon).toBe('bp-loop')
+    expect(m[0]!.label).toBe('始発・終点\n1 · 3 · 5  A')
+  })
+
+  it('a loop label goes away from both neighbours', () => {
+    // Next stop to the north-east, previous to the south-east: label on the left.
+    const at: [number, number] = [135, 34.7]
+    const m = stopMarkers([
+      { sequence: 1, name: 'A', coordinates: at, stopId: 'a' },
+      { sequence: 2, name: 'B', coordinates: [135.01, 34.701], stopId: 'b' },
+      { sequence: 3, name: 'C', coordinates: [135.01, 34.699], stopId: 'c' },
+      { sequence: 4, name: 'A', coordinates: at, stopId: 'a' },
+    ], labels)
+    expect(m[0]!.side).toBe('left')
+  })
+
+  it('two stop records at the same place keep a marker each', () => {
+    const m = stopMarkers([stop(1, 'a', 0), stop(2, 'b', 1), { ...stop(3, 'z', 1) }, stop(4, 'c', 2)], labels)
+    expect(m).toHaveLength(4)
+  })
+})
+
 describe('endAt', () => {
   it('first, last, loop and the stops between', () => {
     expect(endAt(0, 3, false)).toBe('start')

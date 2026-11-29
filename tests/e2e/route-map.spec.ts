@@ -8,6 +8,11 @@ import { signIn } from './sign-in'
 test('route page: 始発 and 終点, map with the route markers', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
+  // MapLibre reports layer and expression errors on the console; the
+  // basemap's own warnings are not ours.
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /route-|bp-/.test(m.text())) errors.push(m.text())
+  })
   const markers: string[] = []
   page.on('response', (r) => {
     if (r.url().includes('/markers/') && r.ok()) markers.push(new URL(r.url()).pathname)

@@ -66,10 +66,14 @@ const line = computed<LngLat[] | null>(() => {
   return g?.type === 'LineString' ? g.coordinates : null
 })
 const mapStops = computed<MapStop[]>(() =>
-  (pattern.value?.pattern_stop ?? []).flatMap((ps) => {
-    const coords = locations.value.get(ps.stop_id)
-    return coords ? [{ sequence: ps.stop_sequence, name: text(ps.stop?.name), coordinates: coords, stopId: ps.stop_id }] : []
-  }),
+  // Stops without a location too: they still decide which stops are the
+  // first and last (the map draws no marker for them).
+  (pattern.value?.pattern_stop ?? []).map(ps => ({
+    sequence: ps.stop_sequence,
+    name: text(ps.stop?.name),
+    coordinates: locations.value.get(ps.stop_id) ?? null,
+    stopId: ps.stop_id,
+  })),
 )
 const visitCount = computed(() => {
   const counts = new Map<string, number>()

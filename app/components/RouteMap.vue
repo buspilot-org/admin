@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<{
   height?: string
 }>(), { color: DEFAULT_COLOR, height: '420px' })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const config = useRuntimeConfig()
 const container = ref<HTMLDivElement | null>(null)
 const failed = ref(false)
@@ -53,7 +53,8 @@ function stopFeatures() {
     features: markers.map(m => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: m.coordinates },
-      properties: { label: m.label, icon: m.icon, z: m.z, end: m.end !== null, side: m.side },
+      // The loop pill is wider: its label sits further out on the sides.
+      properties: { label: m.label, icon: m.icon, z: m.z, end: m.end !== null, side: m.end === 'loop' && (m.side === 'left' || m.side === 'right') ? `${m.side}-wide` : m.side },
     })),
   }
 }
@@ -61,7 +62,8 @@ function stopFeatures() {
 /** Rasterises the brand SVGs at the screen's pixel ratio and adds them to the style. */
 async function addMarkerImages(m: MapLibreMap) {
   const ratio = Math.max(1, Math.ceil(window.devicePixelRatio || 1))
-  await Promise.all(Object.entries(MARKERS).map(async ([name, { url, width, height }]) => {
+  // One failing image must not stop the others.
+  await Promise.allSettled(Object.entries(MARKERS).map(async ([name, { url, width, height }]) => {
     if (m.hasImage(name)) return
     const img = new Image(width * ratio, height * ratio)
     img.src = url
@@ -87,7 +89,7 @@ function lineFeature() {
 
 function fit() {
   if (!map) return
-  const box = bbox([...(props.line ?? []), ...props.stops.map(s => s.coordinates)])
+  const box = bbox([...(props.line ?? []), ...props.stops.flatMap(s => s.coordinates ? [s.coordinates] : [])])
   if (box) map.fitBounds(box, { padding: 48, maxZoom: 16, duration: 0 })
 }
 
@@ -116,8 +118,11 @@ function render() {
       source: 'route-line',
       layout: { 'symbol-placement': 'line', 'symbol-spacing': 120, 'icon-image': 'bp-arrow', 'icon-rotation-alignment': 'map', 'icon-keep-upright': false },
     })
-    // Stops always show (allow overlap) but take their place in the
-    // collision index; the first and last stop above the others.
+    // Stops always show: icon-allow-overlap on purpose (the brand README
+    // leaves it off so stops block chevrons, which still holds: without
+    // ignore-placement they still enter the collision index, and they are
+    // placed before the chevrons below them). The first and last stop are
+    // drawn above the others.
     map.addLayer({
       id: 'route-stops',
       type: 'symbol',
@@ -133,12 +138,15 @@ function render() {
         'text-field': ['get', 'label'],
         'text-size': 13,
         // The preferred side first (for the ends: away from the route), the
-        // others when it collides. Offsets in ems from the stop.
+        // others when it collides. Offsets in ems (13 px) from the stop: the
+        // 26 px end markers need 1.5 on the sides, the 40 px loop pill 2.
         'text-variable-anchor-offset': ['match', ['get', 'side'],
-          'above', ['literal', ['bottom', [0, -1.2], 'left', [1.2, 0], 'right', [-1.2, 0], 'top', [0, 1.2]]],
-          'left', ['literal', ['right', [-1.2, 0], 'top', [0, 1.2], 'bottom', [0, -1.2], 'left', [1.2, 0]]],
-          'right', ['literal', ['left', [1.2, 0], 'top', [0, 1.2], 'bottom', [0, -1.2], 'right', [-1.2, 0]]],
-          ['literal', ['top', [0, 1.2], 'bottom', [0, -1.2], 'left', [1.2, 0], 'right', [-1.2, 0]]],
+          'above', ['literal', ['bottom', [0, -1.2], 'left', [1.5, 0], 'right', [-1.5, 0], 'top', [0, 1.2]]],
+          'left', ['literal', ['right', [-1.5, 0], 'top', [0, 1.2], 'bottom', [0, -1.2], 'left', [1.5, 0]]],
+          'right', ['literal', ['left', [1.5, 0], 'top', [0, 1.2], 'bottom', [0, -1.2], 'right', [-1.5, 0]]],
+          'left-wide', ['literal', ['right', [-2, 0], 'top', [0, 1.2], 'bottom', [0, -1.2], 'left', [2, 0]]],
+          'right-wide', ['literal', ['left', [2, 0], 'top', [0, 1.2], 'bottom', [0, -1.2], 'right', [-2, 0]]],
+          ['literal', ['top', [0, 1.2], 'bottom', [0, -1.2], 'left', [1.5, 0], 'right', [-1.5, 0]]],
         ],
         'text-justify': 'auto',
         'text-max-width': 16,
@@ -187,7 +195,8 @@ onMounted(() => {
   }
 })
 
-watch(() => [props.line, props.stops, props.color], render, { deep: true })
+// The locale too: 始発 / 終点 are part of the labels.
+watch(() => [props.line, props.stops, props.color, locale.value], render, { deep: true })
 
 onBeforeUnmount(() => {
   map?.remove()

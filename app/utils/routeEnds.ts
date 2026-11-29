@@ -13,7 +13,8 @@ export type LabelSide = 'below' | 'above' | 'left' | 'right'
 export interface RouteStop {
   sequence: number
   name: string
-  coordinates: LngLat
+  /** Null for a stop without a location: it gets no marker, but still counts for which stops are the ends. */
+  coordinates: LngLat | null
   /** Identifies the stop; without it, stops are matched by their position. */
   stopId?: string
 }
@@ -37,7 +38,9 @@ export interface EndLabels {
   loop: string
 }
 
-const keyOf = (s: RouteStop) => s.stopId ?? s.coordinates.join(',')
+// Stops are grouped by stop id (two stop records at the same place get a
+// marker each).
+const keyOf = (s: RouteStop) => s.stopId ?? s.coordinates?.join(',') ?? `#${s.sequence}`
 
 /** The route is a loop: its first and last stop are the same stop. */
 export function isLoop(stops: RouteStop[]): boolean {
@@ -84,39 +87,42 @@ export function labelSide(at: LngLat, neighbours: LngLat[]): LabelSide {
  */
 export function stopMarkers(stops: RouteStop[], labels: EndLabels): StopMarker[] {
   const loop = isLoop(stops)
-  const groups = new Map<string, { stop: RouteStop, sequences: number[], end: RouteEnd | null }>()
+  const groups = new Map<string, { stop: RouteStop, coordinates: LngLat | null, sequences: number[], end: RouteEnd | null }>()
   const same = (a: LngLat, b: LngLat) => a[0] === b[0] && a[1] === b[1]
   // The nearest stop at another place, from [from] in steps of [step].
   const near = (from: number, step: number, at: LngLat) => {
     for (let i = from; i >= 0 && i < stops.length; i += step) {
       const c = stops[i]!.coordinates
-      if (!same(c, at)) return c
+      if (c && !same(c, at)) return c
     }
     return null
   }
   stops.forEach((s, i) => {
     const key = keyOf(s)
-    const g = groups.get(key) ?? { stop: s, sequences: [], end: null }
+    const g = groups.get(key) ?? { stop: s, coordinates: null, sequences: [], end: null }
     g.sequences.push(s.sequence)
+    g.coordinates ??= s.coordinates
     const end = endAt(i, stops.length, loop)
     // The first end found stays (on a loop both ends are 'loop').
     if (end && !g.end) g.end = end
     groups.set(key, g)
   })
-  return [...groups.values()].map(({ stop, sequences, end }) => {
+  // The ends come from the whole pattern: an end stop without a location
+  // gets no marker, and no other stop takes its place.
+  return [...groups.values()].flatMap(({ stop, coordinates: at, sequences, end }) => {
+    if (!at) return []
     const base = `${sequences.join(' · ')}  ${stop.name}`
-    const at = stop.coordinates
     const neighbours = [
       end && end !== 'destination' ? near(1, 1, at) : null,
       end && end !== 'start' ? near(stops.length - 2, -1, at) : null,
     ].filter((c): c is LngLat => c !== null)
-    return {
-      coordinates: stop.coordinates,
+    return [{
+      coordinates: at,
       icon: end ? `bp-${end}` : 'bp-stop',
       end,
       label: end ? `${labels[end]}\n${base}` : base,
       side: end ? labelSide(at, neighbours) : 'below',
       z: end ? 1 : 0,
-    }
+    }]
   })
 }
