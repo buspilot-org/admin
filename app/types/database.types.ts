@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"checklist": {
                   Row: {
-                    "active": boolean,"created_at": string,"id": string,"moment": Database["public"]['Enums']["checklist_moment"],"name": NonNullable<Json>,"operator_id": string,"sort_order": number,"template": string | null,"updated_at": string
+                    "active": boolean,"created_at": string,"id": string,"moment": Database["public"]['Enums']["checklist_moment"],"name": NonNullable<Json>,"operator_id": string,"sort_order": number,"template": string | null,"template_kind": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"moment": Database["public"]['Enums']["checklist_moment"],"name": NonNullable<Json>,"operator_id": string,"sort_order"?: number,"template"?: string | null,"updated_at"?: string
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"moment": Database["public"]['Enums']["checklist_moment"],"name": NonNullable<Json>,"operator_id": string,"sort_order"?: number,"template"?: string | null,"template_kind"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"moment"?: Database["public"]['Enums']["checklist_moment"],"name"?: NonNullable<Json>,"operator_id"?: string,"sort_order"?: number,"template"?: string | null,"updated_at"?: string
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"moment"?: Database["public"]['Enums']["checklist_moment"],"name"?: NonNullable<Json>,"operator_id"?: string,"sort_order"?: number,"template"?: string | null,"template_kind"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -151,14 +151,14 @@ isOneToOne: false
                   ]
                 },"checklist_item": {
                   Row: {
-                    "blocks_start": boolean,"checklist_id": string,"created_at": string,"expected": Json | null,"help": Json | null,"id": string,"key": string | null,"kind": Database["public"]['Enums']["checklist_item_kind"],"label": NonNullable<Json>,"operator_id": string,"options": Json | null,"position": number,"required": boolean,"updated_at": string
+                    "blocks_start": boolean,"checklist_id": string,"created_at": string,"expected": Json | null,"help": Json | null,"id": string,"key": string | null,"kind": Database["public"]['Enums']["checklist_item_kind"],"label": NonNullable<Json>,"operator_id": string,"options": Json | null,"position": number,"prefill": string | null,"required": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "blocks_start"?: boolean,"checklist_id": string,"created_at"?: string,"expected"?: Json | null,"help"?: Json | null,"id"?: string,"key"?: string | null,"kind": Database["public"]['Enums']["checklist_item_kind"],"label": NonNullable<Json>,"operator_id": string,"options"?: Json | null,"position"?: number,"required"?: boolean,"updated_at"?: string
+                    "blocks_start"?: boolean,"checklist_id": string,"created_at"?: string,"expected"?: Json | null,"help"?: Json | null,"id"?: string,"key"?: string | null,"kind": Database["public"]['Enums']["checklist_item_kind"],"label": NonNullable<Json>,"operator_id": string,"options"?: Json | null,"position"?: number,"prefill"?: string | null,"required"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "blocks_start"?: boolean,"checklist_id"?: string,"created_at"?: string,"expected"?: Json | null,"help"?: Json | null,"id"?: string,"key"?: string | null,"kind"?: Database["public"]['Enums']["checklist_item_kind"],"label"?: NonNullable<Json>,"operator_id"?: string,"options"?: Json | null,"position"?: number,"required"?: boolean,"updated_at"?: string
+                    "blocks_start"?: boolean,"checklist_id"?: string,"created_at"?: string,"expected"?: Json | null,"help"?: Json | null,"id"?: string,"key"?: string | null,"kind"?: Database["public"]['Enums']["checklist_item_kind"],"label"?: NonNullable<Json>,"operator_id"?: string,"options"?: Json | null,"position"?: number,"prefill"?: string | null,"required"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -171,14 +171,14 @@ isOneToOne: false
                   ]
                 },"checklist_record": {
                   Row: {
-                    "answers": NonNullable<Json>,"blocking_failed": boolean,"checked_at": string,"checklist_id": string | null,"checklist_name": NonNullable<Json>,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"device_id": string | null,"id": string,"moment": Database["public"]['Enums']["checklist_moment"],"operator_id": string,"passed": boolean,"shift_id": string | null,"template": string | null,"trip_instance_id": string | null,"user_id": string | null,"user_name": string | null,"vehicle_id": string | null,"vehicle_name": string
+                    "answers": NonNullable<Json>,"blocking_failed": boolean,"checked_at": string,"checklist_id": string | null,"checklist_name": NonNullable<Json>,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"device_id": string | null,"id": string,"moment": Database["public"]['Enums']["checklist_moment"],"operator_id": string,"passed": boolean,"shift_id": string | null,"template": string | null,"template_kind": string | null,"trip_instance_id": string | null,"user_id": string | null,"user_name": string | null,"vehicle_id": string | null,"vehicle_name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answers": NonNullable<Json>,"blocking_failed": boolean,"checked_at"?: string,"checklist_id"?: string | null,"checklist_name": NonNullable<Json>,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"device_id"?: string | null,"id"?: string,"moment": Database["public"]['Enums']["checklist_moment"],"operator_id": string,"passed": boolean,"shift_id"?: string | null,"template"?: string | null,"trip_instance_id"?: string | null,"user_id"?: string | null,"user_name"?: string | null,"vehicle_id"?: string | null,"vehicle_name": string
+                    "answers": NonNullable<Json>,"blocking_failed": boolean,"checked_at"?: string,"checklist_id"?: string | null,"checklist_name": NonNullable<Json>,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"device_id"?: string | null,"id"?: string,"moment": Database["public"]['Enums']["checklist_moment"],"operator_id": string,"passed": boolean,"shift_id"?: string | null,"template"?: string | null,"template_kind"?: string | null,"trip_instance_id"?: string | null,"user_id"?: string | null,"user_name"?: string | null,"vehicle_id"?: string | null,"vehicle_name": string
                   }
                   Update: {
-                    "answers"?: NonNullable<Json>,"blocking_failed"?: boolean,"checked_at"?: string,"checklist_id"?: string | null,"checklist_name"?: NonNullable<Json>,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"device_id"?: string | null,"id"?: string,"moment"?: Database["public"]['Enums']["checklist_moment"],"operator_id"?: string,"passed"?: boolean,"shift_id"?: string | null,"template"?: string | null,"trip_instance_id"?: string | null,"user_id"?: string | null,"user_name"?: string | null,"vehicle_id"?: string | null,"vehicle_name"?: string
+                    "answers"?: NonNullable<Json>,"blocking_failed"?: boolean,"checked_at"?: string,"checklist_id"?: string | null,"checklist_name"?: NonNullable<Json>,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"device_id"?: string | null,"id"?: string,"moment"?: Database["public"]['Enums']["checklist_moment"],"operator_id"?: string,"passed"?: boolean,"shift_id"?: string | null,"template"?: string | null,"template_kind"?: string | null,"trip_instance_id"?: string | null,"user_id"?: string | null,"user_name"?: string | null,"vehicle_id"?: string | null,"vehicle_name"?: string
                   }
                   Relationships: [
                     {
@@ -347,14 +347,14 @@ isOneToOne: false
                   ]
                 },"operator": {
                   Row: {
-                    "boarding_check_enabled": boolean,"branding": NonNullable<Json>,"created_at": string,"default_visibility": Database["public"]['Enums']["route_visibility"],"id": string,"languages": (string)[],"name": NonNullable<Json>,"plan": string,"shift_end_margin_minutes": number,"shift_idle_end_minutes": number,"shift_log_retention_days": number,"slug": string,"timezone": string,"updated_at": string
+                    "alcohol_check_hours": number,"alcohol_check_kind": string,"boarding_check_enabled": boolean,"branding": NonNullable<Json>,"created_at": string,"default_visibility": Database["public"]['Enums']["route_visibility"],"id": string,"languages": (string)[],"name": NonNullable<Json>,"plan": string,"shift_end_margin_minutes": number,"shift_idle_end_minutes": number,"shift_log_retention_days": number,"slug": string,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "boarding_check_enabled"?: boolean,"branding"?: NonNullable<Json>,"created_at"?: string,"default_visibility"?: Database["public"]['Enums']["route_visibility"],"id"?: string,"languages"?: (string)[],"name": NonNullable<Json>,"plan"?: string,"shift_end_margin_minutes"?: number,"shift_idle_end_minutes"?: number,"shift_log_retention_days"?: number,"slug": string,"timezone"?: string,"updated_at"?: string
+                    "alcohol_check_hours"?: number,"alcohol_check_kind"?: string,"boarding_check_enabled"?: boolean,"branding"?: NonNullable<Json>,"created_at"?: string,"default_visibility"?: Database["public"]['Enums']["route_visibility"],"id"?: string,"languages"?: (string)[],"name": NonNullable<Json>,"plan"?: string,"shift_end_margin_minutes"?: number,"shift_idle_end_minutes"?: number,"shift_log_retention_days"?: number,"slug": string,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "boarding_check_enabled"?: boolean,"branding"?: NonNullable<Json>,"created_at"?: string,"default_visibility"?: Database["public"]['Enums']["route_visibility"],"id"?: string,"languages"?: (string)[],"name"?: NonNullable<Json>,"plan"?: string,"shift_end_margin_minutes"?: number,"shift_idle_end_minutes"?: number,"shift_log_retention_days"?: number,"slug"?: string,"timezone"?: string,"updated_at"?: string
+                    "alcohol_check_hours"?: number,"alcohol_check_kind"?: string,"boarding_check_enabled"?: boolean,"branding"?: NonNullable<Json>,"created_at"?: string,"default_visibility"?: Database["public"]['Enums']["route_visibility"],"id"?: string,"languages"?: (string)[],"name"?: NonNullable<Json>,"plan"?: string,"shift_end_margin_minutes"?: number,"shift_idle_end_minutes"?: number,"shift_log_retention_days"?: number,"slug"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1073,11 +1073,14 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "confirm_checklist_record":
+            "checklist_prefill":
+{ Args: { "p_checklist_id": string }; Returns: Json
+                           },
+"confirm_checklist_record":
 { Args: { "p_record_id": string }; Returns: Json
                            },
 "create_alcohol_check_template":
-{ Args: { "p_operator_id": string }; Returns: (string)[]
+{ Args: { "p_hours"?: number,"p_kind"?: string,"p_operator_id": string }; Returns: (string)[]
                            },
 "create_invite_code":
 { Args: { "p_audience_id": string,"p_expires_at"?: string,"p_label"?: string,"p_max_uses"?: number }; Returns: {
