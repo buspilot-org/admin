@@ -312,7 +312,8 @@
     "reissue": "再発行",
     "reissueTitle": "コードを再発行しますか？",
     "reissueText": "「{label}」を新しいコードに置き換えます。古いコードは使えなくなります。すでに参加した利用者はそのままです。",
-    "reissueUnlabelled": "{date} に作成したコード",
+    "reissueTextUnlabelled": "{date} に作成したコードを新しいコードに置き換えます。古いコードは使えなくなります。すでに参加した利用者はそのままです。",
+    "reissueFor": "{label} を再発行",
     "reissueConfirm": "再発行する",
     "reissued": "招待コードを再発行しました"
   },

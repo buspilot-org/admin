@@ -214,7 +214,7 @@ async function deleteAudience() {
                   <td class="tabular">{{ c.uses }}<template v-if="c.max_uses !== null"> / {{ c.max_uses }}</template></td>
                   <td><v-chip size="small" variant="tonal" :color="statusColor[inviteStatus(c)]">{{ t(`invite.statuses.${inviteStatus(c)}`) }}</v-chip></td>
                   <td class="text-right">
-                    <v-btn v-if="canReissueInvite(c)" size="small" variant="text" prepend-icon="mdi-refresh" data-testid="invite-reissue" @click="openReissue(c)">{{ t('invite.reissue') }}</v-btn>
+                    <v-btn v-if="canReissueInvite(c)" size="small" variant="text" prepend-icon="mdi-refresh" data-testid="invite-reissue" :aria-label="t('invite.reissueFor', { label: c.label || fmtDate(c.created_at) })" @click="openReissue(c)">{{ t('invite.reissue') }}</v-btn>
                     <v-btn v-if="!c.revoked_at" size="small" variant="text" color="error" @click="revoking = c">{{ t('invite.revoke') }}</v-btn>
                   </td>
                 </tr>

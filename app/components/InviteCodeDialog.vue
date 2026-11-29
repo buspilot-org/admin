@@ -37,16 +37,18 @@ watch(open, (isOpen) => {
 const maxUsesValue = computed(() => (maxUses.value.trim() === '' ? null : Number(maxUses.value)))
 const today = computed(() => dateInTimeZone(new Date(), op.timezone.value))
 const expiryInPast = computed(() => !!expiresDate.value && expiresDate.value < today.value)
-const reissueLabel = computed(() => {
+const reissueText = computed(() => {
   const r = props.reissue
   if (!r) return ''
-  return r.label || t('invite.reissueUnlabelled', { date: dateInTimeZone(new Date(r.created_at), op.timezone.value) })
+  return r.label
+    ? t('invite.reissueText', { label: r.label })
+    : t('invite.reissueTextUnlabelled', { date: dateInTimeZone(new Date(r.created_at), op.timezone.value) })
 })
 const valid = computed(() => !expiryInPast.value && (maxUsesValue.value === null || (Number.isInteger(maxUsesValue.value) && maxUsesValue.value > 0)))
 const joinUrl = computed(() => (created.value ? inviteJoinUrl(String(config.public.riderJoinUrl), created.value.code) : ''))
 
 async function create() {
-  if (!valid.value) return
+  if (!valid.value || busy.value) return
   busy.value = true
   // Expiry: end of the chosen day in the operator's time zone.
   const expiresAt = expiresDate.value ? zonedInstant(expiresDate.value, 24 * 3600 - 1, op.timezone.value).toISOString() : undefined
@@ -67,7 +69,7 @@ async function create() {
 
 async function confirmReissue() {
   const target = props.reissue
-  if (!target) return
+  if (!target || busy.value) return
   busy.value = true
   let code: string
   try {
@@ -75,7 +77,11 @@ async function confirmReissue() {
   }
   catch (err) {
     busy.value = false
-    return notify.error(err)
+    notify.error(err)
+    // Refused (e.g. revoked or expired meanwhile): close and reload the table.
+    open.value = false
+    emit('created')
+    return
   }
   await Promise.all(UI_LOCALES.map(l => nuxtApp.$i18n.loadLocaleMessages(l).catch(() => {})))
   busy.value = false
@@ -110,6 +116,8 @@ async function copy() {
 }
 
 function requestClose() {
+  // While a call runs, closing would lose the code the server is creating.
+  if (busy.value) return
   if (created.value) confirmClose.value = true
   else open.value = false
 }
@@ -122,10 +130,10 @@ function close() {
 
 <template>
   <v-dialog :model-value="open" max-width="800" persistent @update:model-value="requestClose">
-    <v-card v-if="!created && reissue" :title="t('invite.reissueTitle')" :text="t('invite.reissueText', { label: reissueLabel })" data-testid="invite-reissue-dialog">
+    <v-card v-if="!created && reissue" :title="t('invite.reissueTitle')" :text="reissueText" data-testid="invite-reissue-dialog">
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="text" @click="open = false">{{ t('common.cancel') }}</v-btn>
+        <v-btn variant="text" :disabled="busy" @click="open = false">{{ t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :loading="busy" data-testid="invite-reissue-confirm" @click="confirmReissue">{{ t('invite.reissueConfirm') }}</v-btn>
       </v-card-actions>
     </v-card>
@@ -139,7 +147,7 @@ function close() {
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="text" @click="open = false">{{ t('common.cancel') }}</v-btn>
+        <v-btn variant="text" :disabled="busy" @click="open = false">{{ t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :loading="busy" :disabled="!valid" data-testid="invite-create" @click="create">{{ t('invite.create') }}</v-btn>
       </v-card-actions>
     </v-card>
