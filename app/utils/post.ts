@@ -61,12 +61,6 @@ const TEMPLATE_TEXT: Record<string, {
     delayTitle: 'Bus delayed',
     delayBody: minutes => `The bus is running about ${minutes} minutes late. We apologise for the delay.`,
   },
-  de: {
-    noBusTitle: 'Heute kein Bus',
-    noBusBody: date => `Am ${date} fährt kein Bus. Wir bitten um Verständnis.`,
-    delayTitle: 'Bus verspätet',
-    delayBody: minutes => `Der Bus fährt etwa ${minutes} Minuten später. Wir bitten um Entschuldigung.`,
-  },
 }
 
 /** A YYYY-MM-DD date written out for riders in a language ("11月26日(木)", "Thursday, November 26"). */

@@ -15,7 +15,7 @@ const op = useOperator()
 const user = useSupabaseUser()
 const notify = useNotify()
 
-const LANGUAGE_CHOICES = ['ja', 'en', 'de', 'zh', 'ko', 'pt', 'es', 'vi', 'tl']
+const LANGUAGE_CHOICES = ['ja', 'en', 'zh', 'ko', 'pt', 'es', 'vi', 'tl']
 
 const name = ref<I18nText>({})
 const color = ref('')
@@ -28,7 +28,7 @@ const previewLang = ref('ja')
 const busy = ref(false)
 const nuxtApp = useNuxtApp()
 // The preview's sample text is shown in each UI language; load them all.
-onMounted(() => Promise.all((['ja', 'en', 'de'] as const).map(l => nuxtApp.$i18n.loadLocaleMessages(l).catch(() => {}))))
+onMounted(() => Promise.all((['ja', 'en'] as const).map(l => nuxtApp.$i18n.loadLocaleMessages(l).catch(() => {}))))
 
 function fill() {
   const o = op.operator.value
@@ -62,7 +62,7 @@ const timezoneValid = computed(() => {
 const valid = computed(() => !!cleanI18nText(name.value) && !!hex.value && logoValid.value && coverValid.value && languages.value.length > 0 && timezoneValid.value)
 const languageItems = computed(() => LANGUAGE_CHOICES.map(l => ({ value: l, title: t(`languages.${l}`) })))
 // The sample text exists in the UI languages only.
-const previewUiLocale = computed(() => (['ja', 'en', 'de'] as const).find(l => l === previewLang.value) ?? 'en')
+const previewUiLocale = computed(() => (['ja', 'en'] as const).find(l => l === previewLang.value) ?? 'en')
 const previewName = computed(() => pickText(name.value, previewLang.value, languages.value))
 
 // Images uploaded on this page (deleted on save unless saved).

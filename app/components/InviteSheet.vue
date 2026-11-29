@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Printable invite sheet: code, QR code and short instructions in ja/en/de.
+// Printable invite sheet: code, QR code and short instructions in ja/en.
 // Rendered at creation, because the code is shown only once. Brand QR board:
 // the Buspilot symbol and name at the top, the operator's name so people
 // know who put it up, and the QR code in the brand style. Always light
@@ -17,7 +17,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const SHEET_LANGUAGES = ['ja', 'en', 'de'] as const
+const SHEET_LANGUAGES = ['ja', 'en'] as const
 type SheetLanguage = typeof SHEET_LANGUAGES[number]
 const tl = (key: string, lang: SheetLanguage, named: Record<string, unknown> = {}) => t(key, named, { locale: lang })
 

@@ -2,7 +2,7 @@
 
 Web app for operator staff of [Buspilot](https://buspilot.org), a bus tracking service for privately operated buses (schools, kindergartens, driving schools, hotel shuttles, sports clubs): set up routes and schedules, run the day, manage vehicles and invite codes, and post announcements.
 
-Built with Nuxt on the Supabase backend in [buspilot-org/server](https://github.com/buspilot-org/server). Japanese first, with English and German.
+Built with Nuxt on the Supabase backend in [buspilot-org/server](https://github.com/buspilot-org/server). Japanese first, with English.
 
 ## What it does
 
@@ -12,7 +12,7 @@ Built with Nuxt on the Supabase backend in [buspilot-org/server](https://github.
 | Routes and stops | owners, editors | Routes with colour and visibility; per route the stops in pattern order (a stop served twice is listed twice) on a MapLibre map |
 | Schedule | owners, editors | Trips per pattern, "copy with another start time", calendars with weekdays, validity, exceptions as date ranges and the national holidays they skip or serve, preview "which trips run on date X" (asked from the server, `service_days()`) |
 | Vehicles | owners, editors | Vehicles with their current state and drivers (`driver_vehicle`); the Traccar device ID is read-only (set by the Buspilot team) |
-| Audiences and invite codes | owners, editors | Audiences with routes and map permission, member counts (never who), invite codes shown once with QR code and a printable ja/en/de sheet, revoke (optionally with the memberships made with the code, in one transaction) |
+| Audiences and invite codes | owners, editors | Audiences with routes and map permission, member counts (never who), invite codes shown once with QR code and a printable ja/en sheet, revoke (optionally with the memberships made with the code, in one transaction) |
 | News | owners, editors | Posts in the operator's languages for an audience or route, with a category (cancellation, delay, general, event; riders mute push per category) and templates ("no bus today", "delayed by about … minutes"), publish and expiry times; links and contact information |
 | Operator settings | owners | Display name per language, languages, time zone, default visibility, brand colour with contrast check, logo and cover image uploaded to Storage (`operator-branding` bucket) |
 
@@ -94,7 +94,7 @@ The console runs at **https://office.buspilot.org** as a Cloudflare Worker with 
 
 ### Layout
 
-`app/pages` one file per screen, `app/components` dialogs and shared pieces (map, QR code, invite sheet, translatable text field), `app/composables` operator and role state, `app/utils` pure logic (calendars, times in the operator's time zone, WKB geometry from PostgREST, contrast, warnings) with unit tests, `i18n/locales` ja (default), en, de.
+`app/pages` one file per screen, `app/components` dialogs and shared pieces (map, QR code, invite sheet, translatable text field), `app/composables` operator and role state, `app/utils` pure logic (calendars, times in the operator's time zone, WKB geometry from PostgREST, contrast, warnings) with unit tests, `i18n/locales` ja (default), en.
 
 ## Contributing
 

@@ -101,7 +101,6 @@ export default defineNuxtConfig({
     locales: [
       { code: 'ja', language: 'ja-JP', name: '日本語', file: 'ja.json' },
       { code: 'en', language: 'en-US', name: 'English', file: 'en.json' },
-      { code: 'de', language: 'de-DE', name: 'Deutsch', file: 'de.json' },
     ],
     defaultLocale: 'ja',
     strategy: 'no_prefix',
