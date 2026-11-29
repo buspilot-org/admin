@@ -192,6 +192,13 @@ describe('CSV', () => {
     expect(lines[1]).toBe('2026-11-29 07:35,Alcohol check before driving,moment.shift_start,Bus 1,Tanaka,checks.passed,,,,Sato,Video call,-0.5,No,')
     expect(lines[2]).toBe('2026-11-29 07:35,Alcohol check before driving,moment.shift_start,Bus 1,Tanaka,checks.failed,Alcohol detected,N:u9,2026-11-29 09:00,,,,Yes,"checked, ok"')
   })
+
+  it('says a short check was answered again, not confirmed by someone', () => {
+    const cleared = record({ passed: false, blocking_failed: true, confirmed_by: 'u1', confirmed_at: '2026-11-29T00:00:00Z', cleared_by_record_id: 'r2', answers: [] })
+    const [, line] = recordsCsv([cleared], ctx).trim().split('\r\n')
+    expect(line).toContain(',checks.answeredAgainCsv,2026-11-29 09:00')
+    expect(line).not.toContain('N:u1')
+  })
 })
 
 describe('phone setup QR code', async () => {

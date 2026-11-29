@@ -2,7 +2,9 @@
 // One checklist record in the shift log: who, when, which vehicle, the
 // result, and the answers (failed ones highlighted). Owners and editors
 // confirm a failed check here (confirm_checklist_record): confirming a failed
-// blocking check lets that person start a shift again.
+// blocking check lets that person start a shift again. A mistaken "no" on
+// the short alcohol check is cleared by the person answering again
+// (server#38): both records stay, the failed one says so.
 import type { RecordRow } from '~/utils/shiftLog'
 
 const props = defineProps<{
@@ -40,7 +42,10 @@ const failed = computed(() => !props.record.passed)
       {{ formatDateTime(record.checked_at, op.timezone.value) }} · {{ record.vehicle_name }} · {{ record.user_name || name(record.user_id) }} · {{ t(`moment.${record.moment}`) }}
     </div>
     <div v-if="failed" class="d-flex flex-wrap align-center ga-2 mt-2">
-      <span v-if="record.confirmed_at" class="text-body-2" data-testid="confirmed">
+      <span v-if="record.cleared_by_record_id" class="text-body-2" data-testid="answered-again">
+        <v-icon icon="mdi-refresh" size="small" /> {{ t('checks.answeredAgain', { time: formatDateTime(record.confirmed_at, op.timezone.value) }) }}
+      </span>
+      <span v-else-if="record.confirmed_at" class="text-body-2" data-testid="confirmed">
         <v-icon icon="mdi-check-decagram" size="small" /> {{ t('checks.confirmedBy', { person: name(record.confirmed_by), time: formatDateTime(record.confirmed_at, op.timezone.value) }) }}
       </span>
       <template v-else>

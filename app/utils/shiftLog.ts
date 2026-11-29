@@ -54,6 +54,11 @@ export interface RecordRow {
   checked_at: string
   confirmed_by: string | null
   confirmed_at: string | null
+  /**
+   * Short alcohol check: the person's later passing run that cleared this
+   * failed one (answered again, server#38). confirmed_by is then that person.
+   */
+  cleared_by_record_id?: string | null
 }
 
 export interface TripLike {
@@ -250,7 +255,7 @@ export function recordsCsv(records: readonly RecordRow[], ctx: CsvContext): stri
       r.user_name ?? ctx.name(r.user_id),
       r.passed ? ctx.t('checks.passed') : ctx.t('checks.failed'),
       answers.filter(a => !a.ok).map(a => pickText(a.label, ctx.locale, ctx.languages)).join(' / '),
-      r.confirmed_by ? ctx.name(r.confirmed_by) : '',
+      r.cleared_by_record_id ? ctx.t('checks.answeredAgainCsv') : r.confirmed_by ? ctx.name(r.confirmed_by) : '',
       formatDateTime(r.confirmed_at, ctx.timeZone),
       ...columns.map((c) => {
         const a = byColumn.get(c.id)
