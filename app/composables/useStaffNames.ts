@@ -1,33 +1,48 @@
-// Staff display names as far as the console can see them. The schema has no
-// staff directory for the console yet (server follow-up), but checklist
-// records keep a copy of the person's display name; owners and editors can
-// read them (RLS). Unknown people fall back to a short id label.
+// Staff and their display names (server#32). list_staff() returns the
+// operator's staff: owners get everyone with emails, editors everyone without
+// other people's emails, drivers only themselves. People who have left are no
+// longer staff, but checklist records keep a copy of their name; those copies
+// fill the gaps. Unknown people fall back to a short id label.
 import type { Database } from '~/types/database.types'
+import type { StaffMember } from '~/utils/drivers'
 
 export function useStaffNames() {
   const supabase = useSupabaseClient<Database>()
   const user = useSupabaseUser()
   const { t } = useI18n()
   const names = shallowRef<Map<string, string>>(new Map())
+  const staff = shallowRef<StaffMember[]>([])
+  let fromRecords = new Map<string, string>()
 
-  /** Loads names from the operator's newest records (best effort: errors leave the id labels). */
-  async function load(operatorId: string, isStale: () => boolean = () => false) {
-    const { data, error } = await supabase
-      .from('checklist_record')
-      .select('user_id, user_name, checked_at')
-      .eq('operator_id', operatorId)
-      .not('user_name', 'is', null)
-      .order('checked_at', { ascending: false })
-      .limit(1000)
-    if (isStale() || error) return
-    names.value = namesFromRecords(data ?? [])
+  /**
+   * Loads the staff list and names. Best effort by default (errors leave the
+   * id labels); with `strict`, a failing staff list throws (pages that list
+   * staff).
+   */
+  async function load(operatorId: string, isStale: () => boolean = () => false, opts: { strict?: boolean } = {}) {
+    const [list, records] = await Promise.all([
+      supabase.rpc('list_staff', { p_operator_id: operatorId }),
+      supabase
+        .from('checklist_record')
+        .select('user_id, user_name, checked_at')
+        .eq('operator_id', operatorId)
+        .not('user_name', 'is', null)
+        .order('checked_at', { ascending: false })
+        .limit(1000),
+    ])
+    if (isStale()) return
+    if (list.error && opts.strict) throw list.error
+    fromRecords = records.error ? new Map() : namesFromRecords(records.data ?? [])
+    staff.value = list.error ? [] : (list.data ?? []) as StaffMember[]
+    names.value = mergeStaffNames(fromRecords, staff.value)
   }
 
-  /** Adds names from records a page loaded anyway. */
+  /** Adds names from records a page loaded anyway (current staff names still win). */
   function addFrom(records: readonly { user_id: string | null, user_name: string | null, checked_at: string }[]) {
-    const merged = new Map(names.value)
+    const merged = new Map(fromRecords)
     for (const [id, name] of namesFromRecords(records)) merged.set(id, name)
-    names.value = merged
+    fromRecords = merged
+    names.value = mergeStaffNames(fromRecords, staff.value)
   }
 
   const label = (userId: string | null) => personLabel(userId, names.value, user.value?.sub ?? null, {
@@ -37,5 +52,5 @@ export function useStaffNames() {
     unknown: t('drivers.unknown'),
   })
 
-  return { names, load, addFrom, label }
+  return { names, staff, load, addFrom, label }
 }

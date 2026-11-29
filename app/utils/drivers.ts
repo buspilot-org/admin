@@ -11,9 +11,8 @@ export function diffIds(current: readonly string[], desired: readonly string[]):
 }
 
 /**
- * A label for a staff member. The schema has no staff names or emails yet
- * (staff management is a later step), so others are told apart by the start
- * of their user id.
+ * A label for a staff member without a display name: others are told apart
+ * by the start of their user id.
  */
 export function staffLabel(userId: string, ownUserId: string | null, labels: { you: string, driver: string }): string {
   if (userId === ownUserId) return labels.you
@@ -21,8 +20,9 @@ export function staffLabel(userId: string, ownUserId: string | null, labels: { y
 }
 
 /**
- * A staff member's name where the console knows it (checklist records keep
- * a copy of the person's display name), else the label above.
+ * A staff member's name where the console knows it (list_staff, or the copy
+ * of the name in checklist records for people who have left), else the label
+ * above.
  */
 export function personLabel(
   userId: string | null,
@@ -34,4 +34,75 @@ export function personLabel(
   const name = names.get(userId)
   if (name) return userId === ownUserId ? `${name} (${labels.you})` : name
   return staffLabel(userId, ownUserId, labels)
+}
+
+// -----------------------------------------------------------------------------
+// Staff list, names and invitations (server#32)
+// -----------------------------------------------------------------------------
+
+export type StaffRoleKind = 'owner' | 'editor' | 'driver'
+
+/**
+ * A row of list_staff(): email only for owners (and one's own row);
+ * signed_in (has used this operator: opened it in Office, joined a shift
+ * or ran a checklist) and can_rename (a name the owner gives would show)
+ * only for owners. display_name is the person's own name once they have
+ * used this operator, else the name this operator gave.
+ */
+export interface StaffMember {
+  user_id: string
+  role: StaffRoleKind
+  display_name: string | null
+  email: string | null
+  is_me: boolean
+  signed_in: boolean | null
+  can_rename: boolean | null
+  added_at: string
+}
+
+/**
+ * Names to show: the current staff names (list_staff) win over the copies in
+ * records, which still name people who have left.
+ */
+export function mergeStaffNames(fromRecords: ReadonlyMap<string, string>, staff: readonly Pick<StaffMember, 'user_id' | 'display_name'>[]): Map<string, string> {
+  const names = new Map(fromRecords)
+  for (const s of staff) {
+    const name = s.display_name?.trim()
+    if (name) names.set(s.user_id, name)
+  }
+  return names
+}
+
+/** Same rules as the server: white space collapsed, at most 60 characters, no control characters. */
+export const DISPLAY_NAME_MAX = 60
+export function cleanDisplayName(value: string): string {
+  return value.replace(/\s+/g, ' ').trim()
+}
+export function displayNameProblem(value: string): 'tooLong' | 'invalid' | null {
+  const name = cleanDisplayName(value)
+  if ([...name].length > DISPLAY_NAME_MAX) return 'tooLong'
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001F\u007F-\u009F]/.test(name)) return 'invalid'
+  return null
+}
+
+/** A plausible email address (the server checks again). */
+export function isEmail(value: string): boolean {
+  const v = value.trim()
+  return v.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)
+}
+
+/** What the invite-staff Edge Function answered, as an i18n key under staff.invite. */
+export type InviteOutcome = 'added' | 'alreadyStaff' | 'notAllowed' | 'notSignedIn' | 'invalidEmail' | 'invalid' | 'rateLimited' | 'failed'
+
+export function inviteOutcome(answer: { status?: unknown, error?: unknown, field?: unknown } | null | undefined): InviteOutcome {
+  if (answer?.status === 'added') return 'added'
+  if (answer?.status === 'already_staff') return 'alreadyStaff'
+  switch (answer?.error) {
+    case 'not_allowed': return 'notAllowed'
+    case 'not_signed_in': return 'notSignedIn'
+    case 'rate_limited': return 'rateLimited'
+    case 'invalid_request': return answer.field === 'email' ? 'invalidEmail' : 'invalid'
+    default: return 'failed'
+  }
 }

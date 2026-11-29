@@ -16,6 +16,7 @@ import {
   ensureStaff,
   OPERATOR_ID,
   select,
+  setStaffName,
   tokenOf,
   VEHICLE_ID,
 } from './local-supabase'
@@ -64,7 +65,7 @@ test('drivers: choose a driver\'s vehicles and remove a driver', async ({ page }
   const leaverId = await ensureStaff(leaverEmail, 'driver')
   try {
     await open(page, '/drivers', '運転手・添乗員')
-    await expect(page.getByTestId('invite-info')).toBeVisible()
+    await expect(page.getByTestId('invite-staff')).toBeVisible()
 
     const row = page.locator(`[data-testid="staff-row"][data-user-id="${driverId}"]`)
     await row.getByTestId('edit-staff-vehicles').click()
@@ -309,9 +310,7 @@ async function passStartChecks(token: string, vehicleId: string) {
   }
 }
 
-async function setDisplayName(userId: string, name: string | null) {
-  await api(`/auth/v1/admin/users/${userId}`, { method: 'PUT', body: JSON.stringify({ user_metadata: { display_name: name } }) })
-}
+const setDisplayName = setStaffName
 
 test('shift log: crew, handover, failed checks to confirm, CSV export', async ({ page }) => {
   const driverId = await ensureStaff(E2E_LIVE_DRIVER_EMAIL, 'driver')

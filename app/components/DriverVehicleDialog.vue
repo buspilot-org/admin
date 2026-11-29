@@ -8,6 +8,8 @@ const props = defineProps<{
   vehicle: { id: string, name: string } | null
   drivers: readonly string[]
   assigned: readonly string[]
+  /** Names from list_staff (the page loads them); else id labels. */
+  labelOf?: (userId: string) => string
 }>()
 const open = defineModel<boolean>({ required: true })
 const emit = defineEmits<{ saved: [] }>()
@@ -25,7 +27,7 @@ watch(open, (isOpen) => {
   if (isOpen) selected.value = [...props.assigned]
 }, { immediate: true })
 
-const label = (userId: string) => staffLabel(userId, user.value?.sub ?? null, { you: t('drivers.you'), driver: t('drivers.driver') })
+const label = (userId: string) => props.labelOf?.(userId) ?? staffLabel(userId, user.value?.sub ?? null, { you: t('drivers.you'), driver: t('drivers.driver') })
 
 async function save() {
   const operatorId = op.currentId.value

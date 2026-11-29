@@ -1,10 +1,13 @@
 <script setup lang="ts">
 // Drivers and assistants: staff with the driver role. A driver starts shifts
 // on the vehicles chosen here (driver_vehicle); any staff member can join a
-// shift as an assistant, so assistants need no vehicles. Owners remove staff
-// (staff_role, RLS: owners only). Inviting staff needs a server function that
-// does not exist yet (see the info box).
+// shift as an assistant, so assistants need no vehicles. Below them, the
+// office staff (owners and editors). The list comes from list_staff
+// (server#32): owners see emails and who has not used it yet, editors names
+// only. Owners invite staff by email (InviteStaffDialog), set names where
+// allowed (can_rename) and remove staff (staff_role, RLS: owners only).
 import type { Database } from '~/types/database.types'
+import type { StaffMember } from '~/utils/drivers'
 
 definePageMeta({ roles: ['owner', 'editor'] })
 
@@ -14,26 +17,27 @@ const op = useOperator()
 const notify = useNotify()
 const staffNames = useStaffNames()
 
-const drivers = shallowRef<{ user_id: string, created_at: string }[]>([])
 const vehicles = shallowRef<{ id: string, name: string, active: boolean }[]>([])
 const assignments = shallowRef<{ user_id: string, vehicle_id: string }[]>([])
 const openCrew = shallowRef<{ user_id: string, role: string, shift: { vehicle_name: string, started_at: string } | null }[]>([])
 
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
-  const [d, v, dv, crew] = await Promise.all([
-    supabase.from('staff_role').select('user_id, created_at').eq('operator_id', operatorId).eq('role', 'driver').order('created_at'),
+  const [, v, dv, crew] = await Promise.all([
+    staffNames.load(operatorId, isStale, { strict: true }),
     supabase.from('vehicle').select('id, name, active').eq('operator_id', operatorId).order('name'),
     supabase.from('driver_vehicle').select('user_id, vehicle_id').eq('operator_id', operatorId),
     supabase.from('shift_crew').select('user_id, role, shift!inner(vehicle_name, started_at, ended_at)').eq('operator_id', operatorId).is('left_at', null).is('shift.ended_at', null),
   ])
   if (isStale()) return
-  for (const res of [d, v, dv, crew]) if (res.error) throw res.error
-  drivers.value = d.data ?? []
+  for (const res of [v, dv, crew]) if (res.error) throw res.error
   vehicles.value = v.data ?? []
   assignments.value = dv.data ?? []
   openCrew.value = (crew.data ?? []) as unknown as typeof openCrew.value
-  await staffNames.load(operatorId, isStale)
 })
+
+const drivers = computed(() => staffNames.staff.value.filter(s => s.role === 'driver'))
+const officeStaff = computed(() => staffNames.staff.value.filter(s => s.role !== 'driver'))
+const memberOf = (userId: string) => staffNames.staff.value.find(s => s.user_id === userId) ?? null
 
 const vehiclesOf = (userId: string) => assignments.value.filter(a => a.user_id === userId).map(a => a.vehicle_id)
 const vehicleName = (id: string) => vehicles.value.find(v => v.id === id)?.name ?? '—'
@@ -48,6 +52,25 @@ function openVehicles(userId: string) {
 }
 
 const phoneDialog = ref(false)
+const inviteDialog = ref(false)
+
+// Names (own name; owners: people they may name, see can_rename)
+const nameDialog = ref(false)
+const naming = ref<{ userId: string, name: string | null, isMe: boolean } | null>(null)
+const mayRename = (s: StaffMember) => s.is_me || (op.isOwner.value && !!s.can_rename)
+async function openName(s: StaffMember) {
+  let name = s.display_name
+  // For one's own row list_staff may show the name this operator gave;
+  // the dialog edits one's own name (staff_profile, own row only).
+  if (s.is_me) {
+    const { data, error: err } = await supabase.from('staff_profile').select('display_name').eq('user_id', s.user_id).maybeSingle()
+    // Without the current name, saving could clear it by mistake.
+    if (err) return notify.error(err)
+    name = data?.display_name ?? null
+  }
+  naming.value = { userId: s.user_id, name, isMe: s.is_me }
+  nameDialog.value = true
+}
 
 // Remove (owners)
 const removeDialog = ref(false)
@@ -62,16 +85,22 @@ async function remove() {
   if (!removing.value || !operatorId) return
   busy.value = true
   // driver_vehicle rows go with the role (foreign key cascade). The shift log
-  // and records stay: they keep the person's id and a copy of the name.
+  // and records stay: they keep the person's id and a copy of the name. The
+  // server keeps at least one owner.
   const { data, error: err } = await supabase
     .from('staff_role')
     .delete()
     .eq('operator_id', operatorId)
     .eq('user_id', removing.value)
-    .eq('role', 'driver')
     .select('user_id')
   busy.value = false
-  if (err) return notify.error(err)
+  if (err) {
+    // check_violation: the keep-one-owner rule (two owners removing each other).
+    notify.error(err.code === '23514' ? { message: t('staff.removeLastOwner') } : err)
+    removeDialog.value = false
+    await reload()
+    return
+  }
   if (!data || data.length === 0) return notify.error(t('staff.removeRefused'))
   removeDialog.value = false
   notify.success(t('staff.removed'))
@@ -83,12 +112,12 @@ async function remove() {
   <div>
     <PageHeader :title="t('staff.title')" :subtitle="t('staff.subtitle')">
       <v-btn variant="tonal" prepend-icon="mdi-cellphone-link" data-testid="connect-phone" @click="phoneDialog = true">{{ t('vehicles.connectPhone') }}</v-btn>
+      <v-btn v-if="op.isOwner.value" color="primary" variant="flat" prepend-icon="mdi-account-plus" data-testid="invite-staff" @click="inviteDialog = true">{{ t('staff.invite.button') }}</v-btn>
     </PageHeader>
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: error }) }}</v-alert>
 
-    <v-alert type="info" variant="tonal" density="compact" class="mb-4" icon="mdi-account-plus" data-testid="invite-info">
-      <div class="font-weight-bold">{{ t('staff.inviteTitle') }}</div>
-      <div class="text-body-2">{{ t('staff.inviteText') }}</div>
+    <v-alert v-if="!op.isOwner.value" type="info" variant="tonal" density="compact" class="mb-4" icon="mdi-account-plus" data-testid="invite-info">
+      {{ t('staff.invite.ownersOnly') }}
     </v-alert>
 
     <v-card v-if="drivers.length > 0" border flat>
@@ -100,6 +129,7 @@ async function remove() {
               <v-avatar color="primary" variant="tonal"><v-icon icon="mdi-card-account-details-outline" /></v-avatar>
             </template>
             <v-list-item-title class="font-weight-bold">{{ staffNames.label(d.user_id) }}</v-list-item-title>
+            <StaffContact :member="d" />
             <div class="d-flex flex-wrap align-center ga-1 mt-1" data-testid="staff-vehicles">
               <v-chip v-for="vid in vehiclesOf(d.user_id)" :key="vid" size="small" variant="tonal" prepend-icon="mdi-bus">{{ vehicleName(vid) }}</v-chip>
               <span v-if="vehiclesOf(d.user_id).length === 0" class="text-caption text-medium-emphasis">{{ t('staff.assistantOnly') }}</span>
@@ -112,7 +142,8 @@ async function remove() {
             <template #append>
               <div class="d-flex flex-column flex-sm-row ga-1">
                 <v-btn size="small" variant="tonal" prepend-icon="mdi-bus" data-testid="edit-staff-vehicles" @click="openVehicles(d.user_id)">{{ t('staff.vehicles') }}</v-btn>
-                <v-btn v-if="op.isOwner.value" size="small" variant="text" color="error" prepend-icon="mdi-account-remove" data-testid="remove-staff" @click="askRemove(d.user_id)">{{ t('staff.remove') }}</v-btn>
+                <v-btn v-if="mayRename(d)" size="small" variant="text" prepend-icon="mdi-rename" data-testid="rename-staff" :aria-label="t('staffName.buttonFor', { person: staffNames.label(d.user_id) })" @click="openName(d)">{{ t('staffName.button') }}</v-btn>
+                <v-btn v-if="op.isOwner.value && !d.is_me" size="small" variant="text" color="error" prepend-icon="mdi-account-remove" data-testid="remove-staff" :aria-label="t('staff.removeFor', { person: staffNames.label(d.user_id) })" @click="askRemove(d.user_id)">{{ t('staff.remove') }}</v-btn>
               </div>
             </template>
           </v-list-item>
@@ -121,13 +152,39 @@ async function remove() {
     </v-card>
     <EmptyState v-else-if="!loading" icon="mdi-card-account-details-outline" :title="t('staff.empty')" :text="t('staff.emptyText')" />
 
+    <h2 v-if="officeStaff.length > 0" class="text-h6 mt-8 mb-1">{{ t('staff.officeTitle') }}</h2>
+    <p v-if="officeStaff.length > 0" class="text-body-2 text-medium-emphasis mb-3">{{ t('staff.officeText') }}</p>
+    <v-card v-if="officeStaff.length > 0" border flat>
+      <v-list lines="two" data-testid="office-staff-list">
+        <template v-for="(s, i) in officeStaff" :key="s.user_id">
+          <v-divider v-if="i > 0" />
+          <v-list-item data-testid="office-staff-row" :data-user-id="s.user_id">
+            <template #prepend>
+              <v-avatar color="secondary" variant="tonal"><v-icon :icon="s.role === 'owner' ? 'mdi-account-key' : 'mdi-account-edit'" /></v-avatar>
+            </template>
+            <v-list-item-title class="font-weight-bold">{{ staffNames.label(s.user_id) }}</v-list-item-title>
+            <div class="mt-1"><StatusChip tone="unknown" data-testid="staff-role">{{ t(`roles.${s.role}`) }}</StatusChip></div>
+            <StaffContact :member="s" />
+            <template #append>
+              <div class="d-flex flex-column flex-sm-row ga-1">
+                <v-btn v-if="mayRename(s)" size="small" variant="text" prepend-icon="mdi-rename" data-testid="rename-staff" :aria-label="t('staffName.buttonFor', { person: staffNames.label(s.user_id) })" @click="openName(s)">{{ t('staffName.button') }}</v-btn>
+                <v-btn v-if="op.isOwner.value && !s.is_me" size="small" variant="text" color="error" prepend-icon="mdi-account-remove" data-testid="remove-staff" :aria-label="t('staff.removeFor', { person: staffNames.label(s.user_id) })" @click="askRemove(s.user_id)">{{ t('staff.remove') }}</v-btn>
+              </div>
+            </template>
+          </v-list-item>
+        </template>
+      </v-list>
+    </v-card>
+
     <PhoneSetupDialog v-model="phoneDialog" />
+    <InviteStaffDialog v-model="inviteDialog" @invited="reload" />
+    <StaffNameDialog v-model="nameDialog" :person="naming" @saved="reload" @refused="reload" />
     <StaffVehicleDialog v-model="vehicleDialog" :person="person" :vehicles="vehicles" :assigned="person ? vehiclesOf(person.userId) : []" @saved="reload" />
 
     <ConfirmDialog
       v-model="removeDialog"
       :title="t('staff.removeTitle', { person: removing ? staffNames.label(removing) : '' })"
-      :text="t('staff.removeText')"
+      :text="memberOf(removing ?? '')?.role === 'driver' ? t('staff.removeText') : t('staff.removeOfficeText')"
       :confirm-label="t('staff.remove')"
       :busy="busy"
       @confirm="remove"
