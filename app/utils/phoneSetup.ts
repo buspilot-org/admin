@@ -3,19 +3,33 @@
 // secrets (publishable key only) and can be printed and pinned in the depot.
 // Staff sign in on the phone afterwards; the app makes the phone's own
 // tracking ID.
+//
+// Phones send positions straight to the engine (server#41). The payload key
+// stays `traccarUrl` (payload v1, agreed with vehicle-app#29); its value is
+// the engine's position URL.
 
 export type PhoneKind = 'personal' | 'shelf'
 
 export interface PhoneSetupInput {
   supabaseUrl: string
   supabaseKey: string
-  traccarUrl: string
+  positionsUrl: string
   operatorId: string
   operatorName: string
   phone: PhoneKind
 }
 
-export type PhoneSetupProblem = 'traccarMissing' | 'badUrl' | 'secretKey'
+export type PhoneSetupProblem = 'positionsMissing' | 'badUrl' | 'secretKey'
+
+/**
+ * The position URL from the runtime config: `positionsUrl`
+ * (NUXT_PUBLIC_POSITIONS_URL), else the deprecated `traccarUrl`
+ * (NUXT_PUBLIC_TRACCAR_URL).
+ */
+export function positionsUrlFrom(config: { positionsUrl?: unknown, traccarUrl?: unknown }): string {
+  const value = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+  return value(config.positionsUrl) || value(config.traccarUrl)
+}
 
 const isLocal = (url: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
 
@@ -51,16 +65,17 @@ export function isSecretKey(key: string): boolean {
  * this computer: only a debug build of the app accepts the code.
  */
 export function phoneSetupPayload(input: PhoneSetupInput): { payload: string, localOnly: boolean } | { problem: PhoneSetupProblem } {
-  if (!input.traccarUrl.trim()) return { problem: 'traccarMissing' }
+  const positionsUrl = input.positionsUrl.trim()
+  if (!positionsUrl) return { problem: 'positionsMissing' }
   if (isSecretKey(input.supabaseKey)) return { problem: 'secretKey' }
-  const checks = [checkUrl(input.supabaseUrl), checkUrl(input.traccarUrl.trim())]
+  const checks = [checkUrl(input.supabaseUrl), checkUrl(positionsUrl)]
   if (checks.includes('bad') || !input.supabaseKey) return { problem: 'badUrl' }
   const payload = {
     t: 'buspilot-setup',
     v: 1,
     supabaseUrl: input.supabaseUrl,
     supabaseKey: input.supabaseKey,
-    traccarUrl: input.traccarUrl.trim(),
+    traccarUrl: positionsUrl,
     operatorId: input.operatorId,
     operatorName: [...input.operatorName.trim()].slice(0, 100).join(''),
     phone: input.phone,

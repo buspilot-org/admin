@@ -236,9 +236,10 @@
     "edit": "Edit vehicle",
     "name": "Name",
     "capacity": "Seats",
-    "traccarId": "Tracker (Traccar device ID)",
-    "traccarHint": "Set by the Buspilot team, so no one can attach another operator's tracker.",
-    "noTracker": "Not connected yet",
+    "trackerId": "Tracker ID",
+    "trackerHint": "Set by the Buspilot team, so no one can attach another operator's tracker.",
+    "trackerNotSet": "Not set yet",
+    "noTracker": "No tracker",
     "stateLabel": "State",
     "active": "Active",
     "empty": "No vehicles yet",
@@ -253,9 +254,9 @@
     "signInRequired": "Sign-in required",
     "noSignIn": "No sign-in",
     "signInHint": "Staff sign in on any phone and start their shift. The bus location is shared only from the phone of the person driving, and the checklists are done.",
-    "noSignInHint": "A phone kept in this bus, or a built-in tracker, shares the bus location. Drivers check in without sharing their location.",
+    "noSignInHint": "A tracker shares the bus location: a phone kept in this bus, or a built-in device. Drivers check in without sharing their location.",
     "signInOwnerOnly": "Only owners can change this. Please ask an owner.",
-    "signInTrackerWarning": "This vehicle has a built-in tracker. While sign-in is required, its location is not used: only the phone of the person driving shares the location. Turn sign-in off if the tracker should keep working.",
+    "signInTrackerWarning": "This vehicle has a tracker. While sign-in is required, its location is not used: only the phone of the person driving shares the location. Turn sign-in off if the tracker should keep working.",
     "connectPhone": "Connect a phone"
   },
   "audiences": {
@@ -731,7 +732,7 @@
     "noSecrets": "The code contains no password. You can print it and put it up in the office.",
     "localOnly": "This is a test version of Office. The code works only with a test version of the vehicle app.",
     "problem": {
-      "traccarMissing": "The setup code is not ready yet. Please ask the Buspilot team to finish the setup for your office.",
+      "positionsMissing": "The setup code is not ready yet. Please ask the Buspilot team to finish the setup for your office.",
       "badUrl": "The setup code cannot be made right now. Please ask the Buspilot team for help.",
       "secretKey": "The setup code cannot be made right now. Please ask the Buspilot team for help."
     }

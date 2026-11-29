@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// Vehicles with their current state and drivers. The Traccar device ID
-// decides whose bus a tracker's positions belong to, so only the Buspilot team
-// sets it (column privilege in the schema); editors see it read-only.
+// Vehicles with their current state and drivers. The tracker ID
+// (vehicle.traccar_device_id) decides whose bus a tracker's positions belong
+// to, so only the Buspilot team sets it (column privilege in the schema);
+// editors see it read-only, and only for vehicles with an installed tracker
+// (no sign-in, or an ID already set). The screen never says "Traccar".
 // "Sign-in required" (server#29): positions only from the phone of an open
 // shift. Only owners switch it (trigger in the schema); editors see it.
 import type { Database } from '~/types/database.types'
@@ -22,6 +24,8 @@ const vehicles = shallowRef<VehicleRow[]>([])
 const states = shallowRef<StateRow[]>([])
 const activeTrips = shallowRef<{ id: string, status: string }[]>([])
 const drivers = shallowRef<string[]>([])
+// The tracker column only when at least one vehicle has a tracker.
+const showTrackers = computed(() => vehicles.value.some(hasTracker))
 const assignments = shallowRef<{ user_id: string, vehicle_id: string }[]>([])
 const now = ref(new Date())
 const staffNames = useStaffNames()
@@ -95,6 +99,9 @@ const name = ref('')
 const capacity = ref<string>('')
 const active = ref(true)
 const signIn = ref(true)
+// The read-only tracker ID in the dialog follows the sign-in switch: turning
+// sign-in off means a device kept in the bus, whose ID the Buspilot team sets.
+const dialogHasTracker = computed(() => hasTracker({ sign_in_required: signIn.value, traccar_device_id: editing.value?.traccar_device_id ?? null }))
 const busy = ref(false)
 function openDialog(v: VehicleRow | null) {
   editing.value = v
@@ -143,7 +150,7 @@ async function save() {
           <tr>
             <th>{{ t('vehicles.name') }}</th>
             <th>{{ t('vehicles.capacity') }}</th>
-            <th>{{ t('vehicles.traccarId') }}</th>
+            <th v-if="showTrackers">{{ t('vehicles.trackerId') }}</th>
             <th>{{ t('vehicles.signIn') }}</th>
             <th>{{ t('vehicles.stateLabel') }}</th>
             <th>{{ t('drivers.title') }}</th>
@@ -155,9 +162,13 @@ async function save() {
           <tr v-for="v in vehicles" :key="v.id">
             <td>{{ v.name }}</td>
             <td class="tabular">{{ v.capacity ?? '—' }}</td>
-            <td class="tabular">
+            <td v-if="showTrackers" class="tabular" data-testid="vehicle-tracker">
               <span v-if="v.traccar_device_id">{{ v.traccar_device_id }}</span>
-              <span v-else class="text-medium-emphasis">{{ t('vehicles.noTracker') }}</span>
+              <span v-else-if="hasTracker(v)" class="text-medium-emphasis">{{ t('vehicles.trackerNotSet') }}</span>
+              <template v-else>
+                <span class="text-medium-emphasis" aria-hidden="true">—</span>
+                <span class="d-sr-only">{{ t('vehicles.noTracker') }}</span>
+              </template>
             </td>
             <td data-testid="vehicle-sign-in">
               <StatusChip :tone="v.sign_in_required ? 'primary' : 'unknown'">{{ v.sign_in_required ? t('vehicles.signInRequired') : t('vehicles.noSignIn') }}</StatusChip>
@@ -190,13 +201,16 @@ async function save() {
           <v-text-field v-model="name" :label="t('vehicles.name')" autofocus />
           <v-text-field v-model="capacity" type="number" min="1" :label="t('vehicles.capacity')" />
           <v-text-field
+            v-if="dialogHasTracker"
             :model-value="editing?.traccar_device_id ?? ''"
-            :label="t('vehicles.traccarId')"
-            :hint="t('vehicles.traccarHint')"
+            :label="t('vehicles.trackerId')"
+            :placeholder="t('vehicles.trackerNotSet')"
+            :hint="t('vehicles.trackerHint')"
             persistent-hint
+            persistent-placeholder
             readonly
             disabled
-            data-testid="traccar-id"
+            data-testid="tracker-id"
           />
           <v-switch v-model="active" color="primary" :label="t('vehicles.active')" class="mt-2" hide-details />
           <v-switch

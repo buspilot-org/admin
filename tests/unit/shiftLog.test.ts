@@ -220,11 +220,11 @@ describe('CSV', () => {
 })
 
 describe('phone setup QR code', async () => {
-  const { isSecretKey, phoneSetupPayload } = await import('../../app/utils/phoneSetup')
+  const { isSecretKey, phoneSetupPayload, positionsUrlFrom } = await import('../../app/utils/phoneSetup')
   const base = {
     supabaseUrl: 'https://abc.supabase.co',
     supabaseKey: 'sb_publishable_x',
-    traccarUrl: 'https://traccar.example.org:5055',
+    positionsUrl: 'https://engine.buspilot.org/v1/positions',
     operatorId: 'd0000000-0000-4000-8000-000000000001',
     operatorName: 'さくら幼稚園',
     phone: 'personal' as const,
@@ -233,12 +233,22 @@ describe('phone setup QR code', async () => {
   it('builds the v1 payload', () => {
     const r = phoneSetupPayload(base)
     expect(r).toEqual({ localOnly: false, payload: expect.any(String) })
-    expect(JSON.parse((r as { payload: string }).payload)).toEqual({ t: 'buspilot-setup', v: 1, ...base })
+    // The key stays traccarUrl (payload v1, vehicle-app#29); the value is
+    // the engine's position URL.
+    const { positionsUrl, ...rest } = base
+    expect(JSON.parse((r as { payload: string }).payload)).toEqual({ t: 'buspilot-setup', v: 1, ...rest, traccarUrl: positionsUrl })
+  })
+
+  it('takes the position URL, else the old Traccar setting', () => {
+    expect(positionsUrlFrom({ positionsUrl: ' https://engine.buspilot.org/v1/positions ', traccarUrl: 'https://old.example.org:5055' })).toBe('https://engine.buspilot.org/v1/positions')
+    expect(positionsUrlFrom({ positionsUrl: '', traccarUrl: 'https://old.example.org:5055' })).toBe('https://old.example.org:5055')
+    expect(positionsUrlFrom({ positionsUrl: '  ' })).toBe('')
+    expect(positionsUrlFrom({ positionsUrl: 5 })).toBe('')
   })
 
   it('refuses what the app refuses', () => {
-    expect(phoneSetupPayload({ ...base, traccarUrl: ' ' })).toEqual({ problem: 'traccarMissing' })
-    expect(phoneSetupPayload({ ...base, traccarUrl: 'http://traccar.example.org' })).toEqual({ problem: 'badUrl' })
+    expect(phoneSetupPayload({ ...base, positionsUrl: ' ' })).toEqual({ problem: 'positionsMissing' })
+    expect(phoneSetupPayload({ ...base, positionsUrl: 'http://engine.example.org/v1/positions' })).toEqual({ problem: 'badUrl' })
     expect(phoneSetupPayload({ ...base, supabaseKey: 'sb_secret_abc' })).toEqual({ problem: 'secretKey' })
     const payload = btoa(JSON.stringify({ role: 'service_role' })).replace(/=+$/, '')
     expect(isSecretKey(`eyJhbGciOiJIUzI1NiJ9.${payload}.sig`)).toBe(true)
@@ -246,8 +256,18 @@ describe('phone setup QR code', async () => {
   })
 
   it('marks a local stack and caps the name', () => {
-    const r = phoneSetupPayload({ ...base, supabaseUrl: 'http://127.0.0.1:55321', traccarUrl: 'http://localhost:5055', operatorName: 'あ'.repeat(120) })
+    const r = phoneSetupPayload({ ...base, supabaseUrl: 'http://127.0.0.1:55321', positionsUrl: 'http://localhost:8787/v1/positions', operatorName: 'あ'.repeat(120) })
     expect('localOnly' in r && r.localOnly).toBe(true)
     expect(JSON.parse((r as { payload: string }).payload).operatorName).toHaveLength(100)
+  })
+})
+
+describe('tracker', async () => {
+  const { hasTracker } = await import('../../app/utils/tracker')
+  it('is a vehicle without sign-in, or one with a tracker ID', () => {
+    expect(hasTracker({ sign_in_required: false, traccar_device_id: null })).toBe(true)
+    expect(hasTracker({ sign_in_required: true, traccar_device_id: 'bpv-0123' })).toBe(true)
+    expect(hasTracker({ sign_in_required: true, traccar_device_id: null })).toBe(false)
+    expect(hasTracker({ sign_in_required: true, traccar_device_id: '' })).toBe(false)
   })
 })

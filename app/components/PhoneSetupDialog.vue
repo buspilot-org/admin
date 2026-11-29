@@ -14,7 +14,7 @@ const result = computed(() => {
   return phoneSetupPayload({
     supabaseUrl: config.public.supabase.url,
     supabaseKey: config.public.supabase.key,
-    traccarUrl: String(config.public.traccarUrl ?? ''),
+    positionsUrl: positionsUrlFrom(config.public),
     operatorId: o.id,
     operatorName: pickText(o.name, o.languages[0] ?? 'ja', o.languages),
     phone: phone.value,
