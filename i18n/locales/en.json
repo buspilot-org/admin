@@ -600,11 +600,7 @@
     "blocksStart": "A failed answer blocks the shift start",
     "blocksNeedsExpectation": "To block the start, choose which answers pass.",
     "addItem": "Add item:",
-    "alcoholInfo": "Built-in alcohol check (アルコールチェック). Records are kept for exactly one year, as the regulation requires. The questions the regulation asks for cannot be removed or changed, and \"Alcohol detected\" always stops the shift from starting. Your safe driving manager stays responsible for the check.",
-    "alcoholTitle": "Alcohol check",
-    "alcoholText": "Adds the built-in alcohol check for shift start and shift end: who checked, method, detector used, reading, result and instructions. The record also holds the driver, vehicle, date and time. Records are kept one year.",
-    "alcoholAdd": "Add alcohol check",
-    "alcoholAdded": "Alcohol check added",
+    "alcoholInfo": "Built-in alcohol check (アルコールチェック). Records are kept for exactly one year, as the regulation requires. The questions the regulation asks for cannot be removed or changed. If \"Alcohol detected\" is yes or the reading is above 0.00, the shift cannot start. Your safe driving manager stays responsible for the check.",
     "alcoholChip": "Alcohol check · kept 1 year",
     "inactive": "Inactive",
     "itemCount": "{n} items",
@@ -614,7 +610,30 @@
     "deleteTitle": "Delete {name}?",
     "deleteText": "Staff no longer run it. Records already made stay in the shift log.",
     "deleteAlcoholText": "Staff no longer run the alcohol check. Records already made are kept for one year. You can add the alcohol check again later.",
-    "alcoholInfoEnd": "Built-in alcohol check after driving (アルコールチェック). Records are kept for exactly one year, as the regulation requires. The questions the regulation asks for cannot be removed or changed. If alcohol is detected, another owner or editor must confirm the check. Your safe driving manager stays responsible for the check."
+    "alcoholInfoEnd": "Built-in alcohol check after driving (アルコールチェック). Records are kept for exactly one year, as the regulation requires. The questions the regulation asks for cannot be removed or changed. If alcohol is detected or the reading is above 0.00, another owner or editor must confirm the check. Your safe driving manager stays responsible for the check.",
+    "alcoholChipShort": "Alcohol self-check · kept 1 year",
+    "alcoholInfoShort": "Built-in short alcohol check (self-declaration). Records are kept for 1 year. If the driver answers \"No\" to \"I have not drunk alcohol\", the shift cannot start. If it was a mistake, they answer again and can start (both records are kept). A reading above 0.00 needs another owner or editor to confirm it. You can change the hours (N) under \"Alcohol check\" at the top of this page. For operators that must have a safe driving manager, this short check is not enough.",
+    "alcoholInfoShortEnd": "Built-in short alcohol check after driving (self-declaration). Records are kept for 1 year. If the driver answers \"No\" to \"I did not drink alcohol during this shift\" or the reading is above 0.00, another owner or editor confirms the check. For operators that must have a safe driving manager, this short check is not enough."
+  },
+  "alcoholCheck": {
+    "title": "Alcohol check",
+    "kept": "Records are kept for 1 year with either type.",
+    "kind": "Type",
+    "short": "Short (self-declaration)",
+    "shortText": "The driver confirms \"I have not drunk alcohol in the last {n} hours\". If they answer \"No\", the shift cannot start, but if it was a mistake they can answer again. A detector reading is optional; above 0.00, the shift cannot start until another owner or editor confirms the check.",
+    "full": "Full (legal record)",
+    "fullText": "Records the check with an alcohol detector, with the fields the law asks for. Driver, vehicle, date and time, and the last method and detector are filled in, so only the result, the reading and who checked are entered. If alcohol is detected or the reading is above 0.00, the shift cannot start until another owner or editor confirms the check.",
+    "hours": "Hours without alcohol",
+    "hoursSuffix": "hours",
+    "hoursHint": "For example 8 or 12 hours",
+    "hoursInvalid": "Enter a whole number from {min} to {max}.",
+    "shortWarningTitle": "For operators that must have a safe driving manager, the short check does not meet the legal duty",
+    "shortWarning": "A base with a vehicle with 11 or more seats, or with 5 or more other vehicles, must appoint a safe driving manager (安全運転管理者). The manager then checks every driver with an alcohol detector and keeps the record for 1 year. If this applies to you, choose \"Full (legal record)\".",
+    "switchNote": "Changing the type replaces the questions of the alcohol checks before and after driving. Records already made stay as they are.",
+    "add": "Add alcohol check",
+    "addMissing": "Add the missing alcohol check",
+    "added": "Alcohol check added",
+    "saved": "Alcohol check saved"
   },
   "checks": {
     "passed": "Passed",
@@ -631,7 +650,11 @@
     "awaitingText": "Look at each failed check before you confirm it. When you confirm a check that stopped a shift, that person can start again. Nobody can confirm their own check that stopped their shift.",
     "empty": "No checklist records in this period",
     "confirmOwn": "You did this check yourself. Please ask another owner or editor to confirm it.",
-    "notAllowed": "You cannot confirm this check. Please ask another owner or editor."
+    "notAllowed": "You cannot confirm this check. Please ask another owner or editor.",
+    "answeredAgain": "The person answered again and passed ({time}). Both records are kept.",
+    "answeredAgainCsv": "Answered again by the person",
+    "awaitingAnswerAgain": "This person can start a shift after answering again, or when another owner or editor confirms this check.",
+    "confirmOwnAnswerAgain": "If this was a mistake, answer again in the vehicle app."
   },
   "shifts": {
     "title": "Shift log",

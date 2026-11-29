@@ -2,33 +2,42 @@
 // Checklists (server#29): checks staff run in the vehicle app at shift
 // start, shift end or before each trip, like a pilot's pre-flight checks.
 // The built-in alcohol check (アルコールチェック) is created by the server
-// (create_alcohol_check_template); its records are kept exactly one year.
+// (create_alcohol_check_template) as a short self-declaration or the full
+// legal record, chosen on this page (server#36); its records are kept
+// exactly one year.
 import type { Database } from '~/types/database.types'
 import type { ChecklistFull } from '~/components/ChecklistDialog.vue'
+import type { AlcoholSetting } from '~/utils/alcoholCheck'
 
 definePageMeta({ roles: ['owner', 'editor'] })
 
 const { t } = useI18n()
 const supabase = useSupabaseClient<Database>()
-const op = useOperator()
 const notify = useNotify()
 const text = useText()
 
 const checklists = shallowRef<ChecklistFull[]>([])
 const vehicles = shallowRef<{ id: string, name: string }[]>([])
+const alcoholSetting = shallowRef<AlcoholSetting>({ kind: 'full', hours: ALCOHOL_HOURS_DEFAULT })
+// Set after the first load: the alcohol card then stays mounted through
+// reloads, so a choice not saved yet is not lost.
+const loaded = ref(false)
 
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
-  const [c, v] = await Promise.all([
+  const [c, v, o] = await Promise.all([
     supabase
       .from('checklist')
-      .select('id, name, moment, template, active, sort_order, checklist_item(id, key, label, help, kind, required, expected, options, blocks_start, position), checklist_vehicle(vehicle_id)')
+      .select('id, name, moment, template, template_kind, active, sort_order, checklist_item(id, key, label, help, kind, required, expected, options, blocks_start, position), checklist_vehicle(vehicle_id)')
       .eq('operator_id', operatorId)
       .order('sort_order')
       .order('created_at'),
     supabase.from('vehicle').select('id, name').eq('operator_id', operatorId).order('name'),
+    supabase.from('operator').select('alcohol_check_kind, alcohol_check_hours').eq('id', operatorId).single(),
   ])
   if (isStale()) return
-  for (const res of [c, v]) if (res.error) throw res.error
+  for (const res of [c, v, o]) if (res.error) throw res.error
+  alcoholSetting.value = { kind: asAlcoholKind(o.data?.alcohol_check_kind), hours: o.data?.alcohol_check_hours ?? ALCOHOL_HOURS_DEFAULT }
+  loaded.value = true
   checklists.value = (c.data ?? []) as unknown as ChecklistFull[]
   vehicles.value = v.data ?? []
 })
@@ -37,6 +46,7 @@ const byMoment = computed(() => CHECKLIST_MOMENTS
   .map(m => ({ moment: m, lists: checklists.value.filter(c => c.moment === m) }))
   .filter(g => g.lists.length > 0))
 const missingAlcohol = computed(() => missingAlcoholMoments(checklists.value))
+const noAlcohol = computed(() => missingAlcohol.value.length === ALCOHOL_MOMENTS.length)
 const vehicleName = (id: string) => vehicles.value.find(v => v.id === id)?.name ?? '—'
 const blockingCount = (c: ChecklistFull) => c.checklist_item.filter(i => i.blocks_start).length
 
@@ -46,19 +56,6 @@ const editing = ref<ChecklistFull | null>(null)
 function openDialog(c: ChecklistFull | null) {
   editing.value = c
   dialog.value = true
-}
-
-// Alcohol check template
-const creating = ref(false)
-async function addAlcoholCheck() {
-  const operatorId = op.currentId.value
-  if (!operatorId) return
-  creating.value = true
-  const { error: err } = await supabase.rpc('create_alcohol_check_template', { p_operator_id: operatorId })
-  creating.value = false
-  if (err) return notify.error(err)
-  notify.success(t('checklists.alcoholAdded'))
-  await reload()
 }
 
 // Delete
@@ -88,13 +85,7 @@ async function remove() {
     </PageHeader>
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: error }) }}</v-alert>
 
-    <v-card v-if="!loading && missingAlcohol.length > 0" border flat class="mb-4" data-testid="alcohol-template">
-      <v-card-item prepend-icon="mdi-glass-wine" :title="t('checklists.alcoholTitle')" />
-      <v-card-text class="text-body-2">{{ t('checklists.alcoholText') }}</v-card-text>
-      <v-card-actions>
-        <v-btn color="primary" variant="tonal" :loading="creating" data-testid="add-alcohol-check" @click="addAlcoholCheck">{{ t('checklists.alcoholAdd') }}</v-btn>
-      </v-card-actions>
-    </v-card>
+    <AlcoholCheckCard v-if="loaded && !error" :saved="alcoholSetting" :missing="missingAlcohol.length > 0" :none="noAlcohol" @saved="reload" />
 
     <section v-for="g in byMoment" :key="g.moment" class="mb-6">
       <h2 class="text-subtitle-1 font-weight-bold mb-2">{{ t(`moment.${g.moment}`) }}</h2>
@@ -102,12 +93,12 @@ async function remove() {
         <v-list lines="three">
           <template v-for="(c, i) in g.lists" :key="c.id">
             <v-divider v-if="i > 0" />
-            <v-list-item data-testid="checklist-row">
+            <v-list-item data-testid="checklist-row" :data-template="c.template ? `${c.template}:${c.template_kind}:${c.moment}` : undefined">
               <v-list-item-title class="font-weight-bold">
                 {{ text(c.name) }}
               </v-list-item-title>
               <div class="d-flex flex-wrap align-center ga-1 mt-1">
-                <StatusChip v-if="c.template" tone="primary">{{ t('checklists.alcoholChip') }}</StatusChip>
+                <StatusChip v-if="c.template" tone="primary">{{ c.template_kind === 'short' ? t('checklists.alcoholChipShort') : t('checklists.alcoholChip') }}</StatusChip>
                 <StatusChip v-if="!c.active" tone="unknown">{{ t('checklists.inactive') }}</StatusChip>
                 <span class="text-caption text-medium-emphasis">{{ t('checklists.itemCount', { n: c.checklist_item.length }) }}</span>
                 <span v-if="blockingCount(c) > 0" class="text-caption text-error">· {{ t('checklists.blockingCount', { n: blockingCount(c) }) }}</span>
