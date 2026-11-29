@@ -54,11 +54,13 @@ export interface RecordRow {
   checked_at: string
   confirmed_by: string | null
   confirmed_at: string | null
+  /** Alcohol check only: short (self-declaration) or full (legal record). */
+  template_kind: string | null
   /**
    * Short alcohol check: the person's later passing run that cleared this
    * failed one (answered again, server#38). confirmed_by is then that person.
    */
-  cleared_by_record_id?: string | null
+  cleared_by_record_id: string | null
 }
 
 export interface TripLike {
@@ -129,6 +131,27 @@ export function tripsInShift<T extends TripLike>(shift: Pick<ShiftRow, 'vehicle_
       return at >= from && at <= to
     })
     .sort((a, b) => a.started_at!.localeCompare(b.started_at!))
+}
+
+/**
+ * A failed short alcohol check the person cleared by answering again
+ * (server#38). Also when the clearing run was deleted since: nobody else
+ * confirms their own failed check, so confirmed_by = the person means this.
+ */
+export function answeredAgain(r: Pick<RecordRow, 'cleared_by_record_id' | 'blocking_failed' | 'confirmed_by' | 'user_id'>): boolean {
+  return !!r.cleared_by_record_id || (r.blocking_failed && !!r.confirmed_by && r.confirmed_by === r.user_id)
+}
+
+/**
+ * A failed short shift-start alcohol check the person can still clear by
+ * answering again: it failed on the "no alcohol" question only (not on a
+ * reading), as the server checks (submit_checklist, server#38).
+ */
+export function canAnswerAgain(r: Pick<RecordRow, 'template' | 'template_kind' | 'moment' | 'blocking_failed' | 'confirmed_at' | 'answers'>): boolean {
+  if (r.template !== 'alcohol_check' || r.template_kind !== 'short' || r.moment !== 'shift_start') return false
+  if (!r.blocking_failed || r.confirmed_at) return false
+  const failed = readAnswers(r.answers).filter(a => !a.ok)
+  return failed.length > 0 && failed.every(a => a.key === 'no_alcohol')
 }
 
 /** Failed checks nobody has confirmed yet: shown separately, so a routine look does not miss one. */
@@ -255,7 +278,7 @@ export function recordsCsv(records: readonly RecordRow[], ctx: CsvContext): stri
       r.user_name ?? ctx.name(r.user_id),
       r.passed ? ctx.t('checks.passed') : ctx.t('checks.failed'),
       answers.filter(a => !a.ok).map(a => pickText(a.label, ctx.locale, ctx.languages)).join(' / '),
-      r.cleared_by_record_id ? ctx.t('checks.answeredAgainCsv') : r.confirmed_by ? ctx.name(r.confirmed_by) : '',
+      answeredAgain(r) ? ctx.t('checks.answeredAgainCsv') : r.confirmed_by ? ctx.name(r.confirmed_by) : '',
       formatDateTime(r.confirmed_at, ctx.timeZone),
       ...columns.map((c) => {
         const a = byColumn.get(c.id)

@@ -576,7 +576,7 @@
     "kept": "Records are kept for 1 year with either type.",
     "kind": "Type",
     "short": "Short (self-declaration)",
-    "shortText": "The driver confirms \"I have not drunk alcohol in the last {n} hours\". A detector reading is optional; above 0.00, the shift cannot start. If they answer \"No\", the shift cannot start either, but if it was a mistake they can answer again.",
+    "shortText": "The driver confirms \"I have not drunk alcohol in the last {n} hours\". If they answer \"No\", the shift cannot start, but if it was a mistake they can answer again. A detector reading is optional; above 0.00, the shift cannot start until another owner or editor confirms the check.",
     "full": "Full (legal record)",
     "fullText": "Records the check with an alcohol detector, with the fields the law asks for. Driver, vehicle, date and time, and the last method and detector are filled in, so only the result, the reading and who checked are entered. If alcohol is detected or the reading is above 0.00, the shift cannot start until another owner or editor confirms the check.",
     "hours": "Hours without alcohol",
@@ -608,7 +608,9 @@
     "confirmOwn": "You did this check yourself. Please ask another owner or editor to confirm it.",
     "notAllowed": "You cannot confirm this check. Please ask another owner or editor.",
     "answeredAgain": "The person answered again and passed ({time}). Both records are kept.",
-    "answeredAgainCsv": "Answered again by the person"
+    "answeredAgainCsv": "Answered again by the person",
+    "awaitingAnswerAgain": "This person can start a shift after answering again, or when another owner or editor confirms this check.",
+    "confirmOwnAnswerAgain": "If this was a mistake, answer again in the vehicle app."
   },
   "shifts": {
     "title": "Shift log",

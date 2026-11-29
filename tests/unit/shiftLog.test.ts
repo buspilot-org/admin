@@ -36,6 +36,8 @@ function record(over: Partial<RecordRow> = {}): RecordRow {
     checklist_id: 'c1',
     checklist_name: { ja: '乗務前アルコールチェック', en: 'Alcohol check before driving' },
     template: 'alcohol_check',
+    template_kind: 'full',
+    cleared_by_record_id: null,
     moment: 'shift_start',
     shift_id: 's1',
     vehicle_name: 'Bus 1',
@@ -191,6 +193,22 @@ describe('CSV', () => {
     expect(lines[0]).toBe('csv.checkedAt (Asia/Tokyo),csv.checklist,csv.moment,csv.vehicle,csv.person,csv.result,csv.failedItems,csv.confirmedBy,csv.confirmedAt (Asia/Tokyo),Checked by,Method,Reading (mg/L),Alcohol detected,Note')
     expect(lines[1]).toBe('2026-11-29 07:35,Alcohol check before driving,moment.shift_start,Bus 1,Tanaka,checks.passed,,,,Sato,Video call,-0.5,No,')
     expect(lines[2]).toBe('2026-11-29 07:35,Alcohol check before driving,moment.shift_start,Bus 1,Tanaka,checks.failed,Alcohol detected,N:u9,2026-11-29 09:00,,,,Yes,"checked, ok"')
+  })
+
+  it('tells a short "no" the person can still clear from other failed checks', async () => {
+    const { canAnswerAgain, answeredAgain } = await import('../../app/utils/shiftLog')
+    const no = { key: 'no_alcohol', label: {}, kind: 'yes_no', value: false, ok: false }
+    const reading = { key: 'reading', label: {}, kind: 'number', value: 0.1, ok: false }
+    const short = record({ template_kind: 'short', passed: false, blocking_failed: true, confirmed_by: null, confirmed_at: null, answers: [no] })
+    expect(canAnswerAgain(short)).toBe(true)
+    expect(canAnswerAgain({ ...short, answers: [no, reading] })).toBe(false)
+    expect(canAnswerAgain({ ...short, template_kind: 'full' })).toBe(false)
+    expect(canAnswerAgain({ ...short, moment: 'shift_end' })).toBe(false)
+    expect(canAnswerAgain({ ...short, confirmed_at: '2026-11-29T00:00:00Z' })).toBe(false)
+    // Answered again, also when the clearing run is gone.
+    expect(answeredAgain({ ...short, cleared_by_record_id: 'r2', confirmed_by: 'u1' })).toBe(true)
+    expect(answeredAgain({ ...short, user_id: 'u1', confirmed_by: 'u1' })).toBe(true)
+    expect(answeredAgain({ ...short, user_id: 'u1', confirmed_by: 'u9' })).toBe(false)
   })
 
   it('says a short check was answered again, not confirmed by someone', () => {

@@ -42,15 +42,15 @@ const failed = computed(() => !props.record.passed)
       {{ formatDateTime(record.checked_at, op.timezone.value) }} · {{ record.vehicle_name }} · {{ record.user_name || name(record.user_id) }} · {{ t(`moment.${record.moment}`) }}
     </div>
     <div v-if="failed" class="d-flex flex-wrap align-center ga-2 mt-2">
-      <span v-if="record.cleared_by_record_id" class="text-body-2" data-testid="answered-again">
+      <span v-if="answeredAgain(record)" class="text-body-2" data-testid="answered-again">
         <v-icon icon="mdi-refresh" size="small" /> {{ t('checks.answeredAgain', { time: formatDateTime(record.confirmed_at, op.timezone.value) }) }}
       </span>
       <span v-else-if="record.confirmed_at" class="text-body-2" data-testid="confirmed">
         <v-icon icon="mdi-check-decagram" size="small" /> {{ t('checks.confirmedBy', { person: name(record.confirmed_by), time: formatDateTime(record.confirmed_at, op.timezone.value) }) }}
       </span>
       <template v-else>
-        <span class="text-body-2 text-error">{{ record.blocking_failed && record.moment === 'shift_start' ? t('checks.awaitingBlocking') : t('checks.awaiting') }}</span>
-        <span v-if="ownBlocking" class="text-body-2" data-testid="confirm-own">{{ t('checks.confirmOwn') }}</span>
+        <span class="text-body-2 text-error">{{ canAnswerAgain(record) ? t('checks.awaitingAnswerAgain') : record.blocking_failed && record.moment === 'shift_start' ? t('checks.awaitingBlocking') : t('checks.awaiting') }}</span>
+        <span v-if="ownBlocking" class="text-body-2" data-testid="confirm-own">{{ canAnswerAgain(record) ? t('checks.confirmOwnAnswerAgain') : t('checks.confirmOwn') }}</span>
         <v-btn v-else size="small" color="primary" variant="flat" :loading="confirming" data-testid="confirm-record" @click="emit('confirm', record.id)">{{ t('checks.confirm') }}</v-btn>
       </template>
     </div>
