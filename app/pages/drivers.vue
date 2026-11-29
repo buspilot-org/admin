@@ -85,7 +85,13 @@ async function remove() {
     .eq('user_id', removing.value)
     .select('user_id')
   busy.value = false
-  if (err) return notify.error(err)
+  if (err) {
+    // check_violation: the keep-one-owner rule (two owners removing each other).
+    notify.error(err.code === '23514' ? { message: t('staff.removeLastOwner') } : err)
+    removeDialog.value = false
+    await reload()
+    return
+  }
   if (!data || data.length === 0) return notify.error(t('staff.removeRefused'))
   removeDialog.value = false
   notify.success(t('staff.removed'))
@@ -127,8 +133,8 @@ async function remove() {
             <template #append>
               <div class="d-flex flex-column flex-sm-row ga-1">
                 <v-btn size="small" variant="tonal" prepend-icon="mdi-bus" data-testid="edit-staff-vehicles" @click="openVehicles(d.user_id)">{{ t('staff.vehicles') }}</v-btn>
-                <v-btn v-if="mayRename(d)" size="small" variant="text" prepend-icon="mdi-rename" data-testid="rename-staff" @click="openName(d)">{{ t('staffName.button') }}</v-btn>
-                <v-btn v-if="op.isOwner.value && !d.is_me" size="small" variant="text" color="error" prepend-icon="mdi-account-remove" data-testid="remove-staff" @click="askRemove(d.user_id)">{{ t('staff.remove') }}</v-btn>
+                <v-btn v-if="mayRename(d)" size="small" variant="text" prepend-icon="mdi-rename" data-testid="rename-staff" :aria-label="t('staffName.buttonFor', { person: staffNames.label(d.user_id) })" @click="openName(d)">{{ t('staffName.button') }}</v-btn>
+                <v-btn v-if="op.isOwner.value && !d.is_me" size="small" variant="text" color="error" prepend-icon="mdi-account-remove" data-testid="remove-staff" :aria-label="t('staff.removeFor', { person: staffNames.label(d.user_id) })" @click="askRemove(d.user_id)">{{ t('staff.remove') }}</v-btn>
               </div>
             </template>
           </v-list-item>
@@ -147,15 +153,13 @@ async function remove() {
             <template #prepend>
               <v-avatar color="secondary" variant="tonal"><v-icon :icon="s.role === 'owner' ? 'mdi-account-key' : 'mdi-account-edit'" /></v-avatar>
             </template>
-            <v-list-item-title class="font-weight-bold">
-              {{ staffNames.label(s.user_id) }}
-              <StatusChip tone="unknown" class="ml-1">{{ t(`roles.${s.role}`) }}</StatusChip>
-            </v-list-item-title>
+            <v-list-item-title class="font-weight-bold">{{ staffNames.label(s.user_id) }}</v-list-item-title>
+            <div class="mt-1"><StatusChip tone="unknown" data-testid="staff-role">{{ t(`roles.${s.role}`) }}</StatusChip></div>
             <StaffContact :member="s" />
             <template #append>
               <div class="d-flex flex-column flex-sm-row ga-1">
-                <v-btn v-if="mayRename(s)" size="small" variant="text" prepend-icon="mdi-rename" data-testid="rename-staff" @click="openName(s)">{{ t('staffName.button') }}</v-btn>
-                <v-btn v-if="op.isOwner.value && !s.is_me" size="small" variant="text" color="error" prepend-icon="mdi-account-remove" data-testid="remove-staff" @click="askRemove(s.user_id)">{{ t('staff.remove') }}</v-btn>
+                <v-btn v-if="mayRename(s)" size="small" variant="text" prepend-icon="mdi-rename" data-testid="rename-staff" :aria-label="t('staffName.buttonFor', { person: staffNames.label(s.user_id) })" @click="openName(s)">{{ t('staffName.button') }}</v-btn>
+                <v-btn v-if="op.isOwner.value && !s.is_me" size="small" variant="text" color="error" prepend-icon="mdi-account-remove" data-testid="remove-staff" :aria-label="t('staff.removeFor', { person: staffNames.label(s.user_id) })" @click="askRemove(s.user_id)">{{ t('staff.remove') }}</v-btn>
               </div>
             </template>
           </v-list-item>

@@ -525,25 +525,30 @@
       "invalid": "Please check what you entered.",
       "rateLimited": "Too many invitations in a short time. Please try again in about an hour.",
       "failed": "The invitation failed. Please wait a moment and try again.",
-      "ownersOnly": "Owners invite new staff. If you need someone added, please ask an owner."
+      "ownersOnly": "Only owners can invite new staff. If you need someone added, please ask an owner.",
+      "notSignedIn": "Your sign-in has expired. Please sign in again."
     },
     "notSignedIn": "Not signed in yet",
     "officeTitle": "Owners and editors",
     "officeText": "Staff who manage trips and settings in Office.",
-    "removeOfficeText": "They can no longer sign in to this operator in Office. The last owner cannot be removed."
+    "removeOfficeText": "They can no longer sign in to this operator in Office or in the vehicle app.",
+    "removeLastOwner": "The last owner cannot be removed. Make someone else an owner first.",
+    "removeFor": "Remove {person}"
   },
   "staffName": {
-    "button": "Name",
+    "button": "Edit name",
     "menu": "Your name",
     "notSet": "Not set",
     "title": "Set name",
     "ownTitle": "Your name",
-    "text": "The name shown in Office and in the shift log. They can change it themselves. Leave it empty to remove the name.",
+    "text": "The name your operator uses for this person. Once they sign in and set a name of their own, theirs is shown. Leave it empty to remove it.",
     "ownText": "The name other staff see in staff lists and in the shift log. Leave it empty to remove your name.",
     "label": "Name",
     "hint": "For example: Taro Yamada",
     "tooLong": "Please use at most {max} characters.",
-    "invalid": "This contains characters that cannot be used."
+    "invalid": "This contains characters that cannot be used.",
+    "buttonFor": "Edit the name of {person}",
+    "notAllowed": "This name could not be changed. The list is being refreshed."
   },
   "moment": {
     "shift_start": "Shift start",

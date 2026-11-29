@@ -44,7 +44,10 @@ export type StaffRoleKind = 'owner' | 'editor' | 'driver'
 
 /**
  * A row of list_staff(): email only for owners (and one's own row);
- * signed_in (since being added here) and can_rename only for owners.
+ * signed_in (since being added here) and can_rename (a name the owner
+ * gives would show) only for owners. display_name is the person's own name
+ * once they have signed in since being added, else the name this operator
+ * gave.
  */
 export interface StaffMember {
   user_id: string
@@ -90,13 +93,14 @@ export function isEmail(value: string): boolean {
 }
 
 /** What the invite-staff Edge Function answered, as an i18n key under staff.invite. */
-export type InviteOutcome = 'added' | 'alreadyStaff' | 'notAllowed' | 'invalidEmail' | 'invalid' | 'rateLimited' | 'failed'
+export type InviteOutcome = 'added' | 'alreadyStaff' | 'notAllowed' | 'notSignedIn' | 'invalidEmail' | 'invalid' | 'rateLimited' | 'failed'
 
 export function inviteOutcome(answer: { status?: unknown, error?: unknown, field?: unknown } | null | undefined): InviteOutcome {
   if (answer?.status === 'added') return 'added'
   if (answer?.status === 'already_staff') return 'alreadyStaff'
   switch (answer?.error) {
     case 'not_allowed': return 'notAllowed'
+    case 'not_signed_in': return 'notSignedIn'
     case 'rate_limited': return 'rateLimited'
     case 'invalid_request': return answer.field === 'email' ? 'invalidEmail' : 'invalid'
     default: return 'failed'

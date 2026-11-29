@@ -1,9 +1,8 @@
 <script setup lang="ts">
-// Change a staff member's display name (set_staff_display_name): one's own
-// name (account menu), or, for owners, the name of someone on their staff
-// who has no name yet or whose name was set at this operator (can_rename).
-// One name per person: it shows at every operator they work for. Empty
-// clears it.
+// Set a name (set_staff_display_name). For oneself (account menu): one's
+// own name, shown at every operator one works for. For owners, someone on
+// their staff: the name this operator gives, shown until the person has
+// signed in and has a name of their own (can_rename). Empty clears it.
 import type { Database } from '~/types/database.types'
 
 const props = defineProps<{
@@ -31,7 +30,7 @@ const rules = [() => {
 }]
 
 async function save() {
-  if (!props.person || problem.value) return
+  if (!props.person || problem.value || busy.value) return
   busy.value = true
   const { data, error } = await supabase.rpc('set_staff_display_name', {
     p_user_id: props.person.userId,
@@ -40,7 +39,16 @@ async function save() {
     ...(props.person.isMe ? {} : { p_operator_id: op.currentId.value ?? undefined }),
   })
   busy.value = false
-  if (error) return notify.error(error)
+  if (error) {
+    // 42501: no longer allowed (the person left, or the caller is no longer an owner).
+    if (error.code === '42501') {
+      notify.error({ message: t('staffName.notAllowed') })
+      open.value = false
+      emit('saved', null)
+      return
+    }
+    return notify.error(error)
+  }
   notify.success(t('common.saved'))
   open.value = false
   emit('saved', data ?? null)
@@ -60,7 +68,7 @@ async function save() {
             persistent-hint
             :rules="rules"
             :counter="DISPLAY_NAME_MAX"
-            autocomplete="name"
+            :autocomplete="person?.isMe ? 'name' : 'off'"
             autofocus
             data-testid="staff-name-input"
           />

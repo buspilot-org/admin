@@ -12,12 +12,14 @@ const drawer = ref<boolean | null>(null)
 // The signed-in person's display name (staff_profile, own row only), shown
 // to others in Office and in the shift log. Loaded when the menu opens.
 const myName = ref<string | null>(null)
+const myNameLoaded = ref(false)
 const nameDialog = ref(false)
 async function loadMyName(open: boolean) {
   const uid = user.value?.sub
   if (!open || !uid) return
   const { data } = await supabase.from('staff_profile').select('display_name').eq('user_id', uid).maybeSingle()
   myName.value = data?.display_name ?? null
+  myNameLoaded.value = true
 }
 const me = computed(() => user.value?.sub ? { userId: user.value.sub, name: myName.value, isMe: true } : null)
 
@@ -89,7 +91,7 @@ async function signOut() {
         <v-list-item
           prepend-icon="mdi-rename"
           :title="t('staffName.menu')"
-          :subtitle="myName ?? t('staffName.notSet')"
+          :subtitle="myName ?? (myNameLoaded ? t('staffName.notSet') : '…')"
           data-testid="my-name"
           @click="nameDialog = true"
         />

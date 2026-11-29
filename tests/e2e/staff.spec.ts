@@ -13,6 +13,7 @@ import {
   E2E_EMAIL,
   E2E_LIVE_DRIVER_EMAIL,
   ensureStaff,
+  clearGivenName,
   select,
   sessionFor,
   setStaffName,
@@ -81,9 +82,10 @@ test('the invite form checks the address before sending', async ({ page }) => {
   await expect(dialog).toContainText('メールアドレスを確認してください')
 })
 
-test('names instead of id labels; owners name people without a name', async ({ page }) => {
+test('names instead of id labels; owners name people, until they show their own name', async ({ page }) => {
   const driverId = await ensureStaff(E2E_LIVE_DRIVER_EMAIL, 'driver')
   await setStaffName(driverId, null)
+  await clearGivenName(driverId)
   try {
     await openDrivers(page)
     const row = page.locator(`[data-testid="staff-row"][data-user-id="${driverId}"]`)
@@ -95,7 +97,8 @@ test('names instead of id labels; owners name people without a name', async ({ p
     await expect(dialog).toBeHidden()
     await expect(row).toContainText('e2e 運転 一郎')
 
-    // A name the person set themself is theirs: owners cannot change it.
+    // Once the person (signed in) has a name of their own, it shows, and a
+    // name the owner gives would not: no rename button.
     await setStaffName(driverId, 'e2e 自分で決めた名前')
     await page.reload()
     await expect(row).toContainText('e2e 自分で決めた名前')
@@ -108,6 +111,7 @@ test('names instead of id labels; owners name people without a name', async ({ p
   }
   finally {
     await setStaffName(driverId, null)
+    await clearGivenName(driverId)
   }
 })
 
@@ -124,13 +128,34 @@ test('everyone sets their own name in the account menu', async ({ page }) => {
     await dialog.getByTestId('staff-name-input').locator('input').fill('  e2e   オーナー ')
     await dialog.getByTestId('save-staff-name').click()
     await expect(dialog).toBeHidden()
-    expect(await select('staff_profile', `user_id=eq.${ownerId}&select=display_name,set_by_self`))
-      .toEqual([{ display_name: 'e2e オーナー', set_by_self: true }])
+    expect(await select('staff_profile', `user_id=eq.${ownerId}&select=display_name`))
+      .toEqual([{ display_name: 'e2e オーナー' }])
     await page.getByTestId('account-menu').click()
     await expect(page.getByTestId('my-name')).toContainText('e2e オーナー')
   }
   finally {
     await setStaffName(ownerId, null)
+  }
+})
+
+test('owners remove an editor, but not themselves', async ({ page }) => {
+  const ownerId = await ensureStaff(E2E_EMAIL, 'owner')
+  const email = `e2e-editor-leaver-${stamp}@demo.buspilot.test`
+  const leaverId = await ensureStaff(email, 'editor')
+  try {
+    await openDrivers(page)
+    await expect(page.locator(`[data-testid="office-staff-row"][data-user-id="${ownerId}"]`).getByTestId('remove-staff')).toHaveCount(0)
+    const row = page.locator(`[data-testid="office-staff-row"][data-user-id="${leaverId}"]`)
+    await expect(row.getByTestId('staff-role')).toHaveText('編集者')
+    await row.getByTestId('remove-staff').click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('車両アプリにログインできなくなります')
+    await dialog.getByRole('button', { name: '削除' }).click()
+    await expect(row).toBeHidden()
+    expect(await select('staff_role', `user_id=eq.${leaverId}`)).toHaveLength(0)
+  }
+  finally {
+    await deleteUser(leaverId)
   }
 })
 

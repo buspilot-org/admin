@@ -57,7 +57,7 @@ async function answerOf(error: unknown): Promise<Record<string, unknown> | null>
 
 async function invite() {
   const operatorId = op.currentId.value
-  if (!operatorId || !valid.value) return
+  if (!operatorId || !valid.value || busy.value) return
   busy.value = true
   problem.value = null
   const { data, error } = await supabase.functions.invoke('invite-staff', {

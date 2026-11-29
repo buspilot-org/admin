@@ -647,28 +647,28 @@ isOneToOne: false
                   ]
                 },"staff_profile": {
                   Row: {
-                    "display_name": string,"set_at_operator": string | null,"set_by_self": boolean,"updated_at": string,"user_id": string
+                    "display_name": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "display_name": string,"set_at_operator"?: string | null,"set_by_self"?: boolean,"updated_at"?: string,"user_id": string
+                    "display_name": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "display_name"?: string,"set_at_operator"?: string | null,"set_by_self"?: boolean,"updated_at"?: string,"user_id"?: string
+                    "display_name"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"staff_role": {
                   Row: {
-                    "created_at": string,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"user_id": string
+                    "created_at": string,"display_name": string | null,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"user_id": string
+                    "created_at"?: string,"display_name"?: string | null,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"operator_id"?: string,"role"?: Database["public"]['Enums']["staff_role_kind"],"user_id"?: string
+                    "created_at"?: string,"display_name"?: string | null,"operator_id"?: string,"role"?: Database["public"]['Enums']["staff_role_kind"],"user_id"?: string
                   }
                   Relationships: [
                     {

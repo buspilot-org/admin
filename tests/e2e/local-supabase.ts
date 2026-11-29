@@ -183,8 +183,8 @@ export async function riderDevice(): Promise<string> {
 }
 
 /**
- * Sets or clears a staff member's display name (staff_profile, server#32) as
- * if they had set it themselves. Test accounts only.
+ * Sets or clears a staff member's own display name (staff_profile,
+ * server#32) as if they had set it themselves. Test accounts only.
  */
 export async function setStaffName(userId: string, name: string | null) {
   if (name === null) {
@@ -194,8 +194,13 @@ export async function setStaffName(userId: string, name: string | null) {
   await api('/rest/v1/staff_profile?on_conflict=user_id', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates' },
-    body: JSON.stringify({ user_id: userId, display_name: name, set_by_self: true, set_at_operator: null }),
+    body: JSON.stringify({ user_id: userId, display_name: name }),
   })
+}
+
+/** Clears the name the demo operator gave a test account (staff_role.display_name). */
+export async function clearGivenName(userId: string) {
+  await api(`/rest/v1/staff_role?operator_id=eq.${OPERATOR_ID}&user_id=eq.${userId}`, { method: 'PATCH', body: JSON.stringify({ display_name: null }) })
 }
 
 /** The user id for an email (admin API), or null. */

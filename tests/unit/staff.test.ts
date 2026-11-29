@@ -54,6 +54,7 @@ describe('invitations', () => {
     expect(inviteOutcome({ status: 'already_staff' })).toBe('alreadyStaff')
     expect(inviteOutcome({ error: 'not_allowed' })).toBe('notAllowed')
     expect(inviteOutcome({ error: 'rate_limited' })).toBe('rateLimited')
+    expect(inviteOutcome({ error: 'not_signed_in' })).toBe('notSignedIn')
     expect(inviteOutcome({ error: 'invalid_request', field: 'email' })).toBe('invalidEmail')
     expect(inviteOutcome({ error: 'invalid_request', field: 'role' })).toBe('invalid')
     expect(inviteOutcome({ error: 'failed' })).toBe('failed')
