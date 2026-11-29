@@ -12,6 +12,8 @@ export interface ChecklistFull {
   name: unknown
   moment: ChecklistMoment
   template: string | null
+  /** Alcohol check only: short (self-declaration) or full (legal record). */
+  template_kind: string | null
   active: boolean
   sort_order: number
   checklist_item: ChecklistItemRow[]
@@ -191,7 +193,7 @@ async function save() {
     <v-card :title="checklist ? t('checklists.edit') : t('checklists.new')" data-testid="checklist-dialog">
       <v-card-text>
         <v-alert v-if="isTemplate" type="info" variant="tonal" density="compact" class="mb-4" icon="mdi-glass-wine" data-testid="alcohol-info">
-          {{ moment === 'shift_start' ? t('checklists.alcoholInfo') : t('checklists.alcoholInfoEnd') }}
+          {{ checklist?.template_kind === 'short' ? t('checklists.alcoholInfoShort') : moment === 'shift_start' ? t('checklists.alcoholInfo') : t('checklists.alcoholInfoEnd') }}
         </v-alert>
         <I18nTextField v-model="name" :languages="op.languages.value" :label="t('checklists.name')" required />
         <v-select

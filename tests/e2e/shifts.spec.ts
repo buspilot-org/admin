@@ -156,13 +156,14 @@ test('connect a phone: the setup QR code for the operator', async ({ page }) => 
 test('checklists: the alcohol check template and a checklist of our own', async ({ page }) => {
   await open(page, '/checklists', 'チェックリスト')
 
-  // The built-in alcohol check (if this operator has none yet).
-  const template = page.getByTestId('alcohol-template')
-  // Loaded: the template offer, or the operator's checklists.
-  await expect(template.or(page.getByTestId('checklist-row').first())).toBeVisible()
-  if (await template.isVisible()) {
-    await template.getByTestId('add-alcohol-check').click()
-    await expect(template).toBeHidden()
+  // The built-in alcohol check (if this operator has none yet; the full
+  // record is the default kind, alcohol-check.spec.ts covers the short one).
+  const setting = page.getByTestId('alcohol-setting')
+  await expect(setting).toBeVisible()
+  const add = setting.getByRole('button', { name: 'アルコールチェックを追加' })
+  if (await add.isVisible()) {
+    await add.click()
+    await expect(add).toBeHidden()
   }
   const alcohol = page.getByTestId('checklist-row').filter({ hasText: '乗務前アルコールチェック' })
   await expect(alcohol).toContainText('アルコールチェック・1年保存')
