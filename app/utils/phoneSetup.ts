@@ -33,7 +33,8 @@ export function positionsUrlFrom(config: { positionsUrl?: unknown, traccarUrl?: 
 
 const isLocal = (url: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
 
-function checkUrl(value: string): 'ok' | 'http' | 'bad' {
+/** 'ok' for https, 'http' for http on this computer (debug builds of the app only), else 'bad'. */
+export function checkUrl(value: string): 'ok' | 'http' | 'bad' {
   try {
     const url = new URL(value)
     if (url.protocol === 'https:') return 'ok'

@@ -1107,6 +1107,9 @@ isOneToOne: false
 "end_shift":
 { Args: { "p_shift_id": string }; Returns: Json
                            },
+"issue_vehicle_phone_id":
+{ Args: { "p_replace"?: boolean,"p_vehicle_id": string }; Returns: string
+                           },
 "join_shift":
 { Args: { "p_shift_id": string }; Returns: Json
                            },

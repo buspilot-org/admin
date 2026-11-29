@@ -4,6 +4,9 @@
 // to, so only the Buspilot team sets it (column privilege in the schema);
 // editors see it read-only, and only for vehicles with an installed tracker
 // (no sign-in, or an ID already set). The screen never says "Traccar".
+// A phone that stays in a bus gets its ID from Office instead (BusPhoneDialog,
+// server#50): the table shows "bus phone" for such IDs, never the ID, since
+// it is the credential for the bus's location.
 // "Sign-in required" (server#29): positions only from the phone of an open
 // shift. Only owners switch it (trigger in the schema); editors see it.
 import type { Database } from '~/types/database.types'
@@ -92,6 +95,19 @@ function openDrivers(v: VehicleRow) {
 // "Connect a phone" (setup QR code for the vehicle app)
 const phoneDialog = ref(false)
 
+// "Connect a phone that stays in this bus" (per vehicle without sign-in)
+const busPhoneDialog = ref(false)
+const busPhoneVehicle = ref<VehicleRow | null>(null)
+function openBusPhone(v: VehicleRow) {
+  busPhoneVehicle.value = v
+  busPhoneDialog.value = true
+}
+// The dialog's vehicle follows reloads (its ID changes when the code is made or replaced).
+watch(vehicles, (list) => {
+  const current = busPhoneVehicle.value
+  if (current) busPhoneVehicle.value = list.find(v => v.id === current.id) ?? current
+})
+
 // Dialog
 const dialog = ref(false)
 const editing = ref<VehicleRow | null>(null)
@@ -163,7 +179,8 @@ async function save() {
             <td>{{ v.name }}</td>
             <td class="tabular">{{ v.capacity ?? '—' }}</td>
             <td v-if="showTrackers" class="tabular" data-testid="vehicle-tracker">
-              <span v-if="v.traccar_device_id">{{ v.traccar_device_id }}</span>
+              <span v-if="isBusPhoneId(v.traccar_device_id)" data-testid="vehicle-bus-phone">{{ t('vehicles.busPhone') }}</span>
+              <span v-else-if="v.traccar_device_id">{{ v.traccar_device_id }}</span>
               <span v-else-if="hasTracker(v)" class="text-medium-emphasis">{{ t('vehicles.trackerNotSet') }}</span>
               <template v-else>
                 <span class="text-medium-emphasis" aria-hidden="true">—</span>
@@ -185,7 +202,19 @@ async function save() {
               </div>
             </td>
             <td><v-icon :icon="v.active ? 'mdi-check' : 'mdi-minus'" :aria-label="v.active ? t('common.yes') : t('common.no')" /></td>
-            <td class="text-right"><v-btn size="small" variant="text" icon="mdi-pencil" :aria-label="t('common.edit')" @click="openDialog(v)" /></td>
+            <td class="text-right text-no-wrap">
+              <v-btn
+                v-if="!v.sign_in_required"
+                size="small"
+                variant="text"
+                icon="mdi-qrcode"
+                :aria-label="t('vehicles.connectBusPhone')"
+                :title="t('vehicles.connectBusPhone')"
+                data-testid="connect-bus-phone"
+                @click="openBusPhone(v)"
+              />
+              <v-btn size="small" variant="text" icon="mdi-pencil" :aria-label="t('common.edit')" @click="openDialog(v)" />
+            </td>
           </tr>
         </tbody>
       </v-table>
@@ -193,6 +222,7 @@ async function save() {
     <EmptyState v-else-if="!loading" icon="mdi-bus" :title="t('vehicles.empty')" />
 
     <PhoneSetupDialog v-model="phoneDialog" />
+    <BusPhoneDialog v-model="busPhoneDialog" :vehicle="busPhoneVehicle" @changed="reload" />
     <DriverVehicleDialog v-model="driverDialog" :vehicle="driverVehicle" :drivers="drivers" :assigned="driverVehicle ? driversOf(driverVehicle) : []" :label-of="driverLabel" @saved="reload" />
 
     <v-dialog v-model="dialog" max-width="480">
@@ -202,7 +232,7 @@ async function save() {
           <v-text-field v-model="capacity" type="number" min="1" :label="t('vehicles.capacity')" />
           <v-text-field
             v-if="dialogHasTracker"
-            :model-value="editing?.traccar_device_id ?? ''"
+            :model-value="isBusPhoneId(editing?.traccar_device_id) ? t('vehicles.busPhone') : (editing?.traccar_device_id ?? '')"
             :label="t('vehicles.trackerId')"
             :placeholder="t('vehicles.trackerNotSet')"
             :hint="t('vehicles.trackerHint')"
