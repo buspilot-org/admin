@@ -83,6 +83,16 @@ const routeVisibility = (r: RouteRow) => r.visibility ?? op.operator.value?.defa
 
 // Invite codes
 const createOpen = ref(false)
+// The code being reissued: the invite dialog confirms, then shows the new code.
+const reissuing = ref<CodeRow | null>(null)
+function openCreate() {
+  reissuing.value = null
+  createOpen.value = true
+}
+function openReissue(c: CodeRow) {
+  reissuing.value = c
+  createOpen.value = true
+}
 const revoking = ref<CodeRow | null>(null)
 const revokeOpen = computed({ get: () => !!revoking.value, set: (v) => {
   if (!v) {
@@ -182,7 +192,7 @@ async function deleteAudience() {
           <v-card border flat>
             <v-card-item :title="t('invite.title')" :subtitle="t('invite.subtitle')">
               <template #append>
-                <v-btn color="primary" prepend-icon="mdi-qrcode-plus" data-testid="invite-new" @click="createOpen = true">{{ t('invite.new') }}</v-btn>
+                <v-btn color="primary" prepend-icon="mdi-qrcode-plus" data-testid="invite-new" @click="openCreate">{{ t('invite.new') }}</v-btn>
               </template>
             </v-card-item>
             <v-table density="compact" data-testid="invite-table">
@@ -204,6 +214,7 @@ async function deleteAudience() {
                   <td class="tabular">{{ c.uses }}<template v-if="c.max_uses !== null"> / {{ c.max_uses }}</template></td>
                   <td><v-chip size="small" variant="tonal" :color="statusColor[inviteStatus(c)]">{{ t(`invite.statuses.${inviteStatus(c)}`) }}</v-chip></td>
                   <td class="text-right">
+                    <v-btn v-if="canReissueInvite(c)" size="small" variant="text" prepend-icon="mdi-refresh" data-testid="invite-reissue" :aria-label="t('invite.reissueFor', { label: c.label || fmtDate(c.created_at) })" @click="openReissue(c)">{{ t('invite.reissue') }}</v-btn>
                     <v-btn v-if="!c.revoked_at" size="small" variant="text" color="error" @click="revoking = c">{{ t('invite.revoke') }}</v-btn>
                   </td>
                 </tr>
@@ -214,7 +225,7 @@ async function deleteAudience() {
         </v-col>
       </v-row>
 
-      <InviteCodeDialog v-model="createOpen" :audience-id="audience.id" :audience-name="text(audience.name)" @created="reload" />
+      <InviteCodeDialog v-model="createOpen" :audience-id="audience.id" :audience-name="text(audience.name)" :reissue="reissuing" @created="reload" />
 
       <ConfirmDialog v-model="revokeOpen" :title="t('invite.revokeTitle')" :text="t('invite.revokeText')" :confirm-label="t('invite.revoke')" :busy="busy" @confirm="revoke">
         <v-card-text class="pt-0">

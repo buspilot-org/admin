@@ -35,3 +35,33 @@ export async function revokeInviteCode(client: RevokeRpc, inviteCodeId: string, 
   if (error) throw error
   return data ?? 0
 }
+
+/** Codes that can be reissued: not revoked and not expired (the server refuses those). */
+export function canReissueInvite(
+  code: { revoked_at: string | null, expires_at: string | null, max_uses: number | null, uses: number },
+  now: Date = new Date(),
+): boolean {
+  const status = inviteStatus(code, now)
+  return status === 'active' || status === 'used_up'
+}
+
+/** The code the invite dialog reissues (a row of the invite code table). */
+export interface ReissueTarget { id: string, label: string | null, expires_at: string | null, created_at: string }
+
+interface ReissueRpc {
+  rpc: (fn: 'reissue_invite_code', args: { p_invite_code_id: string }) => PromiseLike<{ data: { invite_code_id: string, code: string }[] | null, error: unknown }>
+}
+
+/**
+ * Replaces a code with a new one with the same audience, label, expiry and
+ * maximum uses, and revokes the old code, in one server transaction
+ * (`reissue_invite_code`). Riders who joined with the old code stay. Resolves
+ * to the new plain code, which is shown only this once.
+ */
+export async function reissueInviteCode(client: ReissueRpc, inviteCodeId: string): Promise<{ inviteCodeId: string, code: string }> {
+  const { data, error } = await client.rpc('reissue_invite_code', { p_invite_code_id: inviteCodeId })
+  if (error) throw error
+  const row = data?.[0]
+  if (!row) throw new Error('reissue_invite_code returned no code')
+  return { inviteCodeId: row.invite_code_id, code: row.code }
+}
