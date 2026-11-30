@@ -887,17 +887,16 @@
     "deleteText": "The print date and scan counts are deleted. The sheet on the wall keeps working, but its scans are no longer counted.",
     "codes": "Current codes",
     "codesHint": "If a sheet hangs in the wrong place or someone put it up without asking, you can change the code.",
-    "sheetCount": "{n} sheets",
+    "sheetCount": "no sheets | 1 sheet | {n} sheets",
     "newCode": "Change the code",
     "newCodeTitle": "Change the code of “{name}”?",
-    "newCodeText": "The {n} sheets printed with the current code ({address}) will no longer show anything when scanned. This cannot be undone. Print new sheets with the new code and replace the old ones.",
+    "newCodeText": "The sheet printed with the current code ({address}) will no longer show anything when scanned. This cannot be undone. Print a new sheet with the new code and replace the old one. | The {n} sheets printed with the current code ({address}) will no longer show anything when scanned. This cannot be undone. Print new sheets with the new code and replace the old ones.",
     "newCodeConfirm": "Change it",
     "newCodeDone": "New code: {address}",
     "dialogTitle": "Print a QR code",
-    "dialogFor": "QR code for {for}",
     "labelField": "Where will it hang?",
     "labelHint": "For example: Lobby, 1F. Tells your sheets apart in the scan counts; also printed small at the bottom of the sheet.",
-    "create": "Make the sheet",
+    "create": "Get the sheet ready",
     "createFailed": "The sheet could not be made.",
     "size": "Size",
     "sizes": {
@@ -916,6 +915,6 @@
     "png": "Save the QR code only (PNG)",
     "previewHint": "When printing, choose actual size (100 %), not \"fit to page\".",
     "previewLabel": "Preview of the printed sheet",
-    "printedOn": "printed {date}"
+    "newCodeTextNone": "Nothing has been printed with the current code ({address}) yet. After the change, the current code no longer works. This cannot be undone."
   }
 }

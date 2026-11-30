@@ -533,7 +533,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"label"?: string | null,"operator_id": string,"route_id"?: string | null,"stop_id"?: string | null
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"label"?: string | null,"operator_id": string,"route_id"?: string | null,"stop_id"?: string | null
                   }
                   Update: {
                     "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"label"?: string | null,"operator_id"?: string,"route_id"?: string | null,"stop_id"?: string | null

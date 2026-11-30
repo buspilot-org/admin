@@ -66,6 +66,10 @@ describe('line breaking', () => {
     expect(breakPieces('来るか、スマホ')).toEqual(['来', 'る', 'か、', 'ス', 'マ', 'ホ'])
   })
 
+  it('keeps opening brackets with the character after them', () => {
+    expect(breakPieces('駅「三宮」前')).toEqual(['駅', '「三', '宮」', '前'])
+  })
+
   it('breaks English between words', () => {
     const width = (s: string) => s.length
     expect(wrapLines('See when the bus comes, on your phone', 16, width)).toEqual(['See when the bus', 'comes, on your', 'phone'])

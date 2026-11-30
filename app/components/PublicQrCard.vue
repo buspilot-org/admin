@@ -32,6 +32,13 @@ const codes = shallowRef<CodeRow[]>([])
 const sheets = shallowRef<SheetRow[]>([])
 const scans = shallowRef<ScanRow[]>([])
 const loadError = ref<string | null>(null)
+/** Stop codes that work through another public route (asked only on a route that is not public). */
+const liveElsewhere = shallowRef<Set<string>>(new Set())
+const today = ref('')
+// Each load() gets a number; an answer to an older load is dropped.
+let generation = 0
+/** PostgREST returns at most this many rows per request (max_rows). */
+const PAGE = 1000
 
 const dialog = ref(false)
 const target = ref<PrintTarget | null>(null)
@@ -44,8 +51,27 @@ const busy = ref(false)
 
 const stopIds = computed(() => props.stops.map(s => s.id))
 
+/** All scan rows of [ids], page by page (one row per sheet and day, so they add up). */
+async function loadScans(ids: string[]): Promise<ScanRow[]> {
+  const rows: ScanRow[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from('print_sheet_scan')
+      .select('sheet_id, day, scans')
+      .in('sheet_id', ids)
+      .order('sheet_id')
+      .order('day')
+      .range(from, from + PAGE - 1)
+    if (error) throw error
+    rows.push(...data)
+    if (data.length < PAGE) return rows
+  }
+}
+
 async function load() {
+  const gen = ++generation
   loadError.value = null
+  today.value = dateInTimeZone(new Date(), op.timezone.value)
   // Sheets and codes of the route and of its stops (a stop's sheets show on
   // every route that serves it). UUIDs only, so the filter is safe to build.
   const filter = [`route_id.eq.${props.routeId}`, ...(stopIds.value.length ? [`stop_id.in.(${stopIds.value.join(',')})`] : [])].join(',')
@@ -53,27 +79,39 @@ async function load() {
     supabase.from('public_code').select('*').or(filter).is('revoked_at', null),
     supabase.from('print_sheet').select('*').or(filter).order('created_at', { ascending: false }),
   ])
+  if (gen !== generation) return
   if (c.error || s.error) {
     loadError.value = (c.error ?? s.error)!.message
     return
   }
-  codes.value = c.data
-  sheets.value = s.data
-  if (s.data.length === 0) {
-    scans.value = []
-    return
+  try {
+    // On a route that is not public, a stop's code still works while another
+    // public route serves the stop (server: public_routes_of_stop).
+    const stopCodes = isPublic.value ? [] : c.data.filter(x => x.stop_id).map(x => x.code)
+    const [rows, live] = await Promise.all([
+      s.data.length ? loadScans(s.data.map(x => x.id)) : Promise.resolve([]),
+      Promise.all(stopCodes.map(async (code) => {
+        const { data, error } = await supabase.rpc('resolve_public_code', { p_code: code })
+        if (error) throw error
+        return data.length > 0 ? code : null
+      })),
+    ])
+    if (gen !== generation) return
+    codes.value = c.data
+    sheets.value = s.data
+    scans.value = rows
+    liveElsewhere.value = new Set(live.filter((x): x is string => !!x))
   }
-  const sc = await supabase.from('print_sheet_scan').select('sheet_id, day, scans').in('sheet_id', s.data.map(x => x.id))
-  if (sc.error) {
-    loadError.value = sc.error.message
-    return
+  catch (err) {
+    if (gen === generation) loadError.value = err instanceof Error ? err.message : String((err as { message?: string }).message ?? err)
   }
-  scans.value = sc.data
 }
-watch(() => [props.routeId, stopIds.value.join(','), op.operator.value?.id], load, { immediate: true })
+watch(() => [props.routeId, stopIds.value.join(','), op.operator.value?.id, isPublic.value], load, { immediate: true })
 
 const activeCodes = computed(() => new Set(codes.value.map(c => c.code)))
-const today = computed(() => dateInTimeZone(new Date(), op.timezone.value))
+/** Codes whose page is shown now: all of them on a public route, else stop codes that another public route keeps. */
+const liveCodes = computed(() => new Set(codes.value.filter(c => isPublic.value || liveElsewhere.value.has(c.code)).map(c => c.code)))
+const stateOf = (row: SheetRow) => sheetState(row.code, activeCodes.value, liveCodes.value.has(row.code))
 const summary = computed(() => summarizeScans(scans.value, today.value))
 const empty: ScanSummary = { last7: 0, last30: 0, total: 0, days: [] }
 const stopName = computed(() => new Map(props.stops.map(s => [s.id, s.name])))
@@ -100,7 +138,7 @@ function printNew(tg: PrintTarget, label: string | null = null) {
 function printAgain(row: SheetRow) {
   const tg = targetOf(row)
   if (!tg) return
-  if (sheetState(row.code, activeCodes.value, isPublic.value) === 'retired') {
+  if (stateOf(row) === 'retired') {
     // The old code is gone for good: a new sheet with the new code, same place.
     printNew(tg, row.label)
     return
@@ -136,11 +174,15 @@ async function revoke() {
 }
 
 const sheetsOfCode = (code: string) => sheets.value.filter(s => s.code === code).length
+function revokeText(row: CodeRow): string {
+  const n = sheetsOfCode(row.code)
+  return n > 0 ? t('publicQr.newCodeText', { address: address(row), n }, n) : t('publicQr.newCodeTextNone', { address: address(row) })
+}
 const codeName = (row: CodeRow) => (row.route_id ? text(props.routeName) : text(stopName.value.get(row.stop_id ?? '')))
 // Codes in the order of the page: the route, then its stops.
 const sortedCodes = computed(() => {
   const order = new Map<string, number>([[props.routeId, -1], ...props.stops.map((s, i) => [s.id, i] as [string, number])])
-  return [...codes.value].sort((a, b) => (order.get(a.route_id ?? a.stop_id ?? '') ?? 999) - (order.get(b.route_id ?? b.stop_id ?? '') ?? 999))
+  return codes.value.filter(c => liveCodes.value.has(c.code)).sort((a, b) => (order.get(a.route_id ?? a.stop_id ?? '') ?? 999) - (order.get(b.route_id ?? b.stop_id ?? '') ?? 999))
 })
 const stateColor = { working: 'success', retired: 'default', not_public: 'warning' } as const
 const printedDate = (row: SheetRow) => dateInTimeZone(new Date(row.created_at), op.timezone.value)
@@ -198,8 +240,8 @@ const printedDate = (row: SheetRow) => dateInTimeZone(new Date(row.created_at), 
                 <td class="tabular text-end">{{ (summary.get(row.id) ?? empty).last30 }}</td>
                 <td class="tabular text-end" data-testid="sheet-total">{{ (summary.get(row.id) ?? empty).total }}</td>
                 <td>
-                  <v-chip size="small" variant="tonal" :color="stateColor[sheetState(row.code, activeCodes, isPublic)]" data-testid="sheet-state">
-                    {{ t(`publicQr.state.${sheetState(row.code, activeCodes, isPublic)}`) }}
+                  <v-chip size="small" variant="tonal" :color="stateColor[stateOf(row)]" data-testid="sheet-state">
+                    {{ t(`publicQr.state.${stateOf(row)}`) }}
                   </v-chip>
                 </td>
                 <td class="text-end text-no-wrap">
@@ -211,7 +253,7 @@ const printedDate = (row: SheetRow) => dateInTimeZone(new Date(row.created_at), 
                       <v-list-item
                         v-if="isPublic && targetOf(row)"
                         prepend-icon="mdi-printer"
-                        :title="t(sheetState(row.code, activeCodes, isPublic) === 'retired' ? 'publicQr.reprint' : 'publicQr.printAgain')"
+                        :title="t(stateOf(row) === 'retired' ? 'publicQr.reprint' : 'publicQr.printAgain')"
                         @click="printAgain(row)"
                       />
                       <v-list-item prepend-icon="mdi-chart-bar" :title="t('publicQr.perDay')" @click="perDay = row" />
@@ -226,14 +268,14 @@ const printedDate = (row: SheetRow) => dateInTimeZone(new Date(row.created_at), 
         </template>
       </template>
 
-      <template v-if="isPublic && sortedCodes.length > 0">
+      <template v-if="sortedCodes.length > 0">
         <div class="text-subtitle-2 mt-6 mb-1">{{ t('publicQr.codes') }}</div>
         <p class="text-body-2 mb-2">{{ t('publicQr.codesHint') }}</p>
         <v-list density="compact" class="py-0" data-testid="public-codes">
           <v-list-item v-for="c in sortedCodes" :key="c.code" class="px-0">
             <v-list-item-title>{{ codeName(c) }}</v-list-item-title>
             <v-list-item-subtitle>
-              <span class="tabular">{{ address(c) }}</span> · {{ t('publicQr.sheetCount', { n: sheetsOfCode(c.code) }) }}
+              <span class="tabular">{{ address(c) }}</span> · {{ t('publicQr.sheetCount', sheetsOfCode(c.code)) }}
             </v-list-item-subtitle>
             <template #append>
               <v-btn variant="text" size="small" prepend-icon="mdi-refresh" :data-testid="`revoke-${c.code}`" @click="toRevoke = c">{{ t('publicQr.newCode') }}</v-btn>
@@ -283,7 +325,7 @@ const printedDate = (row: SheetRow) => dateInTimeZone(new Date(row.created_at), 
     <ConfirmDialog
       :model-value="!!toRevoke"
       :title="toRevoke ? t('publicQr.newCodeTitle', { name: codeName(toRevoke) }) : ''"
-      :text="toRevoke ? t('publicQr.newCodeText', { address: address(toRevoke), n: sheetsOfCode(toRevoke.code) }) : ''"
+      :text="toRevoke ? revokeText(toRevoke) : ''"
       :confirm-label="t('publicQr.newCodeConfirm')"
       :busy="busy"
       @update:model-value="toRevoke = null"

@@ -85,7 +85,8 @@ function drawPreview() {
   canvas.height = Math.round(PREVIEW_WIDTH * (h / w) * ratio)
   canvas.style.width = `${PREVIEW_WIDTH}px`
   canvas.style.height = `${PREVIEW_WIDTH * (h / w)}px`
-  drawSheet(canvas.getContext('2d')!, s, (PREVIEW_WIDTH * ratio) / w)
+  const ctx = canvas.getContext('2d')
+  if (ctx) drawSheet(ctx, s, (PREVIEW_WIDTH * ratio) / w)
 }
 watch([spec, preview], () => nextTick(drawPreview))
 
@@ -101,7 +102,7 @@ async function create() {
       route_id: target.kind === 'route' ? target.id : null,
       stop_id: target.kind === 'stop' ? target.id : null,
       label: label.value.trim() || null,
-    } as Database['public']['Tables']['print_sheet']['Insert'])
+    })
     .select('id, code, label, created_at')
     .single()
   busy.value = false
@@ -111,9 +112,10 @@ async function create() {
 }
 
 /**
- * Runs [make] with the logo; if the canvas cannot be read because the logo
- * came without CORS headers, once more without the logo (the operator's name
- * is on the sheet anyway).
+ * Runs [make] with the logo; if the browser refuses to read the canvas
+ * because of the logo (SecurityError: a cross-origin image, which
+ * crossOrigin='anonymous' should prevent), once more without it (the
+ * operator's name is on the sheet anyway). Other errors are reported.
  */
 async function withoutTaint<T>(make: (s: SheetSpec) => Promise<T>): Promise<T | null> {
   const s = spec.value
@@ -122,7 +124,7 @@ async function withoutTaint<T>(make: (s: SheetSpec) => Promise<T>): Promise<T | 
     return await make(s)
   }
   catch (err) {
-    if (!s.logo) throw err
+    if (!s.logo || (err as { name?: string })?.name !== 'SecurityError') throw err
     logo.value = null
     return make({ ...s, logo: null })
   }
@@ -248,7 +250,9 @@ const sizeMm = computed(() => SHEET_SIZES[size.value])
     </v-card>
 
     <Teleport v-if="printUrl" to="body">
-      <div class="print-sheet print-sheet--image">
+      <!-- Clipped 0.5 mm short of the page: an image exactly the page height
+           can make browsers add an empty second page. -->
+      <div class="print-sheet print-sheet--image" :style="{ height: `${sizeMm.h - 0.5}mm`, overflow: 'hidden' }">
         <img :src="printUrl" alt="" :style="{ width: `${sizeMm.w}mm`, height: `${sizeMm.h}mm` }">
       </div>
     </Teleport>

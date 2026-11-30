@@ -118,12 +118,13 @@ export type SheetState = 'working' | 'retired' | 'not_public'
 
 /**
  * 'retired': its code was replaced (revoke_public_code), so the sheet shows
- * "not found" for good. 'not_public': the code is fine but the route is not
- * public (any more), so the page is not shown until it is public again.
+ * "not found" for good. 'not_public': the code is fine but its page is not
+ * shown (the route is not public, or for a stop no public route serves it),
+ * until it is public again.
  */
-export function sheetState(sheetCode: string, activeCodes: ReadonlySet<string>, isPublic: boolean): SheetState {
+export function sheetState(sheetCode: string, activeCodes: ReadonlySet<string>, shown: boolean): SheetState {
   if (!activeCodes.has(sheetCode)) return 'retired'
-  return isPublic ? 'working' : 'not_public'
+  return shown ? 'working' : 'not_public'
 }
 
 // ---------------------------------------------------------------------------
@@ -142,7 +143,7 @@ export function imagePdf(opts: { pageWidthMm: number, pageHeightMm: number, pixe
   const w = +(opts.pageWidthMm * MM_TO_PT).toFixed(2)
   const h = +(opts.pageHeightMm * MM_TO_PT).toFixed(2)
   const enc = new TextEncoder()
-  const content = enc.encode(`q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q\n`)
+  const content = enc.encode(`q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`)
   // PDF text strings: ASCII only here; anything else would need UTF-16.
   const title = (opts.title ?? '').replace(/[^\x20-\x7E]/g, '').replace(/[()\\]/g, '\\$&')
 
@@ -155,7 +156,7 @@ export function imagePdf(opts: { pageWidthMm: number, pageHeightMm: number, pixe
       opts.deflated,
       '\nendstream',
     ],
-    [`<< /Length ${content.length} >>\nstream\n`, content, 'endstream'],
+    [`<< /Length ${content.length} >>\nstream\n`, content, '\nendstream'],
     [`<< /Title (${title}) /Producer (Buspilot Office) >>`],
   ]
 
@@ -215,28 +216,41 @@ const CJK = /[、-ヿ㐀-鿿가-힯豈-﫿＀-￯]/
 // Characters that must not start a line (Japanese kinsoku, the common ones).
 const NO_START = /^[、。，．・：；？！ー）」』】〕〉》”’ぁぃぅぇぉっゃゅょァィゥェォッャュョ,.)!?:;]/
 
+// Characters that must not end a line: opening brackets.
+const NO_END = /^[（「『【〔〈《“‘(]$/
+
 /** Splits [text] into breakable pieces: CJK characters one by one, other words with their trailing space. */
 export function breakPieces(text: string): string[] {
   const pieces: string[] = []
   let word = ''
+  let open = ''
   for (const ch of text) {
-    if (CJK.test(ch)) {
+    if (NO_END.test(ch)) {
+      // Kinsoku: an opening bracket stays with the character after it.
+      if (word) pieces.push(word)
+      word = ''
+      open += ch
+    }
+    else if (CJK.test(ch)) {
       if (word) pieces.push(word)
       word = ''
       // Kinsoku: keep closing punctuation with the character before it.
-      if (NO_START.test(ch) && pieces.length > 0) pieces[pieces.length - 1] += ch
-      else pieces.push(ch)
+      if (!open && NO_START.test(ch) && pieces.length > 0) pieces[pieces.length - 1] += ch
+      else pieces.push(open + ch)
+      open = ''
     }
     else if (ch === ' ') {
-      word += ch
+      word = open + word + ch
+      open = ''
       pieces.push(word)
       word = ''
     }
     else {
-      word += ch
+      word = open + word + ch
+      open = ''
     }
   }
-  if (word) pieces.push(word)
+  if (word || open) pieces.push(word + open)
   return pieces
 }
 
