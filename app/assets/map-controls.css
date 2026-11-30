@@ -22,7 +22,9 @@
   border-top: 1px solid var(--bp-border);
 }
 
-.maplibregl-ctrl button .maplibregl-ctrl-icon {
+/* Only the controls we use get a mask; another MapLibre control keeps its
+   own image until it gets one here too. */
+.maplibregl-ctrl button:is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out) .maplibregl-ctrl-icon {
   background-color: var(--bp-text);
   mask-position: 50%;
   mask-repeat: no-repeat;
@@ -83,10 +85,14 @@
   border-radius: 2px;
 }
 
-.maplibregl-ctrl-attrib-button,
-.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+.maplibregl-ctrl-attrib-button {
   background-image: none;
   background-color: transparent;
+}
+
+/* The credit is open. */
+.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  background-color: var(--bp-primary-tint);
 }
 
 .maplibregl-ctrl-attrib-button::before {
@@ -109,11 +115,17 @@
 }
 
 /* High-contrast (forced colours) modes: the icons in the system button text
-   colour, as MapLibre does there. */
+   colour, as MapLibre does there; a focus outline, because these modes
+   drop the box-shadow ring. */
 @media (forced-colors: active) {
-  .maplibregl-ctrl button .maplibregl-ctrl-icon,
+  .maplibregl-ctrl button:is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out) .maplibregl-ctrl-icon,
   .maplibregl-ctrl-attrib-button::before {
     forced-color-adjust: none;
     background-color: ButtonText;
+  }
+
+  .maplibregl-ctrl-group button:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
