@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import ThemeChoice from '~/components/ThemeChoice.vue'
+import { THEME_COLORS, themeColorMeta } from '~/utils/themeScript'
 
 beforeEach(async () => {
   await useNuxtApp().$i18n.setLocale('ja')
@@ -57,6 +58,31 @@ describe('ThemeChoice', () => {
     await item(wrapper, 'system').trigger('click')
     expect(document.documentElement.dataset.theme).toBeUndefined()
     expect(localStorage.getItem('buspilot_theme')).toBeNull()
+  })
+
+  it('the browser bar follows the choice, and the system again on Auto', async () => {
+    // The two tags in index.html (server/plugins/theme-color.ts).
+    const metas = themeColorMeta.map((m) => {
+      const el = document.createElement('meta')
+      el.setAttribute('name', 'theme-color')
+      el.setAttribute('content', m.content)
+      el.setAttribute('media', m.media)
+      document.head.append(el)
+      return el
+    })
+    const bar = () => metas.map(m => m.getAttribute('content'))
+    try {
+      const wrapper = await mountSuspended(ThemeChoice)
+      await item(wrapper, 'dark').trigger('click')
+      expect(bar()).toEqual([THEME_COLORS.dark, THEME_COLORS.dark])
+      await item(wrapper, 'light').trigger('click')
+      expect(bar()).toEqual([THEME_COLORS.light, THEME_COLORS.light])
+      await item(wrapper, 'system').trigger('click')
+      expect(bar()).toEqual([THEME_COLORS.light, THEME_COLORS.dark])
+    }
+    finally {
+      for (const m of metas) m.remove()
+    }
   })
 })
 
