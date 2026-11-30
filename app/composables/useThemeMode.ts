@@ -1,4 +1,5 @@
 import { useTheme } from 'vuetify'
+import { THEME_COLORS, THEME_KEY } from '~/utils/themeScript'
 
 /** Screen colours: Auto (follows the browser), light or dark. */
 export type ThemeMode = 'system' | 'light' | 'dark'
@@ -34,6 +35,12 @@ export function useThemeMode() {
     // The brand tokens (--bp-*) follow the system unless data-theme is set.
     if (next === 'system') delete document.documentElement.dataset.theme
     else document.documentElement.dataset.theme = next
+    // The browser bar (the theme-color tags in index.html, themeColorMeta):
+    // the chosen colour, or for Auto each tag's own theme by its media.
+    for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]')) {
+      const own = meta.getAttribute('media')?.includes('dark') ? 'dark' : 'light'
+      meta.content = THEME_COLORS[next === 'system' ? own : next]
+    }
     try {
       if (next === 'system') localStorage.removeItem(THEME_KEY)
       else localStorage.setItem(THEME_KEY, next)

@@ -2,10 +2,13 @@
 // like production (static build, _headers with the CSP).
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import brand from '../../app/assets/brand/colors.json' with { type: 'json' }
 import { E2E_LOGIN_EMAIL } from './local-supabase'
 import { signIn } from './sign-in'
 
 const shots = process.env.SCREENSHOTS === '1'
+// The browser bar colours (app/utils/themeScript.ts, THEME_COLORS).
+const THEME_COLORS = { light: brand.light.primary, dark: brand.dark.background }
 
 /** A screenshot for the pull request, after colour transitions settle. */
 async function shot(page: Page, name: string) {
@@ -17,6 +20,12 @@ async function shot(page: Page, name: string) {
 async function closeMenu(page: Page) {
   await page.keyboard.press('Escape')
   await expect(page.getByRole('radiogroup', { name: '画面の色' })).toBeHidden()
+}
+
+/** The browser bar colour on a light and a dark system: the first matching theme-color tag. */
+function bar(page: Page) {
+  return page.evaluate(() => (['light', 'dark'] as const).map(scheme => [...document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]')]
+    .find(m => !m.media || m.media.includes(scheme))?.content))
 }
 
 async function choose(page: Page, label: string) {
@@ -62,6 +71,9 @@ test('choose ダーク / ライト / 自動; the choice applies before the first
     new MutationObserver(() => {
       const html = document.documentElement
       if (document.body) seen.push(`html:${html.dataset.theme ?? 'none'}`)
+      // The browser bar on this light system: the first matching theme-color tag.
+      const bar = [...document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]')].find(m => !m.media || m.media.includes('light'))
+      if (document.body && bar) seen.push(`bar:${bar.content}`)
       const app = document.querySelector('.v-application')
       if (app) seen.push(app.classList.contains('v-theme--dark') ? 'app:dark' : 'app:light')
     }).observe(document, { childList: true, subtree: true, attributes: true })
@@ -70,7 +82,10 @@ test('choose ダーク / ライト / 自動; the choice applies before the first
   await expect(page.getByRole('heading', { name: '今日の運行' })).toBeVisible()
   const seen = await page.evaluate(() => (window as unknown as { seenThemes: string[] }).seenThemes)
   expect(seen.length).toBeGreaterThan(0)
-  expect(seen.filter(s => s === 'app:light' || s === 'html:none')).toEqual([])
+  expect(seen.filter(s => s === 'app:light' || s === 'html:none' || s === `bar:${THEME_COLORS.light}`)).toEqual([])
+  expect(await bar(page)).toEqual([THEME_COLORS.dark, THEME_COLORS.dark])
+  // Only the two tags from index.html: no second copies from the head manager.
+  await expect(page.locator('meta[name=theme-color]')).toHaveCount(2)
   await shot(page, 'theme-today-dark-ja')
 
   // Light on a dark system stays light.
@@ -78,6 +93,7 @@ test('choose ダーク / ライト / 自動; the choice applies before the first
   await choose(page, 'ライト')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await expect(page.locator('.v-application')).toHaveClass(/v-theme--light/)
+  expect(await bar(page)).toEqual([THEME_COLORS.light, THEME_COLORS.light])
   await closeMenu(page)
 
   // Auto again: follows the (dark) system and forgets the choice.
@@ -85,6 +101,8 @@ test('choose ダーク / ライト / 自動; the choice applies before the first
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/)
   await expect(page.locator('.v-application')).toHaveClass(/v-theme--dark/)
   expect(await page.evaluate(() => localStorage.getItem('buspilot_theme'))).toBeNull()
+  // The bar follows the system again: each tag back to its own theme.
+  expect(await bar(page)).toEqual([THEME_COLORS.light, THEME_COLORS.dark])
 
   expect(cspErrors).toEqual([])
 })

@@ -2,33 +2,48 @@
 import { describe, expect, it } from 'vitest'
 import brand from '../../app/assets/brand/colors.json'
 import { contrastRatio } from '../../app/utils/color'
-import { THEME_KEY, themeScript } from '../../app/utils/themeScript'
+import { THEME_COLORS, THEME_KEY, themeColorMeta, themeColors, themeScript } from '../../app/utils/themeScript'
 
-/** Runs the <head> script against a fake localStorage and <html>. */
+/** Runs the <head> script against a fake localStorage, <html> and the bar tags. */
 function runScript(stored: string | null | Error) {
   const dataset: Record<string, string> = {}
+  const metas = themeColorMeta.map(m => ({ ...m }))
   const localStorage = {
     getItem: () => {
       if (stored instanceof Error) throw stored
       return stored
     },
   }
-  const document = { documentElement: { dataset } }
+  const document = {
+    documentElement: { dataset },
+    querySelectorAll: (selector: string) => (selector === 'meta[name=theme-color]' ? metas : []),
+  }
   new Function('localStorage', 'document', themeScript)(localStorage, document)
-  return dataset.theme
+  return { theme: dataset.theme, bar: metas.map(m => m.content) }
 }
 
 describe('the script before the first paint', () => {
-  it('applies a stored Light or Dark', () => {
-    expect(runScript('dark')).toBe('dark')
-    expect(runScript('light')).toBe('light')
+  it('applies a stored Light or Dark, browser bar included', () => {
+    expect(runScript('dark')).toEqual({ theme: 'dark', bar: themeColors('dark') })
+    expect(runScript('light')).toEqual({ theme: 'light', bar: themeColors('light') })
   })
 
   it('leaves Auto, unknown values and blocked storage to the system', () => {
-    expect(runScript(null)).toBeUndefined()
-    expect(runScript('system')).toBeUndefined()
-    expect(runScript('"><script>')).toBeUndefined()
-    expect(runScript(new Error('SecurityError'))).toBeUndefined()
+    const auto = { theme: undefined, bar: themeColors('system') }
+    expect(runScript(null)).toEqual(auto)
+    expect(runScript('system')).toEqual(auto)
+    expect(runScript('"><script>')).toEqual(auto)
+    expect(runScript(new Error('SecurityError'))).toEqual(auto)
+  })
+
+  it('the bar: each theme\'s colour on its system setting for Auto, the chosen one for Light or Dark', () => {
+    expect(themeColorMeta).toEqual([
+      { content: THEME_COLORS.light, media: '(prefers-color-scheme: light)' },
+      { content: THEME_COLORS.dark, media: '(prefers-color-scheme: dark)' },
+    ])
+    expect(themeColors('system')).toEqual([THEME_COLORS.light, THEME_COLORS.dark])
+    expect(themeColors('dark')).toEqual([THEME_COLORS.dark, THEME_COLORS.dark])
+    expect(themeColors('light')).toEqual([THEME_COLORS.light, THEME_COLORS.light])
   })
 
   it('reads the key the choice writes', () => {
@@ -37,7 +52,7 @@ describe('the script before the first paint', () => {
 
   it('is one constant line (its CSP hash only changes when it does)', () => {
     expect(themeScript).not.toMatch(/\n|\$\{/)
-    expect(themeScript.length).toBeLessThan(200)
+    expect(themeScript.length).toBeLessThan(400)
   })
 })
 

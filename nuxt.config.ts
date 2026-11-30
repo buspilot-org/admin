@@ -60,8 +60,7 @@ export default defineNuxtConfig({
       title: 'Buspilot',
       meta: [
         { name: 'robots', content: 'noindex' },
-        { name: 'theme-color', content: brand.light.primary, media: '(prefers-color-scheme: light)' },
-        { name: 'theme-color', content: brand.dark.background, media: '(prefers-color-scheme: dark)' },
+        // The browser bar colour (theme-color): server/plugins/theme-color.ts.
       ],
       script: [{ innerHTML: themeScript, tagPosition: 'head' }],
       link: [
