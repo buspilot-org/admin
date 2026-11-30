@@ -6,7 +6,9 @@
 // - scripts from this site, plus Nuxt's one inline script (the runtime config),
 //   allowed by its SHA-256 hash, which is computed here from the built pages;
 // - API, Realtime and Storage requests to the configured Supabase project;
-// - map styles, tiles, fonts and sprites from the configured map host.
+// - map styles, tiles, fonts and sprites from the configured map host;
+// - the engine's system check (Status page), at engineUrl or, without one,
+//   the host of positionsUrl.
 // Inline styles stay allowed: Vuetify sets its theme with a <style> element
 // and style attributes.
 
@@ -63,13 +65,29 @@ const realtime = supabase.replace(/^http/, 'ws')
 // glyphs or sprites from other hosts needs those added here.
 const map = embeddedOrigin(/mapStyleUrl:"([^"]*)"/, 'mapStyleUrl (NUXT_PUBLIC_MAP_STYLE_URL)')
 
+// The engine, if the build knows it (optional: without it the Status page
+// says it is not available).
+function optionalOrigin(pattern) {
+  const url = config.match(pattern)?.[1]
+  if (!url) return null
+  try {
+    return new URL(url).origin
+  }
+  catch {
+    return null
+  }
+}
+// Like engineBaseUrl (app/utils/systemStatus.ts): a positions URL counts only
+// when it ends in /v1/positions.
+const engine = optionalOrigin(/engineUrl:"([^"]+)"/) ?? optionalOrigin(/positionsUrl:"([^"]+\/v1\/positions\/?)"/)
+
 const csp = [
   `default-src 'self'`,
   `script-src 'self' ${[...hashes].join(' ')}`,
   `style-src 'self' 'unsafe-inline'`,
   `img-src 'self' data: blob: ${supabase} ${map}`,
   `font-src 'self'`,
-  `connect-src 'self' ${supabase} ${realtime} ${map}`,
+  `connect-src 'self' ${supabase} ${realtime} ${map}${engine ? ` ${engine}` : ''}`,
   // MapLibre runs its workers from blob: URLs.
   `worker-src 'self' blob:`,
   `object-src 'none'`,
