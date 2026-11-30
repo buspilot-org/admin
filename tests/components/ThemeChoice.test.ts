@@ -28,6 +28,8 @@ describe('ThemeChoice', () => {
     expect(item(wrapper, 'system').attributes('aria-checked')).toBe('true')
     expect(item(wrapper, 'dark').attributes('aria-checked')).toBe('false')
     expect(wrapper.find('[role="radiogroup"]').attributes('aria-labelledby')).toBeTruthy()
+    // Valid inside the menu's v-list (role="list").
+    expect(wrapper.find('.theme-choice').attributes('role')).toBe('listitem')
   })
 
   it('English labels', async () => {

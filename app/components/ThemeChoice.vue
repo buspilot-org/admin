@@ -10,7 +10,8 @@ const headingId = useId()
 </script>
 
 <template>
-  <div class="theme-choice">
+  <!-- Inside the menu's v-list (role="list"): a list item holding the group. -->
+  <div class="theme-choice" role="listitem">
     <v-list-subheader :id="headingId">{{ t('theme.title') }}</v-list-subheader>
     <div role="radiogroup" :aria-labelledby="headingId">
       <v-list-item

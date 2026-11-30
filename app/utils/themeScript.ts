@@ -6,4 +6,7 @@
  * this text does. Without it, or without JavaScript, the tokens follow the
  * system.
  */
+/** Where the choice is kept (localStorage of this browser). */
+export const THEME_KEY = 'buspilot_theme'
+
 export const themeScript = `try{var t=localStorage.getItem('buspilot_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`

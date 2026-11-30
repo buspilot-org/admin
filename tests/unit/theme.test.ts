@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import brand from '../../app/assets/brand/colors.json'
 import { contrastRatio } from '../../app/utils/color'
-import { themeScript } from '../../app/utils/themeScript'
+import { THEME_KEY, themeScript } from '../../app/utils/themeScript'
 
 /** Runs the <head> script against a fake localStorage and <html>. */
 function runScript(stored: string | null | Error) {
@@ -31,6 +31,10 @@ describe('the script before the first paint', () => {
     expect(runScript(new Error('SecurityError'))).toBeUndefined()
   })
 
+  it('reads the key the choice writes', () => {
+    expect(themeScript).toContain(`'${THEME_KEY}'`)
+  })
+
   it('is one constant line (its CSP hash only changes when it does)', () => {
     expect(themeScript).not.toMatch(/\n|\$\{/)
     expect(themeScript.length).toBeLessThan(200)
@@ -45,7 +49,8 @@ describe('brand colours are readable in both themes (WCAG AA, 4.5:1)', () => {
         'text on background': [c.text, c.background],
         'muted text on background': [c.textMuted, c.background],
         'primary on surface': [c.primary, c.surface],
-        'on primary (buttons, chosen menu item text)': [c.onPrimary, c.primary],
+        'on primary (buttons)': [c.onPrimary, c.primary],
+        'on secondary': [c.onPrimary, c.primaryStrong],
         'on primary tint (status chip)': [c.onPrimaryTint, c.primaryTint],
         'on accent': [c.onAccent, c.accent],
       }

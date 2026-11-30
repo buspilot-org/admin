@@ -3,8 +3,9 @@
 // Cloudflare serves the static build with these headers (Workers static
 // assets read _headers like Pages does). The Content Security Policy only
 // allows what the console needs:
-// - scripts from this site, plus Nuxt's one inline script (the runtime config),
-//   allowed by its SHA-256 hash, which is computed here from the built pages;
+// - scripts from this site, plus the build's inline scripts (Nuxt's runtime
+//   config and the screen colours script, app/utils/themeScript.ts), allowed
+//   by their SHA-256 hashes, which are computed here from the built pages;
 // - API, Realtime and Storage requests to the configured Supabase project;
 // - map styles, tiles, fonts and sprites from the configured map host;
 // - the engine's system check (Status page), at engineUrl or, without one,

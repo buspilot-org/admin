@@ -3,7 +3,6 @@ import { useTheme } from 'vuetify'
 /** Screen colours: Auto (follows the browser), light or dark. */
 export type ThemeMode = 'system' | 'light' | 'dark'
 export const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
-export const THEME_KEY = 'buspilot_theme'
 
 /**
  * The choice remembered in this browser (localStorage only, never sent).
