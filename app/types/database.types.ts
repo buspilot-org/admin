@@ -385,6 +385,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"operator_slug_history": {
+                  Row: {
+                    "operator_id": string | null,"retired_at": string,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "operator_id"?: string | null,"retired_at"?: string,"slug": string
+                  }
+                  Update: {
+                    "operator_id"?: string | null,"retired_at"?: string,"slug"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operator_slug_history_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pattern_stop": {
                   Row: {
                     "arrival_offset": number,"departure_offset": number,"dist_along_shape": number | null,"operator_id": string,"pattern_id": string,"stop_id": string,"stop_sequence": number
@@ -507,6 +527,134 @@ isOneToOne: false
       referencedColumns: ["operator_id","id"]
     }
                   ]
+                },"print_sheet": {
+                  Row: {
+                    "code": string,"created_at": string,"created_by": string | null,"id": string,"label": string | null,"operator_id": string,"route_id": string | null,"stop_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"label"?: string | null,"operator_id": string,"route_id"?: string | null,"stop_id"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"label"?: string | null,"operator_id"?: string,"route_id"?: string | null,"stop_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "print_sheet_code_fkey"
+      columns: ["code"]
+isOneToOne: false
+      referencedRelation: "public_code"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "print_sheet_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "print_sheet_operator_id_route_id_fkey"
+      columns: ["operator_id","route_id"]
+isOneToOne: false
+      referencedRelation: "route"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "print_sheet_operator_id_stop_id_fkey"
+      columns: ["operator_id","stop_id"]
+isOneToOne: false
+      referencedRelation: "stop"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "print_sheet_operator_id_stop_id_fkey"
+      columns: ["operator_id","stop_id"]
+isOneToOne: false
+      referencedRelation: "stop_location"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"print_sheet_scan": {
+                  Row: {
+                    "day": string,"operator_id": string,"scans": number,"sheet_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"operator_id": string,"scans"?: number,"sheet_id": string
+                  }
+                  Update: {
+                    "day"?: string,"operator_id"?: string,"scans"?: number,"sheet_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "print_sheet_scan_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "print_sheet_scan_sheet_id_fkey"
+      columns: ["sheet_id"]
+isOneToOne: false
+      referencedRelation: "print_sheet"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"public_code": {
+                  Row: {
+                    "code": string,"created_at": string,"kind": string,"operator_id": string | null,"revoked_at": string | null,"route_id": string | null,"stop_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"kind": string,"operator_id"?: string | null,"revoked_at"?: string | null,"route_id"?: string | null,"stop_id"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"kind"?: string,"operator_id"?: string | null,"revoked_at"?: string | null,"route_id"?: string | null,"stop_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "public_code_route_id_fkey"
+      columns: ["route_id"]
+isOneToOne: false
+      referencedRelation: "route"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "public_code_stop_id_fkey"
+      columns: ["stop_id"]
+isOneToOne: false
+      referencedRelation: "stop"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "public_code_stop_id_fkey"
+      columns: ["stop_id"]
+isOneToOne: false
+      referencedRelation: "stop_location"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"public_route_member": {
+                  Row: {
+                    "device_id": string,"joined_at": string,"operator_id": string,"route_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "device_id": string,"joined_at"?: string,"operator_id": string,"route_id": string
+                  }
+                  Update: {
+                    "device_id"?: string,"joined_at"?: string,"operator_id"?: string,"route_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "public_route_member_device_id_fkey"
+      columns: ["device_id"]
+isOneToOne: false
+      referencedRelation: "device"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "public_route_member_operator_id_route_id_fkey"
+      columns: ["operator_id","route_id"]
+isOneToOne: false
+      referencedRelation: "route"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
                 },"recent_position": {
                   Row: {
                     "accuracy_m": number | null,"device_id": string,"fix_time": string,"heading": number | null,"location": unknown,"operator_id": string,"phase": string,"received_at": string,"shift_id": string | null,"speed_kmh": number | null,"trip_instance_id": string | null,"vehicle_id": string
@@ -541,14 +689,14 @@ isOneToOne: false
                   ]
                 },"route": {
                   Row: {
-                    "active": boolean,"color": string | null,"created_at": string,"gtfs_id": string | null,"id": string,"name": NonNullable<Json>,"operator_id": string,"short_name": string | null,"slug": string | null,"sort_order": number,"text_color": string | null,"updated_at": string,"visibility": Database["public"]['Enums']["route_visibility"] | null
+                    "active": boolean,"color": string | null,"created_at": string,"gtfs_id": string | null,"id": string,"name": NonNullable<Json>,"operator_id": string,"short_name": string | null,"slug": string,"sort_order": number,"text_color": string | null,"updated_at": string,"visibility": Database["public"]['Enums']["route_visibility"] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"color"?: string | null,"created_at"?: string,"gtfs_id"?: string | null,"id"?: string,"name": NonNullable<Json>,"operator_id": string,"short_name"?: string | null,"slug"?: string | null,"sort_order"?: number,"text_color"?: string | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["route_visibility"] | null
+                    "active"?: boolean,"color"?: string | null,"created_at"?: string,"gtfs_id"?: string | null,"id"?: string,"name": NonNullable<Json>,"operator_id": string,"short_name"?: string | null,"slug"?: string,"sort_order"?: number,"text_color"?: string | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["route_visibility"] | null
                   }
                   Update: {
-                    "active"?: boolean,"color"?: string | null,"created_at"?: string,"gtfs_id"?: string | null,"id"?: string,"name"?: NonNullable<Json>,"operator_id"?: string,"short_name"?: string | null,"slug"?: string | null,"sort_order"?: number,"text_color"?: string | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["route_visibility"] | null
+                    "active"?: boolean,"color"?: string | null,"created_at"?: string,"gtfs_id"?: string | null,"id"?: string,"name"?: NonNullable<Json>,"operator_id"?: string,"short_name"?: string | null,"slug"?: string,"sort_order"?: number,"text_color"?: string | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["route_visibility"] | null
                   }
                   Relationships: [
                     {
@@ -582,6 +730,26 @@ isOneToOne: false
       columns: ["operator_id","vehicle_id"]
 isOneToOne: false
       referencedRelation: "vehicle"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"route_slug_history": {
+                  Row: {
+                    "operator_id": string,"retired_at": string,"route_id": string,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "operator_id": string,"retired_at"?: string,"route_id": string,"slug": string
+                  }
+                  Update: {
+                    "operator_id"?: string,"retired_at"?: string,"route_id"?: string,"slug"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "route_slug_history_operator_id_route_id_fkey"
+      columns: ["operator_id","route_id"]
+isOneToOne: false
+      referencedRelation: "route"
       referencedColumns: ["operator_id","id"]
     }
                   ]
@@ -739,14 +907,14 @@ isOneToOne: false
                   ]
                 },"stop": {
                   Row: {
-                    "created_at": string,"gtfs_id": string | null,"id": string,"location": unknown,"name": NonNullable<Json>,"notes": Json | null,"operator_id": string,"slug": string | null,"updated_at": string
+                    "created_at": string,"gtfs_id": string | null,"id": string,"location": unknown,"name": NonNullable<Json>,"notes": Json | null,"operator_id": string,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"gtfs_id"?: string | null,"id"?: string,"location": unknown,"name": NonNullable<Json>,"notes"?: Json | null,"operator_id": string,"slug"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"gtfs_id"?: string | null,"id"?: string,"location": unknown,"name": NonNullable<Json>,"notes"?: Json | null,"operator_id": string,"slug"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"gtfs_id"?: string | null,"id"?: string,"location"?: unknown,"name"?: NonNullable<Json>,"notes"?: Json | null,"operator_id"?: string,"slug"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"gtfs_id"?: string | null,"id"?: string,"location"?: unknown,"name"?: NonNullable<Json>,"notes"?: Json | null,"operator_id"?: string,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -774,6 +942,32 @@ isOneToOne: false
       columns: ["operator_id","trip_instance_id"]
 isOneToOne: false
       referencedRelation: "trip_instance"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"stop_slug_history": {
+                  Row: {
+                    "operator_id": string,"retired_at": string,"slug": string,"stop_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "operator_id": string,"retired_at"?: string,"slug": string,"stop_id": string
+                  }
+                  Update: {
+                    "operator_id"?: string,"retired_at"?: string,"slug"?: string,"stop_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stop_slug_history_operator_id_stop_id_fkey"
+      columns: ["operator_id","stop_id"]
+isOneToOne: false
+      referencedRelation: "stop"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "stop_slug_history_operator_id_stop_id_fkey"
+      columns: ["operator_id","stop_id"]
+isOneToOne: false
+      referencedRelation: "stop_location"
       referencedColumns: ["operator_id","id"]
     }
                   ]
@@ -1198,6 +1392,9 @@ isOneToOne: false
             "add_staff_by_email":
 { Args: { "p_after_invite"?: boolean,"p_display_name"?: string,"p_email": string,"p_invited_by": string,"p_operator_id": string,"p_role": Database["public"]['Enums']["staff_role_kind"] }; Returns: string
                            },
+"change_shift_vehicle":
+{ Args: { "p_device_id"?: string,"p_shift_id": string,"p_takeover"?: boolean,"p_vehicle_id": string }; Returns: Json
+                           },
 "checklist_prefill":
 { Args: { "p_checklist_id": string }; Returns: Json
                            },
@@ -1212,6 +1409,9 @@ isOneToOne: false
               "code": string,"invite_code_id": string
             }[]
                            },
+"custom_access_token_hook":
+{ Args: { "event": Json }; Returns: Json
+                           },
 "delete_my_device":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1220,6 +1420,11 @@ isOneToOne: false
                            },
 "issue_vehicle_phone_id":
 { Args: { "p_replace"?: boolean,"p_vehicle_id": string }; Returns: string
+                           },
+"join_public_route":
+{ Args: { "p_route_id": string }; Returns: {
+              "operator_id": string,"route_id": string,"status": string
+            }[]
                            },
 "join_shift":
 { Args: { "p_shift_id": string }; Returns: Json
@@ -1242,7 +1447,7 @@ isOneToOne: false
 "name": NonNullable<Json>,
 "operator_id": string,
 "short_name": string | null,
-"slug": string | null,
+"slug": string,
 "sort_order": number,
 "text_color": string | null,
 "updated_at": string,
@@ -1267,8 +1472,21 @@ isOneToOne: false
               "code": string,"invite_code_id": string
             }[]
                            },
+"resolve_public_code":
+{ Args: { "p_code": string }; Returns: {
+              "code": string,"id": string,"kind": string,"operator_id": string,"route_ids": (string)[]
+            }[]
+                           },
+"resolve_public_link":
+{ Args: { "p_kind": string,"p_operator_slug": string,"p_slug": string }; Returns: {
+              "id": string,"kind": string,"moved": boolean,"operator_id": string,"operator_slug": string,"route_ids": (string)[],"slug": string
+            }[]
+                           },
 "revoke_invite_code":
 { Args: { "p_invite_code_id": string,"p_revoke_memberships"?: boolean }; Returns: number
+                           },
+"revoke_public_code":
+{ Args: { "p_code": string }; Returns: string
                            },
 "save_live_trip":
 { Args: { "p_audiences"?: Json,"p_operator_id"?: string,"p_route_id"?: string,"p_service_date"?: string,"p_stops"?: Json,"p_title"?: Json,"p_trip_id"?: string,"p_vehicle_id"?: string,"p_visible_until"?: string }; Returns: Json
@@ -1289,6 +1507,9 @@ isOneToOne: false
                            },
 "tracking_shift_open":
 { Args: { "p_device_id": string }; Returns: boolean
+                           },
+"vehicle_trips_today":
+{ Args: { "p_operator_id": string }; Returns: Json
                            }
           }
           Enums: {

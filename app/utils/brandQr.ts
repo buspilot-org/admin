@@ -20,6 +20,71 @@ function roundedRect(x: number, y: number, w: number, h: number, r: number): str
   return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}z`
 }
 
+/** The drawing parts of a brand QR code, for SVG or a canvas (Path2D takes the same path data). */
+export interface BrandQrParts {
+  /** Modules per side, quiet zone included. */
+  size: number
+  /** Data, timing and alignment modules, dark. */
+  modules: string
+  /** Finder pattern rings, dark, even-odd fill. */
+  rings: string
+  /** Finder pattern centres, asagi. */
+  centres: string
+  /** Top left of the symbol, in modules. */
+  logoStart: number
+  /** Side of the area kept free for the symbol, in modules (0: no symbol). */
+  logoModules: number
+}
+
+/** Arrival symbol as drawing commands on a 48 × 48 canvas grid (the same as SYMBOL). */
+export function drawSymbol(ctx: CanvasRenderingContext2D, x: number, y: number, side: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(side / 48, side / 48)
+  ctx.fillStyle = '#00777F'
+  ctx.fill(new Path2D(roundedRect(0, 0, 48, 48, 11)))
+  ctx.lineWidth = 5
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)'
+  ctx.beginPath()
+  ctx.arc(24, 24, 15, 0, 2 * Math.PI)
+  ctx.stroke()
+  ctx.strokeStyle = '#FFFFFF'
+  ctx.lineCap = 'round'
+  ctx.stroke(new Path2D('M9.9 29.13A15 15 0 0 1 31.5 11.01'))
+  ctx.beginPath()
+  ctx.arc(31.5, 11.01, 5.5, 0, 2 * Math.PI)
+  ctx.fillStyle = '#F8B500'
+  ctx.fill()
+  ctx.lineWidth = 2
+  ctx.strokeStyle = '#00777F'
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.arc(24, 24, 5, 0, 2 * Math.PI)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Draws the brand QR code for [value] on a canvas, [side] wide, quiet zone included. */
+export function drawBrandQr(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, side: number) {
+  const p = brandQrParts(value)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(side / p.size, side / p.size)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fillRect(0, 0, p.size, p.size)
+  ctx.fillStyle = DARK
+  ctx.fill(new Path2D(p.modules))
+  ctx.fill(new Path2D(p.rings), 'evenodd')
+  ctx.fillStyle = ASAGI
+  ctx.fill(new Path2D(p.centres))
+  ctx.restore()
+  if (p.logoModules > 0) {
+    const unit = side / p.size
+    drawSymbol(ctx, x + p.logoStart * unit, y + p.logoStart * unit, p.logoModules * unit)
+  }
+}
+
 export interface BrandQr {
   /** The SVG markup. */
   svg: string
@@ -38,6 +103,21 @@ export interface BrandQr {
  * the symbol: error correction cannot restore function patterns.
  */
 export function brandQr(value: string): BrandQr {
+  const p = brandQrParts(value)
+  const n = p.size
+  const logo = p.logoModules
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">`
+    + `<rect width="${n}" height="${n}" fill="#FFFFFF"/>`
+    + `<path d="${p.modules}" fill="${DARK}"/>`
+    + `<path d="${p.rings}" fill="${DARK}" fill-rule="evenodd" shape-rendering="geometricPrecision"/>`
+    + `<path d="${p.centres}" fill="${ASAGI}" shape-rendering="geometricPrecision"/>`
+    + (logo > 0 ? `<svg x="${p.logoStart}" y="${p.logoStart}" width="${logo}" height="${logo}" viewBox="0 0 48 48" shape-rendering="geometricPrecision">${SYMBOL}</svg>` : '')
+    + '</svg>'
+  return { svg, size: n, logoModules: logo }
+}
+
+/** The parts of the brand QR code for [value]; see brandQr. */
+export function brandQrParts(value: string): BrandQrParts {
   const qr = encode(value, { ecc: 'H', border: QUIET_ZONE })
   const n = qr.size
   const inner = n - 2 * QUIET_ZONE
@@ -90,12 +170,5 @@ export function brandQr(value: string): BrandQr {
     centres += roundedRect(x + 2, y + 2, 3, 3, 0.9)
   }
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">`
-    + `<rect width="${n}" height="${n}" fill="#FFFFFF"/>`
-    + `<path d="${modules}" fill="${DARK}"/>`
-    + `<path d="${rings}" fill="${DARK}" fill-rule="evenodd" shape-rendering="geometricPrecision"/>`
-    + `<path d="${centres}" fill="${ASAGI}" shape-rendering="geometricPrecision"/>`
-    + (logo > 0 ? `<svg x="${logoStart}" y="${logoStart}" width="${logo}" height="${logo}" viewBox="0 0 48 48" shape-rendering="geometricPrecision">${SYMBOL}</svg>` : '')
-    + '</svg>'
-  return { svg, size: n, logoModules: logo }
+  return { size: n, modules, rings, centres, logoStart, logoModules: logo }
 }
