@@ -75,9 +75,11 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      // MapLibre style. The default is OpenFreeMap (free, no key), fine for
-      // development; production uses the same tile provider as the rider app.
-      mapStyleUrl: 'https://tiles.openfreemap.org/styles/liberty',
+      // MapLibre style (office#43): the Buspilot style, never a tile host, so
+      // the tiles behind it can change. {lang} becomes ja or en, {dark}
+      // "-dark" on a dark screen (app/utils/mapStyle.ts). Another style for
+      // local development: NUXT_PUBLIC_MAP_STYLE_URL, with or without them.
+      mapStyleUrl: 'https://buspilot.org/maps/styles/buspilot-{lang}{dark}.json',
       // Link the rider app opens from an invite QR code. {code} is replaced.
       // The code is in the fragment, so it never reaches a server log.
       riderJoinUrl: 'https://buspilot.org/join#code={code}',

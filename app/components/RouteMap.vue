@@ -3,6 +3,7 @@
 // the stops in pattern order, the first and last stop with their own markers
 // and 「始発」/「終点」 (brand README, Map markers). A stop served twice gets
 // one marker with both sequence numbers.
+import { useTheme } from 'vuetify'
 import { Map as MapLibreMap, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 // MapLibre finds its worker next to its own module file, which moves when
 // bundled. Point it at the worker file that Vite emits as an asset.
@@ -12,12 +13,13 @@ import { bbox } from '~/utils/wkb'
 import { DEFAULT_COLOR } from '~/utils/color'
 import brand from '~/assets/brand/colors.json'
 import { stopMarkers, type RouteStop } from '~/utils/routeEnds'
+import { DEFAULT_MAP_STYLE_URL, MAP_FONT_BOLD, MAP_FONT_REGULAR, mapStyleUrl } from '~/utils/mapStyle'
 
 export type MapStop = RouteStop
 
 // Brand markers (public/markers/, copied unchanged from buspilot-org/brand
-// markers/) and their size in CSS px. The basemap is light in both themes,
-// so the light variants are used.
+// markers/) and their size in CSS px. The base map follows the screen
+// colours, and so do the markers: on a dark map the -dark files.
 const MARKERS = {
   'bp-stop': { url: '/markers/stop.svg', width: 20, height: 20 },
   'bp-start': { url: '/markers/start.svg', width: 26, height: 26 },
@@ -35,12 +37,20 @@ const props = withDefaults(defineProps<{
 
 const { t, locale } = useI18n()
 const config = useRuntimeConfig()
+const theme = useTheme()
 const container = ref<HTMLDivElement | null>(null)
 const failed = ref(false)
 let map: MapLibreMap | null = null
-// Set on the first 'load'. isStyleLoaded() is also false while tiles load,
-// which would drop updates.
+// Set once a style and our marker images are in. isStyleLoaded() is also
+// false while tiles load, which would drop updates.
 let ready = false
+// Counts style loads, so a slow one that was replaced stops.
+let styleLoads = 0
+
+// Vuetify has already resolved Auto to the browser's light or dark.
+const dark = computed(() => theme.global.current.value.dark)
+const styleUrl = computed(() => mapStyleUrl(String(config.public.mapStyleUrl || DEFAULT_MAP_STYLE_URL), locale.value, dark.value))
+let loadedStyleUrl = ''
 
 function stopFeatures() {
   const markers = stopMarkers(props.stops, {
@@ -60,13 +70,13 @@ function stopFeatures() {
 }
 
 /** Rasterises the brand SVGs at the screen's pixel ratio and adds them to the style. */
-async function addMarkerImages(m: MapLibreMap) {
+async function addMarkerImages(m: MapLibreMap, darkMap: boolean) {
   const ratio = Math.max(1, Math.ceil(window.devicePixelRatio || 1))
   // One failing image must not stop the others.
   await Promise.allSettled(Object.entries(MARKERS).map(async ([name, { url, width, height }]) => {
     if (m.hasImage(name)) return
     const img = new Image(width * ratio, height * ratio)
-    img.src = url
+    img.src = darkMap ? url.replace(/\.svg$/, '-dark.svg') : url
     await img.decode()
     const canvas = document.createElement('canvas')
     canvas.width = width * ratio
@@ -96,6 +106,10 @@ function fit() {
 function render() {
   if (!map || !ready) return
   const color = `#${props.color}`
+  // Brand README, Map markers: casing and label halo in white on a light
+  // map, in the background colour on a dark one.
+  const colors = dark.value ? brand.dark : brand.light
+  const casing = dark.value ? brand.dark.background : '#FFFFFF'
   const line = map.getSource('route-line') as GeoJSONSource | undefined
   const stops = map.getSource('route-stops') as GeoJSONSource | undefined
   if (line && stops) {
@@ -106,9 +120,8 @@ function render() {
   else {
     map.addSource('route-line', { type: 'geojson', data: lineFeature() })
     map.addSource('route-stops', { type: 'geojson', data: stopFeatures() })
-    // Brand README, Map markers: the route 6 px wide with a 2 px white casing.
-    // The basemap is light in both themes, so the light colours are used.
-    map.addLayer({ id: 'route-casing', type: 'line', source: 'route-line', paint: { 'line-color': '#FFFFFF', 'line-width': 10 }, layout: { 'line-join': 'round', 'line-cap': 'round' } })
+    // Brand README, Map markers: the route 6 px wide with a 2 px casing.
+    map.addLayer({ id: 'route-casing', type: 'line', source: 'route-line', paint: { 'line-color': casing, 'line-width': 10 }, layout: { 'line-join': 'round', 'line-cap': 'round' } })
     map.addLayer({ id: 'route-line', type: 'line', source: 'route-line', paint: { 'line-color': color, 'line-width': 6 }, layout: { 'line-join': 'round', 'line-cap': 'round' } })
     // Direction of travel: a chevron every 120 px, rotated with the line. It
     // gives way to the stop markers (collision), so none is drawn through a stop.
@@ -150,10 +163,11 @@ function render() {
         ],
         'text-justify': 'auto',
         'text-max-width': 16,
-        'text-font': ['case', ['get', 'end'], ['literal', ['Noto Sans Bold']], ['literal', ['Noto Sans Regular']]],
+        // The fonts of the Buspilot style; its glyph host has no others.
+        'text-font': ['case', ['get', 'end'], ['literal', [MAP_FONT_BOLD]], ['literal', [MAP_FONT_REGULAR]]],
         'symbol-sort-key': ['-', 1, ['get', 'z']],
       },
-      paint: { 'text-color': brand.light.text, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 },
+      paint: { 'text-color': colors.text, 'text-halo-color': casing, 'text-halo-width': 1.5 },
     })
   }
   fit()
@@ -163,25 +177,31 @@ onMounted(() => {
   if (!container.value) return
   setWorkerUrl(workerUrl)
   try {
+    loadedStyleUrl = styleUrl.value
     map = new MapLibreMap({
       container: container.value,
-      style: config.public.mapStyleUrl as string,
+      style: loadedStyleUrl,
       center: [135.19, 34.7],
       zoom: 12,
       attributionControl: { compact: true },
     })
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    map.on('load', async () => {
+    // Every style (the first one, and again when the language or the
+    // screen colours change) comes without our layers and marker images.
+    map.on('style.load', async () => {
       const m = map
       if (!m) return
+      const load = ++styleLoads
+      ready = false
+      failed.value = false
       try {
-        await addMarkerImages(m)
+        await addMarkerImages(m, dark.value)
       }
       catch {
         // A marker that fails to load leaves its stops without an icon; the
         // labels still show.
       }
-      if (map !== m) return
+      if (map !== m || load !== styleLoads) return
       ready = true
       render()
     })
@@ -197,6 +217,15 @@ onMounted(() => {
 
 // The locale too: 始発 / 終点 are part of the labels.
 watch(() => [props.line, props.stops, props.color, locale.value], render, { deep: true })
+
+// Another language or screen colours: load that style. Our layers are added
+// again on its style.load.
+watch(styleUrl, (url) => {
+  if (!map || url === loadedStyleUrl) return
+  loadedStyleUrl = url
+  ready = false
+  map.setStyle(url, { diff: false })
+})
 
 onBeforeUnmount(() => {
   map?.remove()

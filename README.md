@@ -71,7 +71,7 @@ They build the static site (`pnpm generate`) and serve it with `wrangler dev` on
 | Variable | Default | |
 |---|---|---|
 | `SUPABASE_URL`, `SUPABASE_KEY` | — | Supabase API URL and publishable key |
-| `NUXT_PUBLIC_MAP_STYLE_URL` | OpenFreeMap "liberty" | MapLibre style; free and keyless for development |
+| `NUXT_PUBLIC_MAP_STYLE_URL` | `https://buspilot.org/maps/styles/buspilot-{lang}{dark}.json` | MapLibre style. The Buspilot style (buspilot-org/brand `maps/`, served by the website); `{lang}` becomes `ja` or `en` by the screen language, `{dark}` becomes `-dark` on dark screen colours. Office never names a tile host, so the tiles behind the style can change. Another style for local development works with or without the placeholders, but our route labels use the style's fonts `MPLUSRounded1c-Medium` and `-Bold`, so its glyph host must serve them. |
 | `NUXT_PUBLIC_PUBLIC_SITE_URL` | `https://buspilot.org` | Origin of the public stop and route pages in printed QR sheets (`/s/<code>`, `/r/<code>`) |
 | `NUXT_PUBLIC_RIDER_JOIN_URL` | `https://buspilot.org/join#code={code}` | Link in invite QR codes; the code sits in the fragment, so it does not reach server logs |
 | `NUXT_PUBLIC_STALE_POSITION_SECONDS` | `120` | Age after which a position during a trip counts as stale |
@@ -89,11 +89,12 @@ The console runs at **https://office.buspilot.org** as a Cloudflare Worker with 
 - **Build variables** (Worker settings → Build → Variables, not in the repository): `SUPABASE_URL` and `SUPABASE_KEY` of the hosted project (buspilot-demo). Both are public by design; row-level security protects the data. Previews are built with the same variables, so a branch preview talks to the same project, and preview URLs are public; put them behind Cloudflare Access if that matters.
 - **Security headers:** `pnpm generate` runs `scripts/write-headers.mjs`, which writes `.output/public/_headers`. It sets a Content Security Policy that allows only:
   - this site;
-  - the Supabase project and map style host the build embedded (read from the built runtime config, HTTPS and Realtime);
+  - the Supabase project the build embedded (read from the built runtime config, HTTPS and Realtime);
+  - the map style host and every host the style loads glyphs, sprites, TileJSON and tiles from (today `buspilot.org` and `tile.openstreetmap.jp`). The script reads all four style variants (`scripts/map-origins.mjs`), so the build needs network access and fails if a style cannot be read;
   - Nuxt's two inline scripts (runtime config and import map), by their SHA-256 hashes computed from the built pages.
 
   It also sets `nosniff`, a referrer policy, a permissions policy and `noindex`. Two consequences:
-  - A map provider that serves tiles, glyphs or sprites from other hosts than its style URL needs those hosts added to the script.
+  - When the style moves to another tile host, Office needs a new build (the policy is fixed at build time); until then its maps stay blank.
   - Branding images must be on the project's own Storage, since other image hosts are blocked.
 - **Try it locally like production:** `pnpm generate` (with `.env` or `SUPABASE_URL`/`SUPABASE_KEY` set), then `pnpm exec wrangler dev` serves the build with the same headers (http://localhost:8787). The end-to-end tests run against it with `E2E_BASE_URL`.
 - **After the first deploy**, check that the headers also reach SPA routes: `curl -I https://office.buspilot.org/routes` should show the `content-security-policy` header.

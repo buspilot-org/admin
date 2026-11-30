@@ -7,7 +7,10 @@
 //   config and the screen colours script, app/utils/themeScript.ts), allowed
 //   by their SHA-256 hashes, which are computed here from the built pages;
 // - API, Realtime and Storage requests to the configured Supabase project;
-// - map styles, tiles, fonts and sprites from the configured map host;
+// - the map style (by default the Buspilot style on buspilot.org) and every
+//   host it loads glyphs, sprites, TileJSON and tiles from; this script reads
+//   the styles (ja and en, light and dark) to find them, so a new tile host
+//   behind the style needs only a new build (scripts/map-origins.mjs);
 // - the engine's system check (Status page), at engineUrl or, without one,
 //   the host of positionsUrl.
 // Inline styles stay allowed: Vuetify sets its theme with a <style> element
@@ -16,6 +19,7 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { mapOrigins } from './map-origins.mjs'
 
 const out = '.output/public'
 
@@ -62,9 +66,17 @@ function embeddedOrigin(pattern, name) {
 
 const supabase = embeddedOrigin(/supabase:\{url:"([^"]*)"/, 'supabase.url (SUPABASE_URL)')
 const realtime = supabase.replace(/^http/, 'ws')
-// Only the style's own host is allowed. A map provider that serves tiles,
-// glyphs or sprites from other hosts needs those added here.
-const map = embeddedOrigin(/mapStyleUrl:"([^"]*)"/, 'mapStyleUrl (NUXT_PUBLIC_MAP_STYLE_URL)')
+// The style's host and the hosts the style loads from (tiles, glyphs,
+// sprites). The style URL may hold {lang} and {dark} (app/utils/mapStyle.ts).
+const mapStyleTemplate = config.match(/mapStyleUrl:"([^"]*)"/)?.[1]
+embeddedOrigin(/mapStyleUrl:"([^"]*)"/, 'mapStyleUrl (NUXT_PUBLIC_MAP_STYLE_URL)')
+let map
+try {
+  map = (await mapOrigins(mapStyleTemplate)).join(' ')
+}
+catch (e) {
+  throw new Error(`could not read the map style to find its tile hosts (${e.message}); the policy would block the map`, { cause: e })
+}
 
 // The engine, if the build knows it (optional: without it the Status page
 // says it is not available).
