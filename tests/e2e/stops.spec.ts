@@ -52,15 +52,17 @@ async function stopIdByName(name: string): Promise<string | undefined> {
 async function clickMap(page: Page, dialogId: string, x: number, y: number) {
   const canvas = page.getByTestId(dialogId).locator('.stop-map canvas')
   await expect(canvas).toBeVisible()
+  // Drawn and done moving (the map opens at the right place first).
+  await expect(page.getByTestId(dialogId).locator('.stop-map [data-idle="true"]')).toBeVisible()
   const box = (await canvas.boundingBox())!
   await canvas.click({ position: { x: box.width * x, y: box.height * y } })
 }
 
 test.beforeAll(async () => {
   await cleanUp()
-  routeId = (await asOwner('/rest/v1/route', { operator_id: OPERATOR_ID, name: { ja: routeName }, active: true })).id
+  routeId = (await asOwner('/rest/v1/route?select=id', { operator_id: OPERATOR_ID, name: { ja: routeName }, active: true })).id
   // About 20 m from 学校 (seed): the nearby warning should name both.
-  gateId = (await asOwner('/rest/v1/stop', { operator_id: OPERATOR_ID, name: { ja: gateName }, location: 'SRID=4326;POINT(135.1882 34.7021)' })).id
+  gateId = (await asOwner('/rest/v1/stop?select=id', { operator_id: OPERATOR_ID, name: { ja: gateName }, location: 'SRID=4326;POINT(135.1882 34.7021)' })).id
 })
 
 test.afterAll(cleanUp)

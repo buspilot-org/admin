@@ -10,9 +10,13 @@ export interface Call { table: string, op: string, args: unknown[] }
 export function fakeSupabase(data: unknown | ((table: string) => unknown) = [], errors: Record<string, { message: string }> = {}) {
   const calls: Call[] = []
   const storageCalls: Call[] = []
-  const resultFor = (table: string) => errors[table]
-    ? { data: null, error: errors[table] }
-    : { data: typeof data === 'function' ? (data as (t: string) => unknown)(table) : data, error: null }
+  const resultFor = (table: string) => {
+    if (errors[table]) return { data: null, error: errors[table] }
+    const value = typeof data === 'function' ? (data as (t: string) => unknown)(table) : data
+    // `{ __count: n }` stands for a head request with count: 'exact'.
+    if (value && typeof value === 'object' && '__count' in value) return { data: null, count: (value as { __count: number }).__count, error: null }
+    return { data: value, error: null }
+  }
   const result = resultFor('')
   function builder(table: string) {
     const chain: Record<string, unknown> = {}

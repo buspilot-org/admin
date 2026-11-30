@@ -23,6 +23,8 @@ interface Row extends EditedPatternStop {
   /** Stable key for the list while rows move. */
   key: number
   minutes: number | string
+  /** The minutes shown when loaded: unchanged, the saved seconds stay exact. */
+  loadedMinutes: number | null
 }
 
 const props = defineProps<{
@@ -73,6 +75,7 @@ watch(open, (isOpen) => {
     arrival_offset: ps.arrival_offset,
     departure_offset: ps.departure_offset,
     minutes: Math.round(ps.arrival_offset / 6) / 10,
+    loadedMinutes: Math.round(ps.arrival_offset / 6) / 10,
   }))
   candidate.value = null
   loadAll()
@@ -86,7 +89,9 @@ const onList = computed(() => [...new Set(rows.value.map(r => r.stop_id))])
 /** Times from the minute fields; the time spent at a stop (departure − arrival) stays as it was. */
 const edited = computed<EditedPatternStop[]>(() => rows.value.map((r) => {
   const n = Number(r.minutes)
-  const arrival = r.minutes === '' || !Number.isFinite(n) ? -1 : Math.round(n * 60)
+  const arrival = r.minutes === '' || !Number.isFinite(n)
+    ? -1
+    : r.loadedMinutes !== null && n === r.loadedMinutes ? r.arrival_offset : Math.round(n * 60)
   const dwell = Math.max(0, r.departure_offset - r.arrival_offset)
   return { from: r.from, stop_id: r.stop_id, arrival_offset: arrival, departure_offset: arrival + dwell }
 }))
@@ -101,12 +106,13 @@ const anchor = computed<LngLat | null>(() => {
   }
   return center.value
 })
-const nearest = computed(() => byDistance(stops.value, anchor.value).slice(0, 8))
+// Without the last stop on the list: the same stop twice in a row is no route.
+const nearest = computed(() => byDistance(stops.value.filter(s => s.id !== rows.value.at(-1)?.stop_id), anchor.value).slice(0, 8))
 
 function add(id: string) {
   const last = rows.value.at(-1)
   const minutes = last ? last.minutes : 0
-  rows.value = [...rows.value, { key: nextKey++, from: null, stop_id: id, arrival_offset: 0, departure_offset: 0, minutes }]
+  rows.value = [...rows.value, { key: nextKey++, from: null, stop_id: id, arrival_offset: 0, departure_offset: 0, minutes, loadedMinutes: null }]
   candidate.value = null
 }
 function move(index: number, by: -1 | 1) {
@@ -130,9 +136,25 @@ function opened() {
 async function save() {
   if (!valid.value || !op.currentId.value) return
   const operatorId = op.currentId.value
+  const plan = planPatternSave(props.pattern?.pattern_stop ?? [], edited.value)
   busy.value = true
   let patternId = props.pattern?.id
+  let createdPattern = false
+  let wroteStops = false
   try {
+    // Stop events of a running trip and its sent alerts count stops by their
+    // number: no renumbering while one runs (the times alone are fine).
+    if (patternId && (plan.remove.length > 0 || plan.moves.length > 0)) {
+      const { count, error } = await supabase.from('trip_instance')
+        .select('id', { count: 'exact', head: true })
+        .eq('pattern_id', patternId)
+        .eq('status', 'active')
+      if (error) throw error
+      if ((count ?? 0) > 0) {
+        notify.info(t('patterns.tripRunning'))
+        return
+      }
+    }
     if (!patternId) {
       const { data, error } = await supabase.from('trip_pattern')
         .insert({ operator_id: operatorId, route_id: props.routeId, name: name.value.trim() })
@@ -140,17 +162,20 @@ async function save() {
         .single()
       if (error) throw error
       patternId = data.id
+      createdPattern = true
     }
     else if (name.value.trim() !== props.pattern!.name) {
       const { error } = await supabase.from('trip_pattern').update({ name: name.value.trim() }).eq('id', patternId)
       if (error) throw error
     }
-    const plan = planPatternSave(props.pattern?.pattern_stop ?? [], edited.value)
     if (plan.remove.length > 0) {
       const { error } = await supabase.from('pattern_stop').delete().eq('pattern_id', patternId).in('stop_sequence', plan.remove)
       if (error) throw error
+      wroteStops = true
     }
-    // Out of the way first, then to the new number: never two rows on one number.
+    // Out of the way first, then to the new number: never two rows on one
+    // number. Parallel updates may fail halfway, so count them as written.
+    if (plan.moves.length > 0) wroteStops = true
     for (const step of ['parked', 'to'] as const) {
       const results = await Promise.all(plan.moves.map(m => supabase.from('pattern_stop')
         .update({ stop_sequence: m[step] })
@@ -168,12 +193,16 @@ async function save() {
   }
   catch (err) {
     notify.error(err)
-    // Some steps may have gone through, so this list no longer matches the
-    // saved one: close and show the page as it is saved now.
-    if (patternId) {
-      open.value = false
-      emit('saved', patternId)
+    if (!wroteStops) {
+      // Nothing of the list was written: keep the dialog and its list for
+      // another try, without the empty pattern made just now.
+      if (createdPattern && patternId) await supabase.from('trip_pattern').delete().eq('id', patternId)
+      return
     }
+    // Some steps went through, so this list no longer matches the saved one:
+    // close and show the page as it is saved now.
+    open.value = false
+    emit('saved', patternId!)
   }
   finally {
     busy.value = false
@@ -183,8 +212,8 @@ async function save() {
 
 <template>
   <v-dialog v-model="open" max-width="1100" scrollable @after-enter="opened">
-    <v-card :title="pattern ? t('patterns.edit') : t('patterns.new')" data-testid="pattern-dialog">
-      <v-card-text>
+    <v-card :title="pattern ? t('patterns.editStops') : t('patterns.new')" data-testid="pattern-dialog">
+      <v-card-text class="pt-4">
         <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: loadError }) }}</v-alert>
         <v-row>
           <v-col cols="12" md="6">
@@ -197,7 +226,7 @@ async function save() {
                 <tr v-for="(r, i) in rows" :key="r.key">
                   <td class="tabular" style="width: 2em">{{ i + 1 }}</td>
                   <td>{{ stopName(r.stop_id) }}</td>
-                  <td style="width: 7em">
+                  <td style="width: 9.5em">
                     <v-text-field
                       v-model="r.minutes"
                       type="number"

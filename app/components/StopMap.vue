@@ -38,6 +38,8 @@ const config = useRuntimeConfig()
 const theme = useTheme()
 const container = ref<HTMLDivElement | null>(null)
 const failed = ref(false)
+/** True while the map is drawn and not moving (tests wait for it). */
+const idle = ref(false)
 let map: MapLibreMap | null = null
 let pin: Marker | null = null
 let ready = false
@@ -121,7 +123,12 @@ function render() {
       paint: { 'text-color': colors.text, 'text-halo-color': casing, 'text-halo-width': 1.5 },
     })
   }
-  if (!fitted) fitAll()
+  if (!fitted) {
+    // The chosen stop (e.g. from a link), else all stops.
+    const chosen = props.stops.find(s => s.id === props.selectedId)?.coordinates
+    if (chosen) show(chosen)
+    else fitAll()
+  }
 }
 
 function placePin(p: LngLat | null) {
@@ -145,6 +152,10 @@ function placePin(p: LngLat | null) {
 
 /** Centres the map on a position (the chosen stop, a pin). */
 function show(p: LngLat) {
+  // A view chosen on purpose: the first data no longer fits all stops.
+  fitted = true
+  // Moving now: not idle until the move has ended (the flag may be stale).
+  idle.value = false
   map?.easeTo({ center: p, zoom: Math.max(map.getZoom(), 15), duration: 300 })
 }
 /** For a map in a dialog: measure again once the dialog is open. */
@@ -204,6 +215,12 @@ onMounted(() => {
     map.on('mouseleave', 'stops', (e: MapLayerMouseEvent) => {
       e.target.getCanvas().style.cursor = props.placing ? 'crosshair' : ''
     })
+    map.on('movestart', () => {
+      idle.value = false
+    })
+    map.on('idle', () => {
+      idle.value = ready
+    })
     map.on('moveend', () => {
       const c = map?.getCenter()
       if (c) emit('center', [c.lng, c.lat])
@@ -249,7 +266,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="stop-map rounded border" :style="{ height }">
-    <div ref="container" class="w-100 h-100" role="region" :aria-label="t('stops.map')" />
+    <div ref="container" class="w-100 h-100" role="region" :aria-label="t('stops.map')" :data-idle="idle" />
     <div v-if="failed" class="stop-map__error text-body-2 pa-4">{{ t('routes.mapFailed') }}</div>
   </div>
 </template>

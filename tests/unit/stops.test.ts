@@ -10,6 +10,7 @@ import {
   type EditedPatternStop,
   type SavedPatternStop,
 } from '../../app/utils/stops'
+import { isPublicStop } from '../../app/utils/stopList'
 
 describe('distanceMetres', () => {
   it('is zero for the same point and symmetric', () => {
@@ -100,6 +101,16 @@ describe('planPatternSave', () => {
     expect(plan.moves).toEqual([{ from: 2, parked: 4, to: 1 }, { from: 0, parked: 5, to: 2 }, { from: 1, parked: 6, to: 3 }])
   })
 
+  it('parks above the new list length too, so a parked row never meets a new one', () => {
+    const one: SavedPatternStop[] = [{ stop_sequence: 1, stop_id: 'a', arrival_offset: 0, departure_offset: 0, dist_along_shape: null }]
+    const edited = [
+      { from: null, stop_id: 'n1', arrival_offset: 0, departure_offset: 0 },
+      { from: null, stop_id: 'n2', arrival_offset: 0, departure_offset: 0 },
+      { from: 1, stop_id: 'a', arrival_offset: 60, departure_offset: 60 },
+    ]
+    expect(planPatternSave(one, edited).moves).toEqual([{ from: 1, parked: 4, to: 3 }])
+  })
+
   it('refuses a row listed twice or one that was never saved', () => {
     expect(() => planPatternSave(saved, [keep(saved[0]!), keep(saved[0]!)])).toThrow()
     expect(() => planPatternSave(saved, [{ from: 9, stop_id: 'x', arrival_offset: 0, departure_offset: 0 }])).toThrow()
@@ -128,5 +139,16 @@ describe('patternProblems', () => {
   })
   it('flags the same stop twice in a row', () => {
     expect(patternProblems([s('a', 0), s('a', 60)])).toEqual(['sameStopTwiceInARow'])
+  })
+})
+
+describe('isPublicStop', () => {
+  const route = (visibility: string | null, active = true) => ({ id: 'r', name: {}, short_name: null, color: null, text_color: null, visibility, active }) as never
+  it('is public while an active public route stops there (own setting or the operator default)', () => {
+    expect(isPublicStop({ routes: [route('public')] }, 'invited_eta')).toBe(true)
+    expect(isPublicStop({ routes: [route(null)] }, 'public')).toBe(true)
+    expect(isPublicStop({ routes: [route('public', false)] }, 'public')).toBe(false)
+    expect(isPublicStop({ routes: [route('invited_map')] }, 'public')).toBe(false)
+    expect(isPublicStop({ routes: [] }, 'public')).toBe(false)
   })
 })

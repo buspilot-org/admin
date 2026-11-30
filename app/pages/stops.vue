@@ -36,6 +36,9 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
   stops.value = result.stops
   truncated.value = result.truncated
   if (selectedId.value && !result.stops.some(s => s.id === selectedId.value)) selectedId.value = null
+  // A link to one stop (?stop=): show its row.
+  await nextTick()
+  document.querySelector('[data-testid="stop-row"].v-list-item--active')?.scrollIntoView({ block: 'nearest' })
 })
 
 const sorted = computed(() => {
@@ -85,8 +88,14 @@ async function remove() {
   const { error: err } = await supabase.from('stop').delete().eq('id', stop.id)
   busy.value = false
   confirmDelete.value = false
-  // A live trip's planned stops still name it (foreign key, checked at commit).
-  if (err?.code === '23503') return notify.error({ message: t('stops.usedByLiveTrip') })
+  if (err?.code === '23503') {
+    // Still used (foreign key, checked at commit): by a route that took it
+    // since the page loaded, or by an extra trip's planned stops.
+    await reload()
+    if (selected.value && selected.value.routes.length > 0) blocked.value = true
+    else notify.info(t('stops.usedByLiveTrip'))
+    return
+  }
   if (err) return notify.error(err)
   notify.success(t('common.deleted'))
   selectedId.value = null

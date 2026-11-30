@@ -96,7 +96,7 @@ describe('PatternStopsDialog', () => {
     const rows = byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')
     expect(rows).toHaveLength(3)
     expect(rows[1]!.textContent).toContain('校門')
-    const remove = [...rows[1]!.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Take off this pattern')!
+    const remove = [...rows[1]!.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Remove from this pattern')!
     remove.click()
     await flushPromises();
     (byTestId('pattern-save')[0] as HTMLButtonElement).click()
@@ -127,4 +127,50 @@ describe('PatternStopsDialog', () => {
     expect(byTestId('pattern-problems')[0]!.textContent).toContain('Choose at least two stops.')
     expect((byTestId('pattern-save')[0] as HTMLButtonElement).disabled).toBe(true)
   })
+
+  it('waits while a trip of the pattern runs before renumbering', async () => {
+    operatorState()
+    fake = fakeSupabase(table => (table === 'stop' ? stopRows : table === 'trip_instance' ? { __count: 1 } : []))
+    const wrapper = await mountSuspended(PatternStopsDialog, {
+      props: { modelValue: true, routeId: 'r1', pattern, defaultName: 'Pattern 2' },
+      global,
+    })
+    await flushPromises()
+    const rows = byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr');
+    [...rows[1]!.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Remove from this pattern')!.click()
+    await flushPromises();
+    (byTestId('pattern-save')[0] as HTMLButtonElement).click()
+    await flushPromises()
+    expect(fake.calls.some(c => c.table === 'pattern_stop')).toBe(false)
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    expect(byTestId('pattern-dialog')).toHaveLength(1)
+  })
+
+  it('a new pattern: made first, then its stops; a failure keeps the list and drops the empty pattern', async () => {
+    operatorState()
+    const ok = (table: string) => (table === 'stop' ? stopRows : table === 'trip_pattern' ? { id: 'new' } : [])
+    fake = fakeSupabase(ok, { pattern_stop: { message: 'network' } })
+    const wrapper = await mountSuspended(PatternStopsDialog, {
+      props: { modelValue: true, routeId: 'r1', pattern: null, defaultName: 'Pattern 2' },
+      global,
+    })
+    await flushPromises()
+    for (const name of ['School', '元町']) {
+      const item = [...byTestId('nearest-stops')[0]!.querySelectorAll('.v-list-item')].find(i => i.textContent?.includes(name)) as HTMLElement
+      item.click()
+      await flushPromises()
+    }
+    expect(byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')).toHaveLength(2);
+    (byTestId('pattern-save')[0] as HTMLButtonElement).click()
+    await flushPromises()
+    const tp = fake.calls.filter(c => c.table === 'trip_pattern')
+    expect(tp.find(c => c.op === 'insert')!.args[0]).toEqual({ operator_id: 'op1', route_id: 'r1', name: 'Pattern 2' })
+    // The upsert (one statement) failed: the empty pattern goes, the dialog
+    // and its list stay for another try.
+    expect(tp.some(c => c.op === 'delete')).toBe(true)
+    expect(fake.calls).toContainEqual({ table: 'trip_pattern', op: 'eq', args: ['id', 'new'] })
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    expect(byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')).toHaveLength(2)
+  })
 })
+
