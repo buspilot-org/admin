@@ -40,9 +40,11 @@
     "signedInAs": "{role}としてログイン中"
   },
   "theme": {
-    "system": "テーマ：システムに合わせる",
-    "light": "テーマ：ライト",
-    "dark": "テーマ：ダーク"
+    "title": "画面の色",
+    "system": "自動",
+    "light": "ライト",
+    "dark": "ダーク",
+    "systemHint": "端末の設定に合わせます"
   },
   "operator": {
     "switch": "事業者を切り替える"

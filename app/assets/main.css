@@ -12,6 +12,21 @@ body {
   font-weight: 500;
 }
 
+/* Before Vuetify starts: the page already has the chosen (or the system's)
+   colours, and the browser's own controls and scroll bars match. */
+html {
+  color-scheme: light dark;
+  background: var(--bp-background);
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 .v-application {
   font-family: inherit;
 }
