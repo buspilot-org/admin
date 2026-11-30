@@ -16,6 +16,8 @@ export const NAV_ITEMS: NavItem[] = [
   // Is every bus visible to riders today? (office#22)
   { to: '/status', icon: 'mdi-shield-check-outline', label: 'nav.status', roles: EDITORS },
   { to: '/routes', icon: 'mdi-map-marker-path', label: 'nav.routes', roles: EDITORS },
+  // Stops on their own, shared between routes (office#50).
+  { to: '/stops', icon: 'mdi-bus-stop', label: 'nav.stops', roles: EDITORS },
   { to: '/schedule', icon: 'mdi-timetable', label: 'nav.schedule', roles: EDITORS },
   { to: '/vehicles', icon: 'mdi-bus', label: 'nav.vehicles', roles: EDITORS },
   { to: '/drivers', icon: 'mdi-card-account-details-outline', label: 'nav.drivers', roles: EDITORS },

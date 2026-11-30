@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Route detail: patterns, stops in pattern order (a stop served twice is
-// listed twice), the map, and QR codes for public places (office#40).
+// listed twice), the map, and QR codes for public places (office#40). The
+// stops of a pattern are picked from the operator's stops (office#50,
+// PatternStopsDialog); the stops themselves are changed on the Stops page.
 import type { Database } from '~/types/database.types'
 import type { MapStop } from '~/components/RouteMap.vue'
 
@@ -24,6 +26,8 @@ const patterns = shallowRef<PatternRow[]>([])
 const locations = ref(new Map<string, LngLat>())
 const selected = ref<string | null>(null)
 const dialog = ref(false)
+const patternDialog = ref(false)
+const editingPattern = ref<PatternRow | null>(null)
 const id = computed(() => String(routeParam.params.id))
 
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
@@ -98,6 +102,15 @@ const routeStops = computed(() => {
   }
   return [...seen.values()]
 })
+function editStops(p: PatternRow | null) {
+  editingPattern.value = p
+  patternDialog.value = true
+}
+async function patternSaved(patternId: string) {
+  selected.value = patternId
+  await reload()
+}
+
 const visibility = computed(() => route.value?.visibility ?? op.operator.value?.default_visibility ?? 'invited_eta')
 </script>
 
@@ -112,13 +125,19 @@ const visibility = computed(() => route.value?.visibility ?? op.operator.value?.
         <v-btn variant="tonal" prepend-icon="mdi-pencil" @click="dialog = true">{{ t('common.edit') }}</v-btn>
       </PageHeader>
 
-      <EmptyState v-if="patterns.length === 0" icon="mdi-map-marker-plus" :title="t('routes.noPatterns')" :text="t('routes.noPatternsText')" />
+      <EmptyState v-if="patterns.length === 0" icon="mdi-map-marker-plus" :title="t('routes.noPatterns')" :text="t('routes.noPatternsText')">
+        <v-btn color="primary" prepend-icon="mdi-map-marker-plus" class="mt-2" data-testid="pick-stops" @click="editStops(null)">{{ t('patterns.pickStops') }}</v-btn>
+      </EmptyState>
 
       <template v-else>
-        <v-tabs v-if="patterns.length > 1" v-model="selected" class="mb-4">
-          <v-tab v-for="p in patterns" :key="p.id" :value="p.id">{{ p.name }}</v-tab>
-        </v-tabs>
-        <h2 v-else class="text-subtitle-1 mb-2">{{ pattern?.name }}</h2>
+        <div class="d-flex flex-wrap align-center ga-2 mb-4">
+          <v-tabs v-if="patterns.length > 1" v-model="selected" class="flex-grow-1">
+            <v-tab v-for="p in patterns" :key="p.id" :value="p.id">{{ p.name }}</v-tab>
+          </v-tabs>
+          <h2 v-else class="text-subtitle-1 flex-grow-1">{{ pattern?.name }}</h2>
+          <v-btn variant="tonal" prepend-icon="mdi-map-marker-multiple" data-testid="edit-stops" @click="editStops(pattern)">{{ t('patterns.editStops') }}</v-btn>
+          <v-btn variant="text" prepend-icon="mdi-plus" data-testid="new-pattern" @click="editStops(null)">{{ t('patterns.new') }}</v-btn>
+        </div>
 
         <v-row>
           <v-col cols="12" lg="5">
@@ -136,7 +155,7 @@ const visibility = computed(() => route.value?.visibility ?? op.operator.value?.
                   <tr v-for="(ps, i) in pattern?.pattern_stop ?? []" :key="ps.stop_sequence">
                     <td class="tabular">{{ ps.stop_sequence }}</td>
                     <td>
-                      {{ text(ps.stop?.name) }}
+                      <NuxtLink :to="`/stops?stop=${ps.stop_id}`" class="text-decoration-none">{{ text(ps.stop?.name) }}</NuxtLink>
                       <v-chip v-if="endTag(i)" size="x-small" color="primary" variant="tonal" class="ml-1" :data-testid="`end-${endTag(i)}`">
                         {{ t(`routes.${endTag(i)}`) }}
                       </v-chip>
@@ -165,6 +184,13 @@ const visibility = computed(() => route.value?.visibility ?? op.operator.value?.
       <PublicQrCard :route-id="route.id" :route-name="route.name" :stops="routeStops" :visibility="visibility" :active="route.active" />
 
       <RouteDialog v-model="dialog" :route="route" @saved="reload" />
+      <PatternStopsDialog
+        v-model="patternDialog"
+        :route-id="route.id"
+        :pattern="editingPattern"
+        :default-name="t('patterns.defaultName', { n: patterns.length + 1 })"
+        @saved="patternSaved"
+      />
     </template>
   </div>
 </template>
