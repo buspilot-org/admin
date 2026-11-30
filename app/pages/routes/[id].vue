@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Route detail: patterns, stops in pattern order (a stop served twice is
-// listed twice) and the map.
+// listed twice), the map, and QR codes for public places (office#40).
 import type { Database } from '~/types/database.types'
 import type { MapStop } from '~/components/RouteMap.vue'
 
@@ -88,6 +88,16 @@ function endTag(index: number): 'start' | 'destination' | null {
   if (index === 0) return 'start'
   return index === n - 1 ? 'destination' : null
 }
+// Each stop once, in the order of the patterns, for the QR codes card.
+const routeStops = computed(() => {
+  const seen = new Map<string, { id: string, name: unknown }>()
+  for (const pt of patterns.value) {
+    for (const ps of pt.pattern_stop) {
+      if (ps.stop && !seen.has(ps.stop.id)) seen.set(ps.stop.id, { id: ps.stop.id, name: ps.stop.name })
+    }
+  }
+  return [...seen.values()]
+})
 const visibility = computed(() => route.value?.visibility ?? op.operator.value?.default_visibility ?? 'invited_eta')
 </script>
 
@@ -151,6 +161,8 @@ const visibility = computed(() => route.value?.visibility ?? op.operator.value?.
           </v-col>
         </v-row>
       </template>
+
+      <PublicQrCard :route-id="route.id" :route-name="route.name" :stops="routeStops" :visibility="visibility" :active="route.active" />
 
       <RouteDialog v-model="dialog" :route="route" @saved="reload" />
     </template>

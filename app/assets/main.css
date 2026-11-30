@@ -42,6 +42,15 @@ body {
   body.printing-sheet > .print-sheet {
     display: block;
   }
+
+  /* A QR sheet is one image of the page size (@page set while printing). */
+  body.printing-sheet:has(> .print-sheet--image) {
+    margin: 0;
+  }
+
+  .print-sheet--image img {
+    display: block;
+  }
 }
 
 /* App bar: symbol, wordmark (weight 800) and the 管理画面 badge (brand Web board). */

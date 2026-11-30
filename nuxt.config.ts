@@ -78,6 +78,9 @@ export default defineNuxtConfig({
       // Link the rider app opens from an invite QR code. {code} is replaced.
       // The code is in the fragment, so it never reaches a server log.
       riderJoinUrl: 'https://buspilot.org/join#code={code}',
+      // Public pages of stops and routes (buspilot.org/s/<code>, /r/<code>),
+      // the origin printed in QR sheets (office#40).
+      publicSiteUrl: 'https://buspilot.org',
       // A vehicle position older than this (seconds) during an active trip is
       // reported as stale on the Today page.
       stalePositionSeconds: 120,
