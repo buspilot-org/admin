@@ -68,8 +68,8 @@ const supabase = embeddedOrigin(/supabase:\{url:"([^"]*)"/, 'supabase.url (SUPAB
 const realtime = supabase.replace(/^http/, 'ws')
 // The style's host and the hosts the style loads from (tiles, glyphs,
 // sprites). The style URL may hold {lang} and {dark} (app/utils/mapStyle.ts).
-const mapStyleTemplate = config.match(/mapStyleUrl:"([^"]*)"/)?.[1]
-embeddedOrigin(/mapStyleUrl:"([^"]*)"/, 'mapStyleUrl (NUXT_PUBLIC_MAP_STYLE_URL)')
+embeddedOrigin(/mapStyleUrl:"([^"]*)"/, 'mapStyleUrl (NUXT_PUBLIC_MAP_STYLE_URL)') // must be a URL
+const mapStyleTemplate = config.match(/mapStyleUrl:"([^"]*)"/)[1]
 let map
 try {
   map = (await mapOrigins(mapStyleTemplate)).join(' ')

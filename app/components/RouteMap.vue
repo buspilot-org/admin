@@ -10,7 +10,7 @@ import { Map as MapLibreMap, NavigationControl, setWorkerUrl, type GeoJSONSource
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { LngLat } from '~/utils/wkb'
 import { bbox } from '~/utils/wkb'
-import { DEFAULT_COLOR } from '~/utils/color'
+import { routeColor } from '~/utils/color'
 import brand from '~/assets/brand/colors.json'
 import { stopMarkers, type RouteStop } from '~/utils/routeEnds'
 import { DEFAULT_MAP_STYLE_URL, MAP_FONT_BOLD, MAP_FONT_REGULAR, mapStyleUrl } from '~/utils/mapStyle'
@@ -31,9 +31,10 @@ const MARKERS = {
 const props = withDefaults(defineProps<{
   line: LngLat[] | null
   stops: MapStop[]
-  color?: string
+  /** The route's own colour (hex without #); without one, the theme's primary. */
+  color?: string | null
   height?: string
-}>(), { color: DEFAULT_COLOR, height: '420px' })
+}>(), { color: null, height: '420px' })
 
 const { t, locale } = useI18n()
 const config = useRuntimeConfig()
@@ -44,8 +45,10 @@ let map: MapLibreMap | null = null
 // Set once a style and our marker images are in. isStyleLoaded() is also
 // false while tiles load, which would drop updates.
 let ready = false
-// Counts style loads, so a slow one that was replaced stops.
+// Counts styles, so the work for one that was replaced stops.
 let styleLoads = 0
+// False from setStyle until its style.load: an error then is the style's.
+let styleLoaded = false
 
 // Vuetify has already resolved Auto to the browser's light or dark.
 const dark = computed(() => theme.global.current.value.dark)
@@ -70,7 +73,7 @@ function stopFeatures() {
 }
 
 /** Rasterises the brand SVGs at the screen's pixel ratio and adds them to the style. */
-async function addMarkerImages(m: MapLibreMap, darkMap: boolean) {
+async function addMarkerImages(m: MapLibreMap, darkMap: boolean, load: number) {
   const ratio = Math.max(1, Math.ceil(window.devicePixelRatio || 1))
   // One failing image must not stop the others.
   await Promise.allSettled(Object.entries(MARKERS).map(async ([name, { url, width, height }]) => {
@@ -84,7 +87,9 @@ async function addMarkerImages(m: MapLibreMap, darkMap: boolean) {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    if (!m.hasImage(name)) m.addImage(name, ctx.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: ratio })
+    // The style may have been replaced while the image decoded; its own
+    // style.load adds the right variant.
+    if (load === styleLoads && !m.hasImage(name)) m.addImage(name, ctx.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: ratio })
   }))
 }
 
@@ -105,10 +110,11 @@ function fit() {
 
 function render() {
   if (!map || !ready) return
-  const color = `#${props.color}`
-  // Brand README, Map markers: casing and label halo in white on a light
-  // map, in the background colour on a dark one.
+  // Brand README, Map markers: routes in primary (per theme) unless they
+  // have their own colour; casing and label halo in white on a light map,
+  // in the background colour on a dark one.
   const colors = dark.value ? brand.dark : brand.light
+  const color = props.color && routeColor(props.color) === props.color ? `#${props.color}` : colors.primary
   const casing = dark.value ? brand.dark.background : '#FFFFFF'
   const line = map.getSource('route-line') as GeoJSONSource | undefined
   const stops = map.getSource('route-stops') as GeoJSONSource | undefined
@@ -116,6 +122,9 @@ function render() {
     line.setData(lineFeature())
     stops.setData(stopFeatures())
     map.setPaintProperty('route-line', 'line-color', color)
+    map.setPaintProperty('route-casing', 'line-color', casing)
+    map.setPaintProperty('route-stop-labels', 'text-color', colors.text)
+    map.setPaintProperty('route-stop-labels', 'text-halo-color', casing)
   }
   else {
     map.addSource('route-line', { type: 'geojson', data: lineFeature() })
@@ -193,9 +202,10 @@ onMounted(() => {
       if (!m) return
       const load = ++styleLoads
       ready = false
+      styleLoaded = true
       failed.value = false
       try {
-        await addMarkerImages(m, dark.value)
+        await addMarkerImages(m, dark.value, load)
       }
       catch {
         // A marker that fails to load leaves its stops without an icon; the
@@ -205,9 +215,11 @@ onMounted(() => {
       ready = true
       render()
     })
-    map.on('error', (e: { error?: { message?: string } }) => {
-      // Tile or glyph errors are not fatal; a failing style is.
-      if (!ready && String(e.error?.message ?? '').includes('style')) failed.value = true
+    map.on('error', (e) => {
+      // Tile, glyph or image errors are not fatal; a style that does not
+      // load (HTTP, network or CSP error) is. Source errors carry sourceId.
+      const source = e as unknown as { sourceId?: string, tile?: unknown }
+      if (!styleLoaded && !source.sourceId && !source.tile) failed.value = true
     })
   }
   catch {
@@ -215,8 +227,9 @@ onMounted(() => {
   }
 })
 
-// The locale too: 始発 / 終点 are part of the labels.
-watch(() => [props.line, props.stops, props.color, locale.value], render, { deep: true })
+// The locale too: 始発 / 終点 are part of the labels; the screen colours
+// for the route colours (also with a style URL without {dark}).
+watch(() => [props.line, props.stops, props.color, locale.value, dark.value], render, { deep: true })
 
 // Another language or screen colours: load that style. Our layers are added
 // again on its style.load.
@@ -224,6 +237,8 @@ watch(styleUrl, (url) => {
   if (!map || url === loadedStyleUrl) return
   loadedStyleUrl = url
   ready = false
+  styleLoaded = false
+  styleLoads++
   map.setStyle(url, { diff: false })
 })
 

@@ -56,7 +56,8 @@ export function tileJsonOrigins(tileJson, base) {
 }
 
 async function getJson(url) {
-  const res = await fetch(url)
+  // A stalled host must not hang the build for minutes.
+  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
   return res.json()
 }
@@ -64,12 +65,13 @@ async function getJson(url) {
 /** Reads every style variant and its TileJSON; all origins they load from. */
 export async function mapOrigins(template) {
   const origins = new Set()
-  for (const url of styleVariants(template)) {
-    const { origins: found, tileJson } = styleOrigins(await getJson(url), url)
+  const tileJsonUrls = new Set()
+  const styles = await Promise.all(styleVariants(template).map(async url => styleOrigins(await getJson(url), url)))
+  for (const { origins: found, tileJson } of styles) {
     for (const o of found) origins.add(o)
-    for (const tj of tileJson) {
-      for (const o of tileJsonOrigins(await getJson(tj), tj)) origins.add(o)
-    }
+    for (const tj of tileJson) tileJsonUrls.add(tj)
   }
+  const tileJsons = await Promise.all([...tileJsonUrls].map(async tj => tileJsonOrigins(await getJson(tj), tj)))
+  for (const found of tileJsons) for (const o of found) origins.add(o)
   return [...origins].sort()
 }

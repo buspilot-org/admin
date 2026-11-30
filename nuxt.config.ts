@@ -4,6 +4,7 @@
 import brand from './app/assets/brand/colors.json'
 // Applies the screen colours chosen in this browser before the first paint.
 import { themeScript } from './app/utils/themeScript'
+import { DEFAULT_MAP_STYLE_URL } from './app/utils/mapStyle'
 
 // Vuetify themes from the Buspilot brand tokens (app/assets/brand/).
 // error is the brand's calm crimson (brand#4 D1), not Vuetify's red.
@@ -79,7 +80,7 @@ export default defineNuxtConfig({
       // the tiles behind it can change. {lang} becomes ja or en, {dark}
       // "-dark" on a dark screen (app/utils/mapStyle.ts). Another style for
       // local development: NUXT_PUBLIC_MAP_STYLE_URL, with or without them.
-      mapStyleUrl: 'https://buspilot.org/maps/styles/buspilot-{lang}{dark}.json',
+      mapStyleUrl: DEFAULT_MAP_STYLE_URL,
       // Link the rider app opens from an invite QR code. {code} is replaced.
       // The code is in the fragment, so it never reaches a server log.
       riderJoinUrl: 'https://buspilot.org/join#code={code}',
