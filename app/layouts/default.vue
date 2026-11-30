@@ -6,7 +6,6 @@ const supabase = useSupabaseClient<Database>()
 const user = useSupabaseUser()
 const op = useOperator()
 const text = useText()
-const { mode, cycle } = useThemeMode()
 const drawer = ref<boolean | null>(null)
 
 // The signed-in person's display name (staff_profile, own row only), shown
@@ -31,7 +30,6 @@ watch(() => op.currentId.value, (id) => {
 const me = computed(() => user.value?.sub ? { userId: user.value.sub, name: myName.value, isMe: true } : null)
 
 const nav = computed(() => navFor(op.role.value))
-const themeIcon = computed(() => ({ system: 'mdi-theme-light-dark', light: 'mdi-white-balance-sunny', dark: 'mdi-weather-night' })[mode.value])
 
 async function signOut() {
   await supabase.auth.signOut()
@@ -86,9 +84,6 @@ async function signOut() {
         />
       </v-list>
     </v-menu>
-    <v-btn icon :aria-label="t(`theme.${mode}`)" :title="t(`theme.${mode}`)" @click="cycle">
-      <v-icon :icon="themeIcon" />
-    </v-btn>
     <v-menu @update:model-value="loadMyName">
       <template #activator="{ props }">
         <v-btn v-bind="props" icon="mdi-account-circle" :aria-label="t('nav.account')" data-testid="account-menu" />
@@ -102,6 +97,8 @@ async function signOut() {
           data-testid="my-name"
           @click="nameDialog = true"
         />
+        <v-divider />
+        <ThemeChoice />
         <v-divider />
         <v-list-item prepend-icon="mdi-logout" :title="t('auth.signOut')" @click="signOut" />
       </v-list>

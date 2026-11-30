@@ -2,6 +2,8 @@
 // every request to Supabase runs with the signed-in staff member's own
 // session, so row-level security decides what they may read and change.
 import brand from './app/assets/brand/colors.json'
+// Applies the screen colours chosen in this browser before the first paint.
+import { themeScript } from './app/utils/themeScript'
 
 // Vuetify themes from the Buspilot brand tokens (app/assets/brand/).
 // error is the brand's calm crimson (brand#4 D1), not Vuetify's red.
@@ -60,6 +62,7 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: brand.light.primary, media: '(prefers-color-scheme: light)' },
         { name: 'theme-color', content: brand.dark.background, media: '(prefers-color-scheme: dark)' },
       ],
+      script: [{ innerHTML: themeScript, tagPosition: 'head' }],
       link: [
         // favicon.ico holds 16, 32 and 48 px.
         { rel: 'icon', href: '/favicon.ico', sizes: 'any' },

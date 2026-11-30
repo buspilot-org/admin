@@ -40,9 +40,11 @@
     "signedInAs": "Signed in as {role}"
   },
   "theme": {
-    "system": "Theme: follow system",
-    "light": "Theme: light",
-    "dark": "Theme: dark"
+    "title": "Screen colours",
+    "system": "Auto",
+    "light": "Light",
+    "dark": "Dark",
+    "systemHint": "Follows this device's setting"
   },
   "operator": {
     "switch": "Switch operator"
