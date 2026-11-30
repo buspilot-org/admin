@@ -66,16 +66,28 @@ const line = computed<LngLat[] | null>(() => {
   return g?.type === 'LineString' ? g.coordinates : null
 })
 const mapStops = computed<MapStop[]>(() =>
-  (pattern.value?.pattern_stop ?? []).flatMap((ps) => {
-    const coords = locations.value.get(ps.stop_id)
-    return coords ? [{ sequence: ps.stop_sequence, name: text(ps.stop?.name), coordinates: coords }] : []
-  }),
+  // Stops without a location too: they still decide which stops are the
+  // first and last (the map draws no marker for them).
+  (pattern.value?.pattern_stop ?? []).map(ps => ({
+    sequence: ps.stop_sequence,
+    name: text(ps.stop?.name),
+    coordinates: locations.value.get(ps.stop_id) ?? null,
+    stopId: ps.stop_id,
+  })),
 )
 const visitCount = computed(() => {
   const counts = new Map<string, number>()
   for (const ps of pattern.value?.pattern_stop ?? []) counts.set(ps.stop_id, (counts.get(ps.stop_id) ?? 0) + 1)
   return counts
 })
+// 始発 / 終点 next to the first and last stop, as on the map. On a loop the
+// same stop is both; each row still says which end it is.
+function endTag(index: number): 'start' | 'destination' | null {
+  const n = pattern.value?.pattern_stop.length ?? 0
+  if (n === 0) return null
+  if (index === 0) return 'start'
+  return index === n - 1 ? 'destination' : null
+}
 const visibility = computed(() => route.value?.visibility ?? op.operator.value?.default_visibility ?? 'invited_eta')
 </script>
 
@@ -111,10 +123,13 @@ const visibility = computed(() => route.value?.visibility ?? op.operator.value?.
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="ps in pattern?.pattern_stop ?? []" :key="ps.stop_sequence">
+                  <tr v-for="(ps, i) in pattern?.pattern_stop ?? []" :key="ps.stop_sequence">
                     <td class="tabular">{{ ps.stop_sequence }}</td>
                     <td>
                       {{ text(ps.stop?.name) }}
+                      <v-chip v-if="endTag(i)" size="x-small" color="primary" variant="tonal" class="ml-1" :data-testid="`end-${endTag(i)}`">
+                        {{ t(`routes.${endTag(i)}`) }}
+                      </v-chip>
                       <v-chip v-if="(visitCount.get(ps.stop_id) ?? 0) > 1" size="x-small" class="ml-1" prepend-icon="mdi-repeat">
                         {{ t('routes.servedTwice') }}
                       </v-chip>
