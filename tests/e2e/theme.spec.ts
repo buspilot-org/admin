@@ -45,6 +45,7 @@ test('choose ダーク / ライト / 自動; the choice applies before the first
   await page.getByTestId('account-menu').click()
   await expect(page.getByRole('radiogroup', { name: '画面の色' })).toBeVisible()
   await expect(page.getByRole('radio', { name: /^自動/ })).toHaveAttribute('aria-checked', 'true')
+  expect(await bar(page)).toEqual([THEME_COLORS.light, THEME_COLORS.dark])
   await shot(page, 'theme-menu-light-ja')
   await closeMenu(page)
 
@@ -71,7 +72,8 @@ test('choose ダーク / ライト / 自動; the choice applies before the first
     new MutationObserver(() => {
       const html = document.documentElement
       if (document.body) seen.push(`html:${html.dataset.theme ?? 'none'}`)
-      // The browser bar on this light system: the first matching theme-color tag.
+      // The browser bar on this light system: the first matching theme-color
+      // tag, once the body starts (nothing is painted before).
       const bar = [...document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]')].find(m => !m.media || m.media.includes('light'))
       if (document.body && bar) seen.push(`bar:${bar.content}`)
       const app = document.querySelector('.v-application')

@@ -35,7 +35,7 @@ export function useThemeMode() {
     // The brand tokens (--bp-*) follow the system unless data-theme is set.
     if (next === 'system') delete document.documentElement.dataset.theme
     else document.documentElement.dataset.theme = next
-    // The browser bar (the theme-color tags in index.html, themeColorMeta):
+    // The browser bar (the theme-color tags in the HTML, themeColorMeta):
     // the chosen colour, or for Auto each tag's own theme by its media.
     for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]')) {
       const own = meta.getAttribute('media')?.includes('dark') ? 'dark' : 'light'

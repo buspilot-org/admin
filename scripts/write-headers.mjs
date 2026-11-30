@@ -39,6 +39,13 @@ function htmlFiles(dir) {
 const hashes = new Set()
 for (const file of htmlFiles(out)) {
   const html = readFileSync(file, 'utf8')
+  // The browser bar tags (server/plugins/theme-color.ts) must be there, and
+  // before the screen colours script, which sets them before the first paint.
+  const bars = [...html.matchAll(/<meta name="theme-color"/g)].map(m => m.index)
+  const themeScriptAt = html.indexOf('<script>try{var t=localStorage')
+  if (bars.length !== 2 || themeScriptAt < 0 || bars.some(i => i > themeScriptAt)) {
+    throw new Error(`${file}: expected 2 theme-color tags before the screen colours script, found ${bars.length}`)
+  }
   for (const [, attrs, body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
     if (/\bsrc=/.test(attrs)) continue
     const type = attrs.match(/\btype="([^"]*)"/)?.[1]

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import brand from '../../app/assets/brand/colors.json'
 import { contrastRatio } from '../../app/utils/color'
-import { THEME_COLORS, THEME_KEY, themeColorMeta, themeColors, themeScript } from '../../app/utils/themeScript'
+import { THEME_COLORS, THEME_KEY, themeColorMeta, themeColorTags, themeScript } from '../../app/utils/themeScript'
 
 /** Runs the <head> script against a fake localStorage, <html> and the bar tags. */
 function runScript(stored: string | null | Error) {
@@ -24,26 +24,29 @@ function runScript(stored: string | null | Error) {
 
 describe('the script before the first paint', () => {
   it('applies a stored Light or Dark, browser bar included', () => {
-    expect(runScript('dark')).toEqual({ theme: 'dark', bar: themeColors('dark') })
-    expect(runScript('light')).toEqual({ theme: 'light', bar: themeColors('light') })
+    expect(runScript('dark')).toEqual({ theme: 'dark', bar: [THEME_COLORS.dark, THEME_COLORS.dark] })
+    expect(runScript('light')).toEqual({ theme: 'light', bar: [THEME_COLORS.light, THEME_COLORS.light] })
   })
 
   it('leaves Auto, unknown values and blocked storage to the system', () => {
-    const auto = { theme: undefined, bar: themeColors('system') }
+    const auto = { theme: undefined, bar: [THEME_COLORS.light, THEME_COLORS.dark] }
     expect(runScript(null)).toEqual(auto)
     expect(runScript('system')).toEqual(auto)
     expect(runScript('"><script>')).toEqual(auto)
     expect(runScript(new Error('SecurityError'))).toEqual(auto)
   })
 
-  it('the bar: each theme\'s colour on its system setting for Auto, the chosen one for Light or Dark', () => {
+  it('the bar tags for Auto: each theme\'s colour on its system setting', () => {
     expect(themeColorMeta).toEqual([
       { content: THEME_COLORS.light, media: '(prefers-color-scheme: light)' },
       { content: THEME_COLORS.dark, media: '(prefers-color-scheme: dark)' },
     ])
-    expect(themeColors('system')).toEqual([THEME_COLORS.light, THEME_COLORS.dark])
-    expect(themeColors('dark')).toEqual([THEME_COLORS.dark, THEME_COLORS.dark])
-    expect(themeColors('light')).toEqual([THEME_COLORS.light, THEME_COLORS.light])
+    expect(themeColorTags()).toBe(
+      `<meta name="theme-color" content="${THEME_COLORS.light}" media="(prefers-color-scheme: light)">`
+      + `<meta name="theme-color" content="${THEME_COLORS.dark}" media="(prefers-color-scheme: dark)">`,
+    )
+    // Plain hex colours: they go into the script text and the HTML unescaped.
+    for (const c of Object.values(THEME_COLORS)) expect(c).toMatch(/^#[0-9A-F]{6}$/i)
   })
 
   it('reads the key the choice writes', () => {

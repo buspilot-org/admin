@@ -8,8 +8,9 @@ export const THEME_COLORS = { light: brand.light.primary, dark: brand.dark.backg
 
 /**
  * The two meta theme-color tags for Auto: each theme's colour on its system
- * setting. server/plugins/theme-color.ts writes them into index.html before
- * the script below (not through useHead: in this single-page app the head
+ * setting. server/plugins/theme-color.ts writes them into every generated
+ * HTML shell (index, 200, 404 and the prerendered routes) before the script
+ * below (not through useHead: in this single-page app the head
  * manager would render its own copies after them). The script and
  * useThemeMode() set both to the chosen colour for Light or Dark.
  */
@@ -18,9 +19,9 @@ export const themeColorMeta = (['light', 'dark'] as const).map(t => ({
   media: `(prefers-color-scheme: ${t})`,
 }))
 
-/** The bar colour of each tag (in themeColorMeta's order) for a choice. */
-export function themeColors(mode: 'system' | 'light' | 'dark') {
-  return themeColorMeta.map(m => (mode === 'system' ? m.content : THEME_COLORS[mode]))
+/** The two tags as HTML, for server/plugins/theme-color.ts. */
+export function themeColorTags() {
+  return themeColorMeta.map(m => `<meta name="theme-color" content="${m.content}" media="${m.media}">`).join('')
 }
 
 /**
