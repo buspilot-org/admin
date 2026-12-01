@@ -29,15 +29,18 @@ test.beforeAll(deleteTestLiveTrips)
 test.afterAll(deleteTestLiveTrips)
 
 test('live trip rows: route-following and planned-stop trips', async ({ page }) => {
-  // Left 5 minutes ago; the service date is the day it left.
+  // Left 5 minutes ago; its service date is the day it left (Today keeps
+  // yesterday's running trips, so this also holds just after midnight). The
+  // planned trips are today's.
   const startedAt = minutesFromNow(-5)
   const serviceDate = dateInTimeZone(new Date(startedAt), TZ)
+  const today = dateInTimeZone(new Date(), TZ)
   const nextEta = minutesFromNow(6)
   const clock = (iso: string) => plannedInput(iso, serviceDate, TZ).slice(0, 5)
   const trip = (id: string, title: string, extra: Record<string, unknown>) => ({
     id,
     operator_id: OPERATOR_ID,
-    service_date: serviceDate,
+    service_date: today,
     kind: 'live',
     vehicle_id: VEHICLE_ID,
     started_by: 'driver',
@@ -51,14 +54,16 @@ test('live trip rows: route-following and planned-stop trips', async ({ page }) 
   const ROUTE_TRIP = crypto.randomUUID()
   const STOPS_TRIP = crypto.randomUUID()
   const LATER_TRIP = crypto.randomUUID()
+  const CANCELLED_TRIP = crypto.randomUUID()
   // As the owner (RLS applies): the secret key may not run the title check.
   const owner = await tokenOf(OWNER_STATE)
   const created = await asUser(owner, '/rest/v1/trip_instance', {
     method: 'POST',
     body: JSON.stringify([
-      trip(ROUTE_TRIP, '路線どおりの試運転', { pattern_id: PATTERN_ID, route_id: ROUTE_ID, status: 'active', started_at: startedAt }),
+      trip(ROUTE_TRIP, '路線どおりの試運転', { pattern_id: PATTERN_ID, route_id: ROUTE_ID, status: 'active', started_at: startedAt, service_date: serviceDate }),
       trip(STOPS_TRIP, '清水寺遠足', { status: 'planned' }),
       trip(LATER_TRIP, '出発前の路線便', { pattern_id: PATTERN_ID, route_id: ROUTE_ID, status: 'planned' }),
+      trip(CANCELLED_TRIP, '運休の路線便', { pattern_id: PATTERN_ID, route_id: ROUTE_ID, status: 'cancelled' }),
     ]),
   })
   expect(created.status).toBe(201)
@@ -70,8 +75,8 @@ test('live trip rows: route-following and planned-stop trips', async ({ page }) 
       { operator_id: OPERATOR_ID, trip_instance_id: ROUTE_TRIP, stop_sequence: 3, state: 'upcoming', eta: minutesFromNow(12), arrived_at: null, departed_at: null },
     ]),
   })
-  const plannedFrom = new Date(`${serviceDate}T00:00:00Z`).toISOString() // 09:00 JST
-  const plannedTo = new Date(`${serviceDate}T02:30:00Z`).toISOString() // 11:30 JST
+  const plannedFrom = new Date(`${today}T00:00:00Z`).toISOString() // 09:00 JST
+  const plannedTo = new Date(`${today}T02:30:00Z`).toISOString() // 11:30 JST
   await api('/rest/v1/trip_instance_stop', {
     method: 'POST',
     body: JSON.stringify([
@@ -92,6 +97,9 @@ test('live trip rows: route-following and planned-stop trips', async ({ page }) 
   const waiting = row('出発前の路線便')
   await expect(waiting.getByTestId('live-trip-stops')).toHaveText(/^\s*6\s*路線どおり\s*$/)
   await expect(waiting.getByTestId('live-trip-times')).toHaveText('出発後に表示')
+
+  // A cancelled trip will not leave: no "shown once the bus leaves".
+  await expect(row('運休の路線便').getByTestId('live-trip-times')).toHaveText('—')
 
   const planned = row('清水寺遠足')
   await expect(planned.getByTestId('live-trip-stops')).toHaveText('2')

@@ -483,6 +483,7 @@
     "stopsColumn": "Stops",
     "followsRoute": "Follows the route",
     "leftAt": "Left {time}",
+    "ranFromTo": "Ran {from}–{to}",
     "nextStopAt": "Next stop {time}",
     "timesAfterLeaving": "Shown once the bus leaves",
     "cancel": "Cancel trip",

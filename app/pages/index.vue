@@ -185,10 +185,13 @@ function tripLabel(inst: InstanceRow) {
 const liveRows = computed(() => new Map(liveTrips.value.map((inst) => {
   const count = inst.pattern_id ? patternStops.value.filter(p => p.pattern_id === inst.pattern_id).length : 0
   const row = liveRowSummary(inst, plannedOf(inst.id), count, op.timezone.value)
+  // null: "shown once the bus leaves", only for a trip that is still to leave.
   let times: string | null
   let next: string | null = null
   if (row.followsRoute) {
-    times = row.started && row.ended ? `${row.started}–${row.ended}` : row.started ? t('live.leftAt', { time: row.started }) : null
+    if (row.started && row.ended) times = t('live.ranFromTo', { from: row.started, to: row.ended })
+    else if (row.started) times = t('live.leftAt', { time: row.started })
+    else times = inst.status === 'planned' ? null : '—'
     next = row.next ? t('live.nextStopAt', { time: row.next }) : null
   }
   else {

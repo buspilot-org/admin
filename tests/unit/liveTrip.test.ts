@@ -231,6 +231,12 @@ describe('liveRowSummary', () => {
     expect(liveRowSummary(inst, [], 3, tz)).toEqual({ followsRoute: true, stops: 3, started: '10:32', ended: '25:10', next: null })
   })
 
+  it('shows the wall-clock time of a route trip that left before its service date', () => {
+    // Left at 23:55 on 2026-11-28 (14:55Z) for the trip of 2026-11-29.
+    const inst = { ...base, pattern_id: 'p', status: 'active', started_at: '2026-11-28T14:55:00Z' }
+    expect(liveRowSummary(inst, [], 3, tz)).toMatchObject({ started: '23:55' })
+  })
+
   it('shows the first and last planned time of a trip with planned stops', () => {
     const planned = [
       { planned_arrival: null, planned_departure: '2026-11-29T00:00:00Z' },

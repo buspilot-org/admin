@@ -235,8 +235,10 @@ export function liveRowSummary(
   timeZone: string,
 ): LiveRowSummary {
   // Whole minutes: started_at and ETAs carry seconds.
+  // An instant before the service date (a trip started just before
+  // midnight) has no time on it; show the wall-clock time then.
   const clock = (iso: string | null | undefined) =>
-    (iso ? plannedInput(iso, inst.service_date, timeZone).replace(/^(\d+:\d{2}):\d{2}$/, '$1') || null : null)
+    (iso ? (plannedInput(iso, inst.service_date, timeZone) || formatClock(iso, timeZone)).replace(/^(\d+:\d{2}):\d{2}$/, '$1') : null)
   if (inst.pattern_id) {
     const next = inst.status === 'active'
       ? [...inst.stop_events]

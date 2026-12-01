@@ -483,6 +483,7 @@
     "stopsColumn": "停留所",
     "followsRoute": "路線どおり",
     "leftAt": "{time} 出発",
+    "ranFromTo": "{from}–{to} 運行済み",
     "nextStopAt": "次の停留所 {time}",
     "timesAfterLeaving": "出発後に表示",
     "cancel": "運休にする",
