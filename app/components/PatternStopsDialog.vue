@@ -278,7 +278,7 @@ async function save() {
         </v-row>
       </v-card-text>
       <v-card-actions>
-        <PatternDelete v-if="pattern" :pattern="pattern" @deleted="deleted" />
+        <PatternDelete v-if="pattern" :pattern="pattern" :disabled="busy" @deleted="deleted" />
         <v-spacer />
         <v-btn variant="text" @click="open = false">{{ t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :loading="busy" :disabled="!valid" data-testid="pattern-save" @click="save">{{ t('common.save') }}</v-btn>

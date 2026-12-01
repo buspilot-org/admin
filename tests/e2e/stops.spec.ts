@@ -175,12 +175,23 @@ test('a pattern that a timetable trip uses cannot be deleted; once the trip is g
   const inUse = page.getByTestId('pattern-in-use')
   await expect(inUse).toContainText('この経路は削除できません')
   await expect(inUse).toContainText('時刻表の便 1 本')
-  await expect(inUse.getByRole('link', { name: '時刻表を開く' })).toBeVisible()
-  await inUse.getByRole('button', { name: '閉じる' }).click()
   expect(await select('trip_pattern', `id=eq.${pattern!.id}&select=id`)).toHaveLength(1)
 
-  // As staff would on the Schedule page.
-  await api(`/rest/v1/trip?id=eq.${trip.id}`, { method: 'DELETE' })
+  // The link opens the Schedule page on this pattern; the trip is deleted
+  // there (the warning says its past records go too).
+  await inUse.getByRole('link', { name: '時刻表を開く' }).click()
+  await expect(page).toHaveURL(new RegExp(`/schedule\\?pattern=${pattern!.id}$`))
+  const row = page.locator('tr', { hasText: '23:00' })
+  await expect(row).toHaveCount(1)
+  await row.getByRole('button', { name: '削除' }).click()
+  const confirmTrip = page.getByRole('dialog').filter({ hasText: '過去の分も含む' })
+  await expect(confirmTrip).toBeVisible()
+  await confirmTrip.getByRole('button', { name: '削除' }).click()
+  await expect(page.locator('tr', { hasText: '23:00' })).toHaveCount(0)
+  expect(await select('trip', `id=eq.${trip.id}&select=id`)).toEqual([])
+
+  await page.goto(`/routes/${routeId}`)
+  await page.getByTestId('edit-stops').click()
   await page.getByTestId('pattern-delete').click()
   await expect(page.getByRole('dialog').filter({ hasText: '経路「' })).toContainText('停留所そのものは残ります')
   await page.getByRole('dialog').filter({ hasText: '経路「' }).getByRole('button', { name: '削除' }).click()
