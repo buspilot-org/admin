@@ -52,7 +52,7 @@ export default defineNuxtConfig({
 
   modules: ['@nuxt/eslint', '@nuxtjs/supabase', '@nuxtjs/i18n', 'vuetify-nuxt-module'],
 
-  css: ['@mdi/font/css/materialdesignicons.css', 'maplibre-gl/dist/maplibre-gl.css', '~/assets/fonts.css', '~/assets/brand/tokens.css', '~/assets/main.css'],
+  css: ['@mdi/font/css/materialdesignicons.css', 'maplibre-gl/dist/maplibre-gl.css', '~/assets/fonts.css', '~/assets/brand/tokens.css', '~/assets/main.css', '~/assets/map-controls.css'],
 
   app: {
     head: {

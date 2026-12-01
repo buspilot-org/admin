@@ -22,6 +22,32 @@ async function expectStyle(page: Page, styles: string[], name: string) {
   await expect.poll(() => styles.at(-1)).toBe(`${STYLES}${name}.json`)
   await expect(page.locator('.route-map canvas')).toBeVisible()
   await expect(page.locator('.route-map .maplibregl-ctrl-attrib')).toContainText('OpenStreetMap')
+  await expectControls(page, name.endsWith('-dark'))
+}
+
+// office#47: the zoom buttons and the attribution use the brand surface and
+// text colours of the screen colours, not MapLibre's white. The expected
+// colours are --bp-surface / --bp-text of app/assets/brand/tokens.css.
+const SURFACE = { light: 'rgb(255, 255, 255)', dark: 'rgb(22, 36, 39)' }
+const TEXT = { light: 'rgb(27, 38, 51)', dark: 'rgb(238, 243, 243)' }
+
+async function expectControls(page: Page, dark: boolean) {
+  const mode = dark ? 'dark' : 'light'
+  const css = (selector: string, property: string) =>
+    page.locator(`.route-map ${selector}`).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property)
+  await expect.poll(() => css('.maplibregl-ctrl-group', 'background-color')).toBe(SURFACE[mode])
+  await expect.poll(() => css('.maplibregl-ctrl-attrib', 'background-color')).toBe(SURFACE[mode])
+  await expect.poll(() => css('.maplibregl-ctrl-attrib', 'color')).toBe(TEXT[mode])
+  // The icons are masks in the text colour, without MapLibre's dark images on top.
+  await expect.poll(() => css('.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon', 'background-color')).toBe(TEXT[mode])
+  await expect.poll(() => css('.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon', 'background-image')).toBe('none')
+  await expect.poll(() => css('.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon', 'background-image')).toBe('none')
+  await expect.poll(() => css('.maplibregl-ctrl-attrib-button', 'background-image')).toBe('none')
+  for (const icon of ['.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon', '.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon', '.maplibregl-ctrl-attrib-button::before']) {
+    const [selector, pseudo] = icon.split('::')
+    const mask = await page.locator(`.route-map ${selector}`).first().evaluate((el, p) => getComputedStyle(el, p ? `::${p}` : null).maskImage, pseudo)
+    expect(mask, icon).toContain('data:image/svg+xml')
+  }
 }
 
 test('route map: Buspilot style by language and screen colours', async ({ page }) => {
@@ -75,4 +101,16 @@ test('route map: Buspilot style by language and screen colours', async ({ page }
 
   expect([...otherHosts]).toEqual([])
   expect(problems).toEqual([])
+})
+
+test('route map: controls follow a dark system in Auto', async ({ page }) => {
+  const styles: string[] = []
+  page.on('request', (r) => {
+    if (r.url().startsWith(STYLES)) styles.push(r.url())
+  })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await signIn(page, E2E_LOGIN_EMAIL)
+  await page.goto('/routes')
+  await page.getByRole('link', { name: /朝便A/ }).click()
+  await expectStyle(page, styles, 'buspilot-ja-dark')
 })

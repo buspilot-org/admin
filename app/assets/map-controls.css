@@ -1,0 +1,131 @@
+/*
+ * MapLibre controls (zoom buttons, attribution) in the brand colours, so they
+ * follow the screen colours (Auto / Light / Dark) like the map style does
+ * (office#47). The --bp-* tokens already switch with data-theme and, for
+ * Auto, with the system setting, so nothing here needs its own theme rules.
+ *
+ * The icons are drawn as masks filled with the text colour instead of
+ * MapLibre's dark background images; the mask shapes are MapLibre's own
+ * (maplibre-gl.css). Loaded after maplibre-gl.css (nuxt.config.ts).
+ */
+
+/* Zoom buttons. */
+.maplibregl-ctrl-group {
+  background: var(--bp-surface);
+}
+
+.maplibregl-ctrl-group:not(:empty) {
+  box-shadow: 0 0 0 1px var(--bp-border), 0 1px 3px rgb(0 0 0 / 20%);
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--bp-border);
+}
+
+/* Only the controls we use get a mask; another MapLibre control keeps its
+   own image until it gets one here too. */
+.maplibregl-ctrl button:is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out) .maplibregl-ctrl-icon {
+  background-color: var(--bp-text);
+  mask-position: 50%;
+  mask-repeat: no-repeat;
+}
+
+.maplibregl-ctrl button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon {
+  /* Same selector as MapLibre's image, so this replaces it. */
+  background-image: none;
+  mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 29 29'%3E%3Cpath d='M14.5 8.5c-.75 0-1.5.75-1.5 1.5v3h-3c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h3v3c0 .75.75 1.5 1.5 1.5S16 19.75 16 19v-3h3c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13h-3v-3c0-.75-.75-1.5-1.5-1.5'/%3E%3C/svg%3E");
+}
+
+.maplibregl-ctrl button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon {
+  /* Same selector as MapLibre's image, so this replaces it. */
+  background-image: none;
+  mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 29 29'%3E%3Cpath d='M10 13c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h9c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13z'/%3E%3C/svg%3E");
+}
+
+@media (hover: hover) {
+  .maplibregl-ctrl button:not(:disabled):hover {
+    background-color: var(--bp-primary-tint);
+  }
+}
+
+.maplibregl-ctrl button:not(:disabled):active {
+  background-color: var(--bp-primary-tint);
+}
+
+/* Keyboard focus: a ring in the primary colour, inside the button so the
+   neighbouring button does not cover it. */
+.maplibregl-ctrl-group button:focus:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--bp-primary);
+}
+
+/* Attribution (compact ⓘ). The © OpenStreetMap contributors / OpenMapTiles
+   credit stays as MapLibre shows it; only its colours change. */
+.maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background-color: var(--bp-surface);
+  color: var(--bp-text);
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  box-shadow: 0 0 0 1px var(--bp-border);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--bp-primary-strong);
+  text-decoration: underline;
+}
+
+.maplibregl-ctrl-attrib a:hover {
+  color: var(--bp-text);
+}
+
+.maplibregl-ctrl-attrib a:focus-visible {
+  outline: 2px solid var(--bp-primary);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.maplibregl-ctrl-attrib-button {
+  background-image: none;
+  background-color: transparent;
+}
+
+/* The credit is open. */
+.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  background-color: var(--bp-primary-tint);
+}
+
+.maplibregl-ctrl-attrib-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--bp-text);
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill-rule='evenodd' viewBox='0 0 20 20'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E") 50% / 24px 24px no-repeat;
+}
+
+.maplibregl-ctrl-attrib-button:focus,
+.maplibregl-ctrl-attrib-button:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--bp-primary);
+  outline-offset: 0;
+}
+
+.maplibregl-ctrl-attrib-button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* High-contrast (forced colours) modes: the icons in the system button text
+   colour, as MapLibre does there; a focus outline, because these modes
+   drop the box-shadow ring. */
+@media (forced-colors: active) {
+  .maplibregl-ctrl button:is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out) .maplibregl-ctrl-icon,
+  .maplibregl-ctrl-attrib-button::before {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  .maplibregl-ctrl-group button:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
