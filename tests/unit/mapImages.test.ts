@@ -22,12 +22,14 @@ describe('arrowImage (office#46)', () => {
     expect(arrowImage('FFFFFF')).toBe('bp-arrow-dark')
   })
 
-  it('reaches 3:1 (WCAG non-text contrast) on any route colour', () => {
+  // WCAG asks 3:1 for graphics; white and the dark stroke always give more
+  // than 4:1, so 4 catches a lighter dark stroke.
+  it('reaches 4:1 on any route colour (WCAG non-text contrast needs 3:1)', () => {
     for (let r = 0; r <= 255; r += 17) {
       for (let g = 0; g <= 255; g += 17) {
         for (let b = 0; b <= 255; b += 17) {
           const hex = [r, g, b].map(c => c.toString(16).padStart(2, '0')).join('')
-          expect(contrastRatio(hex, ARROW_COLORS[arrowImage(hex)]), hex).toBeGreaterThanOrEqual(3)
+          expect(contrastRatio(hex, ARROW_COLORS[arrowImage(hex)]), hex).toBeGreaterThanOrEqual(4)
         }
       }
     }
@@ -35,7 +37,7 @@ describe('arrowImage (office#46)', () => {
 
   it('names the stroke colours of the chevron files', () => {
     for (const name of ['bp-arrow-white', 'bp-arrow-dark'] as const) {
-      const svg = readFileSync(`public${MARKERS[name].url}`, 'utf8')
+      const svg = readFileSync(new URL(`../../public${MARKERS[name].url}`, import.meta.url), 'utf8')
       expect(svg, name).toContain(`stroke="${ARROW_COLORS[name]}"`)
     }
   })

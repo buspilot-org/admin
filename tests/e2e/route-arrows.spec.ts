@@ -15,19 +15,25 @@ const COLORS: (string | null)[] = [null, '1E6FD9', 'B42335', '1B7547', 'F8B500',
 
 test.use({ storageState: OWNER_STATE, viewport: { width: 900, height: 700 }, deviceScaleFactor: 2 })
 
-/** Gives the demo route this colour in every API response that carries it. */
+/**
+ * Gives the demo route this colour in every API response that carries it.
+ * Returns a counter of the rows changed, so the test knows the swap hit.
+ */
 async function withRouteColor(page: Page, color: string | null) {
+  const swapped = { rows: 0 }
   await page.unroute('**/rest/v1/**')
   await page.route('**/rest/v1/**', async (route) => {
     const response = await route.fetch()
     const type = response.headers()['content-type'] ?? ''
-    if (!type.includes('json')) return route.fulfill({ response })
+    const body = type.includes('json') && response.status() === 200 ? await response.text() : ''
+    if (!body) return route.fulfill({ response })
     const recolor = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(recolor)
       if (value && typeof value === 'object') {
         const entries = Object.entries(value).map(([k, v]) => [k, recolor(v)])
         const obj = Object.fromEntries(entries) as Record<string, unknown>
         if (obj.id === ROUTE_ID && 'color' in obj) {
+          swapped.rows++
           obj.color = color
           if ('text_color' in obj) obj.text_color = null
         }
@@ -35,8 +41,9 @@ async function withRouteColor(page: Page, color: string | null) {
       }
       return value
     }
-    return route.fulfill({ response, json: recolor(await response.json()) })
+    return route.fulfill({ response, json: recolor(JSON.parse(body)) })
   })
+  return swapped
 }
 
 test('route map: chevrons by route colour, light and dark', async ({ page }) => {
@@ -51,13 +58,15 @@ test('route map: chevrons by route colour, light and dark', async ({ page }) => 
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
     for (const color of COLORS) {
-      await withRouteColor(page, color)
+      const swapped = await withRouteColor(page, color)
       await page.goto(`/routes/${ROUTE_ID}`)
       await expect(page.locator('.route-map canvas')).toBeVisible()
       await expect(page.locator('.v-application')).toHaveClass(scheme === 'dark' ? /v-theme--dark/ : /v-theme--light/)
+      // The page got the route in this colour (else every cell would show the primary).
+      expect(swapped.rows, `route colour ${color}`).toBeGreaterThan(0)
+      // Tiles, labels and chevrons settle; map errors show up meanwhile.
+      await page.waitForTimeout(shots ? 2500 : 1000)
       if (!shots) continue
-      // Tiles, labels and chevrons settle.
-      await page.waitForTimeout(2500)
       const png = await page.locator('.route-map').screenshot()
       cells.push({ scheme, color: color ?? 'primary', png: png.toString('base64') })
     }
