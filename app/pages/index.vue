@@ -102,7 +102,8 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
   audiences.value = au ? au.data ?? [] : null
   ownVehicleIds.value = driver ? (dv?.data ?? []).map(x => x.vehicle_id) : null
 
-  const patternIds = [...new Set(instances.value.map(i => i.pattern_id).filter((id): id is string => !!id))]
+  // Upcoming live trips that follow a route need their pattern's stops too.
+  const patternIds = [...new Set([...instances.value, ...upcomingLive.value].map(i => i.pattern_id).filter((id): id is string => !!id))]
   const liveIds = [...instances.value.filter(i => i.kind === 'live'), ...upcomingLive.value].map(i => i.id)
   const [ps, ls] = await Promise.all([
     patternIds.length > 0
@@ -180,17 +181,24 @@ function tripLabel(inst: InstanceRow) {
   return inst.trip ? formatTimeOfDay(inst.trip.start_time) : '—'
 }
 
-/** First and last planned time of a live trip ("10:30–15:00"). */
-function liveTimes(inst: InstanceRow) {
-  const planned = plannedOf(inst.id)
-  const first = planned[0]
-  const last = planned[planned.length - 1]
-  const from = first?.planned_arrival ?? first?.planned_departure
-  const to = last?.planned_arrival ?? last?.planned_departure
-  if (!from && !to) return '—'
-  const fmt = (iso: string | null | undefined) => (iso ? plannedInput(iso, inst.service_date, op.timezone.value) : '')
-  return `${fmt(from)}–${fmt(to)}`
-}
+/** What each live trip row shows, by kind: a route-following trip or one with planned stops (office#16). */
+const liveRows = computed(() => new Map(liveTrips.value.map((inst) => {
+  const count = inst.pattern_id ? patternStops.value.filter(p => p.pattern_id === inst.pattern_id).length : 0
+  const row = liveRowSummary(inst, plannedOf(inst.id), count, op.timezone.value)
+  // null: "shown once the bus leaves", only for a trip that is still to leave.
+  let times: string | null
+  let next: string | null = null
+  if (row.followsRoute) {
+    if (row.started && row.ended) times = t('live.ranFromTo', { from: row.started, to: row.ended })
+    else if (row.started) times = t('live.leftAt', { time: row.started })
+    else times = inst.status === 'planned' ? null : '—'
+    next = row.next ? t('live.nextStopAt', { time: row.next }) : null
+  }
+  else {
+    times = row.from || row.to ? `${row.from ?? ''}–${row.to ?? ''}` : '—'
+  }
+  return [inst.id, { stops: row.stops, followsRoute: row.followsRoute, times, next }]
+})))
 
 /** The status chip of every listed trip (brand status colours) and its text. */
 const chips = computed(() => {
@@ -277,7 +285,7 @@ async function cancelLive() {
               <th>{{ t('live.date') }}</th>
               <th>{{ t('live.vehicle') }}</th>
               <th>{{ t('live.times') }}</th>
-              <th>{{ t('live.stops') }}</th>
+              <th>{{ t('live.stopsColumn') }}</th>
               <th>{{ t('live.visibleUntil') }}</th>
               <th>{{ t('today.status') }}</th>
               <th />
@@ -293,8 +301,15 @@ async function cancelLive() {
               </td>
               <td class="tabular">{{ inst.service_date === today ? t('live.today') : inst.service_date }}</td>
               <td>{{ vehicleName(inst.vehicle_id) }}</td>
-              <td class="tabular">{{ liveTimes(inst) }}</td>
-              <td class="tabular">{{ plannedOf(inst.id).length }}</td>
+              <td class="tabular" data-testid="live-trip-times">
+                <span v-if="liveRows.get(inst.id)?.times">{{ liveRows.get(inst.id)?.times }}</span>
+                <span v-else class="text-medium-emphasis">{{ t('live.timesAfterLeaving') }}</span>
+                <div v-if="liveRows.get(inst.id)?.next" class="text-caption text-medium-emphasis">{{ liveRows.get(inst.id)?.next }}</div>
+              </td>
+              <td class="tabular" data-testid="live-trip-stops">
+                {{ liveRows.get(inst.id)?.stops }}
+                <div v-if="liveRows.get(inst.id)?.followsRoute" class="text-caption text-medium-emphasis">{{ t('live.followsRoute') }}</div>
+              </td>
               <td class="tabular">{{ inst.visible_until ? `${dateInTimeZone(new Date(inst.visible_until), op.timezone.value)} ${formatClock(inst.visible_until, op.timezone.value)}` : '—' }}</td>
               <td><StatusChip :status="chip(inst).status">{{ chip(inst).label }}</StatusChip></td>
               <td class="text-right text-no-wrap">
