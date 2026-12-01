@@ -3,6 +3,8 @@
 // listed twice), the map, and QR codes for public places (office#40). The
 // stops of a pattern are picked from the operator's stops (office#50,
 // PatternStopsDialog); the stops themselves are changed on the Stops page.
+// Patterns no longer used (archived, office#55) are hidden until staff ask
+// to see them, and can be used again from there.
 import type { Database } from '~/types/database.types'
 import type { MapStop } from '~/components/RouteMap.vue'
 
@@ -28,6 +30,9 @@ const selected = ref<string | null>(null)
 const dialog = ref(false)
 const patternDialog = ref(false)
 const editingPattern = ref<PatternRow | null>(null)
+const showArchived = ref(false)
+const restoring = ref(false)
+const notify = useNotify()
 const id = computed(() => String(routeParam.params.id))
 
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
@@ -48,7 +53,7 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
     ...pt,
     pattern_stop: [...pt.pattern_stop].sort((a, b) => a.stop_sequence - b.stop_sequence),
   }))
-  if (!patterns.value.some(pt => pt.id === selected.value)) selected.value = patterns.value[0]?.id ?? null
+  pickVisible()
 
   const stopIds = [...new Set(patterns.value.flatMap(pt => pt.pattern_stop.map(ps => ps.stop_id)))]
   const map = new Map<string, LngLat>()
@@ -64,7 +69,17 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
   locations.value = map
 })
 
-const pattern = computed(() => patterns.value.find(p => p.id === selected.value) ?? null)
+const archivedCount = computed(() => patterns.value.filter(p => p.archived_at).length)
+// In use first; archived ones (when shown) after them.
+const shown = computed(() => [
+  ...patterns.value.filter(p => !p.archived_at),
+  ...(showArchived.value ? patterns.value.filter(p => p.archived_at) : []),
+])
+function pickVisible() {
+  if (!shown.value.some(pt => pt.id === selected.value)) selected.value = shown.value[0]?.id ?? null
+}
+watch(showArchived, pickVisible)
+const pattern = computed(() => shown.value.find(p => p.id === selected.value) ?? null)
 const line = computed<LngLat[] | null>(() => {
   const g = tryParseWkb(pattern.value?.shape?.geom)
   return g?.type === 'LineString' ? g.coordinates : null
@@ -92,10 +107,11 @@ function endTag(index: number): 'start' | 'destination' | null {
   if (index === 0) return 'start'
   return index === n - 1 ? 'destination' : null
 }
-// Each stop once, in the order of the patterns, for the QR codes card.
+// Each stop once, in the order of the patterns in use, for the QR codes
+// card (riders do not see archived patterns).
 const routeStops = computed(() => {
   const seen = new Map<string, { id: string, name: unknown }>()
-  for (const pt of patterns.value) {
+  for (const pt of patterns.value.filter(p => !p.archived_at)) {
     for (const ps of pt.pattern_stop) {
       if (ps.stop && !seen.has(ps.stop.id)) seen.set(ps.stop.id, { id: ps.stop.id, name: ps.stop.name })
     }
@@ -114,6 +130,27 @@ async function patternSaved(patternId: string) {
   selected.value = patternId
   await reload()
 }
+async function patternArchived() {
+  selected.value = null
+  await reload()
+}
+/** Use an archived pattern again (server#78: nothing else changes). */
+async function useAgain(p: PatternRow) {
+  restoring.value = true
+  try {
+    const { error } = await supabase.from('trip_pattern').update({ archived_at: null }).eq('id', p.id)
+    if (error) throw error
+    notify.success(t('patterns.inUseAgain'))
+    selected.value = p.id
+    await reload()
+  }
+  catch (err) {
+    notify.error(err)
+  }
+  finally {
+    restoring.value = false
+  }
+}
 
 const visibility = computed(() => route.value?.visibility ?? op.operator.value?.default_visibility ?? 'invited_eta')
 </script>
@@ -129,19 +166,26 @@ const visibility = computed(() => route.value?.visibility ?? op.operator.value?.
         <v-btn variant="tonal" prepend-icon="mdi-pencil" @click="dialog = true">{{ t('common.edit') }}</v-btn>
       </PageHeader>
 
-      <EmptyState v-if="patterns.length === 0" icon="mdi-map-marker-plus" :title="t('routes.noPatterns')" :text="t('routes.noPatternsText')">
+      <EmptyState v-if="shown.length === 0" icon="mdi-map-marker-plus" :title="t('routes.noPatterns')" :text="t('routes.noPatternsText')">
         <v-btn color="primary" prepend-icon="mdi-map-marker-plus" class="mt-2" data-testid="pick-stops" @click="editStops(null)">{{ t('patterns.pickStops') }}</v-btn>
       </EmptyState>
 
       <template v-else>
         <div class="d-flex flex-wrap align-center ga-2 mb-4">
-          <v-tabs v-if="patterns.length > 1" v-model="selected" class="flex-grow-1">
-            <v-tab v-for="p in patterns" :key="p.id" :value="p.id">{{ p.name }}</v-tab>
+          <v-tabs v-if="shown.length > 1" v-model="selected" class="flex-grow-1">
+            <v-tab v-for="p in shown" :key="p.id" :value="p.id" :prepend-icon="p.archived_at ? 'mdi-archive-outline' : undefined">{{ p.name }}</v-tab>
           </v-tabs>
           <h2 v-else class="text-subtitle-1 flex-grow-1">{{ pattern?.name }}</h2>
           <v-btn variant="tonal" prepend-icon="mdi-map-marker-multiple" data-testid="edit-stops" @click="editStops(pattern)">{{ t('patterns.editStops') }}</v-btn>
           <v-btn variant="text" prepend-icon="mdi-plus" data-testid="new-pattern" @click="editStops(null)">{{ t('patterns.new') }}</v-btn>
         </div>
+
+        <v-alert v-if="pattern?.archived_at" type="info" variant="tonal" icon="mdi-archive-outline" class="mb-4" data-testid="pattern-archived">
+          <div class="d-flex flex-wrap align-center ga-2">
+            <span class="flex-grow-1">{{ t('patterns.archivedNote') }}</span>
+            <v-btn color="primary" variant="flat" prepend-icon="mdi-restore" :loading="restoring" data-testid="pattern-use-again" @click="useAgain(pattern)">{{ t('patterns.useAgain') }}</v-btn>
+          </div>
+        </v-alert>
 
         <v-row>
           <v-col cols="12" lg="5">
@@ -185,6 +229,18 @@ const visibility = computed(() => route.value?.visibility ?? op.operator.value?.
         </v-row>
       </template>
 
+      <div v-if="archivedCount > 0" class="mt-2 mb-4">
+        <v-switch
+          v-model="showArchived"
+          color="primary"
+          density="compact"
+          hide-details
+          inset
+          :label="t('patterns.showArchived', { n: archivedCount })"
+          data-testid="show-archived"
+        />
+      </div>
+
       <PublicQrCard :route-id="route.id" :route-name="route.name" :stops="routeStops" :visibility="visibility" :active="route.active" />
 
       <RouteDialog v-model="dialog" :route="route" @saved="reload" />
@@ -195,6 +251,7 @@ const visibility = computed(() => route.value?.visibility ?? op.operator.value?.
         :default-name="t('patterns.defaultName', { n: patterns.length + 1 })"
         @saved="patternSaved"
         @deleted="patternDeleted"
+        @archived="patternArchived"
       />
     </template>
   </div>

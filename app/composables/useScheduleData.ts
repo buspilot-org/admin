@@ -2,7 +2,7 @@ import type { Database } from '~/types/database.types'
 
 type T = Database['public']['Tables']
 export type CalendarRow = T['service_calendar']['Row'] & { calendar_exception: T['calendar_exception']['Row'][] }
-export type PatternRow = Pick<T['trip_pattern']['Row'], 'id' | 'name' | 'route_id' | 'direction'> & {
+export type PatternRow = Pick<T['trip_pattern']['Row'], 'id' | 'name' | 'route_id' | 'direction' | 'archived_at'> & {
   route: Pick<T['route']['Row'], 'id' | 'name' | 'short_name' | 'color' | 'text_color'> | null
 }
 export type TripRow = T['trip']['Row']
@@ -15,7 +15,7 @@ export function useScheduleData() {
     const [patterns, trips, calendars] = await Promise.all([
       supabase
         .from('trip_pattern')
-        .select('id, name, route_id, direction, route(id, name, short_name, color, text_color)')
+        .select('id, name, route_id, direction, archived_at, route(id, name, short_name, color, text_color)')
         .eq('operator_id', operatorId)
         .order('name'),
       supabase

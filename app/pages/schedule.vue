@@ -17,6 +17,8 @@ const { holidays, loadHolidays, holidayOn } = useNationalHolidays()
 
 const tab = ref<'trips' | 'calendars' | 'preview'>('trips')
 const patterns = shallowRef<PatternRow[]>([])
+// Archived patterns (office#55) have no trips and get none: not offered.
+const pickable = computed(() => patterns.value.filter(p => !p.archived_at))
 const trips = shallowRef<TripRow[]>([])
 const calendars = shallowRef<CalendarRow[]>([])
 // ?pattern= from a link (e.g. "this pattern can't be deleted" on a route page).
@@ -34,11 +36,11 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
   trips.value = data.trips
   calendars.value = data.calendars
   for (const c of data.calendars) exceptionForm.value[c.id] ??= emptyException()
-  if (!patterns.value.some(p => p.id === patternId.value)) patternId.value = patterns.value[0]?.id ?? null
+  if (!pickable.value.some(p => p.id === patternId.value)) patternId.value = pickable.value[0]?.id ?? null
   await loadPreview()
 })
 
-const patternItems = computed(() => patterns.value.map(p => ({
+const patternItems = computed(() => pickable.value.map(p => ({
   value: p.id,
   title: `${p.route ? text(p.route.name) : ''} · ${p.name}`,
 })))
