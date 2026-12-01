@@ -35,7 +35,7 @@ const props = defineProps<{
   defaultName: string
 }>()
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ saved: [patternId: string] }>()
+const emit = defineEmits<{ saved: [patternId: string], deleted: [] }>()
 
 const { t } = useI18n()
 const supabase = useSupabaseClient<Database>()
@@ -127,6 +127,10 @@ function drop(index: number) {
 async function created(id: string) {
   await loadAll()
   add(id)
+}
+function deleted() {
+  open.value = false
+  emit('deleted')
 }
 function opened() {
   map.value?.resize()
@@ -274,6 +278,7 @@ async function save() {
         </v-row>
       </v-card-text>
       <v-card-actions>
+        <PatternDelete v-if="pattern" :pattern="pattern" @deleted="deleted" />
         <v-spacer />
         <v-btn variant="text" @click="open = false">{{ t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :loading="busy" :disabled="!valid" data-testid="pattern-save" @click="save">{{ t('common.save') }}</v-btn>

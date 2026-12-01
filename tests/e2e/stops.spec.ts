@@ -2,6 +2,8 @@
 // stops when choosing a route's stops (the nearby-stop warning offers the
 // existing stop instead of a new one), and delete a stop: refused while a
 // route uses it (the routes are named), done once it is off the route.
+// Delete a pattern (office#53): refused while a timetable trip uses it,
+// done once the trip is gone; its stops stay.
 // Routes and stops are labelled "e2e …" and deleted afterwards.
 import { expect, test, type Page } from '@playwright/test'
 import { api, asUser, E2E_LABEL_PREFIX, OPERATOR_ID, select, tokenOf } from './local-supabase'
@@ -161,3 +163,30 @@ test('a stop that a route uses cannot be deleted; once off the route it can', as
   await expect(page.getByText('削除しました')).toBeVisible()
   expect(await stopIdByName(parkName)).toBeUndefined()
 })
+
+test('a pattern that a timetable trip uses cannot be deleted; once the trip is gone it can', async ({ page }) => {
+  const [pattern] = await select<{ id: string }>('trip_pattern', `route_id=eq.${routeId}&select=id`)
+  const [calendar] = await select<{ id: string }>('service_calendar', `operator_id=eq.${OPERATOR_ID}&select=id&limit=1`)
+  const trip = await asOwner('/rest/v1/trip?select=id', { operator_id: OPERATOR_ID, pattern_id: pattern!.id, service_calendar_id: calendar!.id, start_time: 23 * 3600 })
+
+  await page.goto(`/routes/${routeId}`)
+  await page.getByTestId('edit-stops').click()
+  await page.getByTestId('pattern-delete').click()
+  const inUse = page.getByTestId('pattern-in-use')
+  await expect(inUse).toContainText('この経路は削除できません')
+  await expect(inUse).toContainText('時刻表の便 1 本')
+  await expect(inUse.getByRole('link', { name: '時刻表を開く' })).toBeVisible()
+  await inUse.getByRole('button', { name: '閉じる' }).click()
+  expect(await select('trip_pattern', `id=eq.${pattern!.id}&select=id`)).toHaveLength(1)
+
+  // As staff would on the Schedule page.
+  await api(`/rest/v1/trip?id=eq.${trip.id}`, { method: 'DELETE' })
+  await page.getByTestId('pattern-delete').click()
+  await expect(page.getByRole('dialog').filter({ hasText: '経路「' })).toContainText('停留所そのものは残ります')
+  await page.getByRole('dialog').filter({ hasText: '経路「' }).getByRole('button', { name: '削除' }).click()
+  await expect(page.getByTestId('pattern-dialog')).toBeHidden()
+  await expect(page.getByTestId('pick-stops')).toBeVisible()
+  expect(await select('trip_pattern', `route_id=eq.${routeId}&select=id`)).toEqual([])
+  expect(await stopIdByName(gateName)).toBe(gateId)
+})
+

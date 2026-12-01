@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import StopDialog from '~/components/StopDialog.vue'
 import PatternStopsDialog from '~/components/PatternStopsDialog.vue'
+import PatternDelete from '~/components/PatternDelete.vue'
 import type { StopItem } from '~/utils/stopList'
 import { fakeSupabase } from './fakeSupabase'
 
@@ -174,3 +175,53 @@ describe('PatternStopsDialog', () => {
   })
 })
 
+describe('PatternDelete', () => {
+  const pattern = { id: 'p1', name: 'Morning loop' }
+  const counts = (timetable: number, extra: number) => (table: string) =>
+    table === 'trip' ? { __count: timetable } : table === 'trip_instance' ? { __count: extra } : []
+  const press = async (id: string) => {
+    (byTestId(id)[0] as HTMLButtonElement).click()
+    await flushPromises()
+  }
+
+  it('deletes a pattern that no trip uses, after asking', async () => {
+    operatorState()
+    fake = fakeSupabase(counts(0, 0))
+    const wrapper = await mountSuspended(PatternDelete, { props: { pattern }, attachTo: document.body })
+    await press('pattern-delete')
+    expect(body().textContent).toContain('Delete the pattern "Morning loop"?')
+    expect(body().textContent).toContain('The stops themselves stay.')
+    const confirm = [...body().querySelectorAll('button')].find(b => b.textContent?.trim() === 'Delete')!
+    confirm.click()
+    await flushPromises()
+    // Live trips only: a scheduled run always has its timetable trip.
+    expect(fake.calls).toContainEqual({ table: 'trip_instance', op: 'eq', args: ['kind', 'live'] })
+    expect(fake.calls.find(c => c.table === 'trip_pattern' && c.op === 'delete')).toBeDefined()
+    expect(fake.calls).toContainEqual({ table: 'trip_pattern', op: 'eq', args: ['id', 'p1'] })
+    expect(wrapper.emitted('deleted')).toHaveLength(1)
+  })
+
+  it('refuses while timetable trips use it, and points to the schedule', async () => {
+    operatorState()
+    fake = fakeSupabase(counts(3, 0))
+    const wrapper = await mountSuspended(PatternDelete, { props: { pattern }, attachTo: document.body })
+    await press('pattern-delete')
+    const box = byTestId('pattern-in-use')[0]!
+    expect(box.textContent).toContain('3 timetable trips use this pattern')
+    expect(box.textContent).toContain('Open the schedule')
+    expect(box.textContent).not.toContain('extra trip')
+    expect(fake.calls.some(c => c.table === 'trip_pattern')).toBe(false)
+    expect(wrapper.emitted('deleted')).toBeUndefined()
+  })
+
+  it('keeps a pattern that an extra trip used, for its record', async () => {
+    operatorState()
+    fake = fakeSupabase(counts(0, 1))
+    await mountSuspended(PatternDelete, { props: { pattern }, attachTo: document.body })
+    await press('pattern-delete')
+    const box = byTestId('pattern-in-use')[0]!
+    expect(box.textContent).toContain('1 extra trip uses this pattern')
+    expect(box.textContent).not.toContain('Open the schedule')
+    expect(fake.calls.some(c => c.table === 'trip_pattern')).toBe(false)
+  })
+})
