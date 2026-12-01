@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import StopDialog from '~/components/StopDialog.vue'
 import PatternStopsDialog from '~/components/PatternStopsDialog.vue'
+import PatternDelete from '~/components/PatternDelete.vue'
 import type { StopItem } from '~/utils/stopList'
 import { fakeSupabase } from './fakeSupabase'
 
@@ -174,3 +175,94 @@ describe('PatternStopsDialog', () => {
   })
 })
 
+describe('PatternDelete', () => {
+  const pattern = { id: 'p1', name: 'Morning loop' }
+  type Use = { trip?: number, trip_instance?: number, route_recording?: number }
+  const data = (u: Use, deleted: unknown[] = [{ id: 'p1' }]) => (table: string) =>
+    table in u ? { __count: u[table as keyof Use] } : table === 'trip_pattern' ? deleted : { __count: 0 }
+  const lastNotice = () => useState<{ text: string }[]>('notices').value.at(-1)?.text
+  const mount = () => mountSuspended(PatternDelete, { props: { pattern }, attachTo: document.body })
+  const press = async (id: string) => {
+    (byTestId(id)[0] as HTMLButtonElement).click()
+    await flushPromises()
+  }
+  const confirmDelete = async () => {
+    [...body().querySelectorAll('button')].find(b => b.textContent?.trim() === 'Delete')!.click()
+    await flushPromises()
+  }
+
+  it('deletes a pattern that nothing uses, after asking', async () => {
+    operatorState()
+    fake = fakeSupabase(data({}))
+    const wrapper = await mount()
+    await press('pattern-delete')
+    expect(body().textContent).toContain('Delete the pattern "Morning loop"?')
+    expect(body().textContent).toContain('The stops themselves stay.')
+    await confirmDelete()
+    // Every run that names the pattern counts, not only extra trips.
+    const runFilters = fake.calls.filter(c => c.table === 'trip_instance' && c.op === 'eq').map(c => c.args)
+    expect(runFilters.length).toBeGreaterThan(0)
+    expect(runFilters.every(a => a[0] === 'pattern_id' && a[1] === 'p1')).toBe(true)
+    expect(fake.calls).toContainEqual({ table: 'route_recording', op: 'eq', args: ['status', 'converted'] })
+    expect(fake.calls.find(c => c.table === 'trip_pattern' && c.op === 'delete')).toBeDefined()
+    expect(fake.calls).toContainEqual({ table: 'trip_pattern', op: 'eq', args: ['id', 'p1'] })
+    expect(wrapper.emitted('deleted')).toHaveLength(1)
+    expect(lastNotice()).toBe('Deleted')
+  })
+
+  it('refuses while timetable trips use it, and links to that pattern on the schedule', async () => {
+    operatorState()
+    fake = fakeSupabase(data({ trip: 3, trip_instance: 40 }))
+    const wrapper = await mount()
+    await press('pattern-delete')
+    const box = byTestId('pattern-in-use')[0]!
+    expect(box.textContent).toContain('3 timetable trips use this pattern')
+    // Their runs are part of them: not named separately.
+    expect(box.textContent).not.toContain('runs')
+    expect(box.textContent).toContain('Open the schedule')
+    expect(fake.calls.some(c => c.table === 'trip_pattern')).toBe(false)
+    expect(wrapper.emitted('deleted')).toBeUndefined()
+  })
+
+  it('keeps a pattern with recorded runs or made from a recording', async () => {
+    operatorState()
+    fake = fakeSupabase(data({ trip_instance: 1, route_recording: 1 }))
+    await mount()
+    await press('pattern-delete')
+    const box = byTestId('pattern-in-use')[0]!
+    expect(box.textContent).toContain('1 run (such as an extra trip) is recorded on this pattern')
+    expect(box.textContent).toContain('made from a recorded drive')
+    expect(box.textContent).not.toContain('Open the schedule')
+    expect(fake.calls.some(c => c.table === 'trip_pattern')).toBe(false)
+  })
+
+  it('asks again on confirm: a trip added meanwhile blocks the delete', async () => {
+    operatorState()
+    let trips = 0
+    fake = fakeSupabase(table => (table === 'trip' ? { __count: trips } : table === 'trip_pattern' ? [{ id: 'p1' }] : { __count: 0 }))
+    const wrapper = await mount()
+    await press('pattern-delete')
+    trips = 1
+    await confirmDelete()
+    expect(byTestId('pattern-in-use')[0]!.textContent).toContain('1 timetable trip uses this pattern')
+    expect(fake.calls.some(c => c.table === 'trip_pattern')).toBe(false)
+    expect(wrapper.emitted('deleted')).toBeUndefined()
+  })
+
+  it('says so when the check fails, and when the pattern was already gone', async () => {
+    operatorState()
+    fake = fakeSupabase(data({}), { trip: { message: 'offline' } })
+    await mount()
+    await press('pattern-delete')
+    expect(lastNotice()).toContain('offline')
+    expect(byTestId('pattern-in-use')).toHaveLength(0)
+    document.body.innerHTML = ''
+
+    fake = fakeSupabase(data({}, []))
+    const wrapper = await mount()
+    await press('pattern-delete')
+    await confirmDelete()
+    expect(lastNotice()).toBe('This pattern had already been deleted.')
+    expect(wrapper.emitted('deleted')).toHaveLength(1)
+  })
+})

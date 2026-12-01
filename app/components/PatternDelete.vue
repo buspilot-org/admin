@@ -1,0 +1,110 @@
+<script setup lang="ts">
+// Delete a route pattern (office#53), but only one that nothing uses.
+// Deleting a pattern takes its timetable trips and every run that names it
+// (planned, running and past) with it (on delete cascade in the schema), so
+// Office first asks what uses it:
+// - timetable trips: removed on the Schedule page first;
+// - runs (extra trips, or runs of a trip that moved to another pattern):
+//   kept as a record, so the pattern stays;
+// - a recording that was turned into this pattern: the schema requires its
+//   pattern (route_recording check), so the pattern stays.
+// Its stop list goes with it; the stops themselves stay.
+import type { Database } from '~/types/database.types'
+
+const props = defineProps<{ pattern: { id: string, name: string }, disabled?: boolean }>()
+const emit = defineEmits<{ deleted: [] }>()
+
+const { t } = useI18n()
+const supabase = useSupabaseClient<Database>()
+const notify = useNotify()
+
+const checking = ref(false)
+const busy = ref(false)
+const confirm = ref(false)
+const blocked = ref(false)
+const use = ref({ timetable: 0, runs: 0, recordings: 0 })
+const inUse = (u: typeof use.value) => u.timetable > 0 || u.runs > 0 || u.recordings > 0
+
+/** What a delete would take with it or cannot do without. */
+async function patternUse(id: string) {
+  const count = { count: 'exact', head: true } as const
+  const [trips, runs, recordings] = await Promise.all([
+    supabase.from('trip').select('id', count).eq('pattern_id', id),
+    supabase.from('trip_instance').select('id', count).eq('pattern_id', id),
+    supabase.from('route_recording').select('id', count).eq('pattern_id', id).eq('status', 'converted'),
+  ])
+  for (const r of [trips, runs, recordings]) if (r.error) throw r.error
+  return { timetable: trips.count ?? 0, runs: runs.count ?? 0, recordings: recordings.count ?? 0 }
+}
+
+async function ask() {
+  checking.value = true
+  try {
+    use.value = await patternUse(props.pattern.id)
+    if (inUse(use.value)) blocked.value = true
+    else confirm.value = true
+  }
+  catch (err) {
+    notify.error(err)
+  }
+  finally {
+    checking.value = false
+  }
+}
+
+async function remove() {
+  busy.value = true
+  try {
+    // Asked again right before: a trip may have been added since.
+    const now = await patternUse(props.pattern.id)
+    if (inUse(now)) {
+      use.value = now
+      confirm.value = false
+      blocked.value = true
+      return
+    }
+    const { data, error } = await supabase.from('trip_pattern').delete().eq('id', props.pattern.id).select('id')
+    if (error) throw error
+    // Already gone (e.g. deleted in another tab): the page shows that on reload.
+    confirm.value = false
+    if (data.length === 0) notify.info(t('patterns.alreadyGone'))
+    else notify.success(t('common.deleted'))
+    emit('deleted')
+  }
+  catch (err) {
+    notify.error(err)
+  }
+  finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <v-btn variant="text" color="error" prepend-icon="mdi-delete" :loading="checking" :disabled="disabled" data-testid="pattern-delete" @click="ask">
+    {{ t('patterns.delete') }}
+  </v-btn>
+  <ConfirmDialog
+    v-model="confirm"
+    :title="t('patterns.deleteTitle', { name: pattern.name })"
+    :text="t('patterns.deleteText')"
+    :confirm-label="t('common.delete')"
+    :busy="busy"
+    @confirm="remove"
+  />
+  <v-dialog v-model="blocked" max-width="480">
+    <v-card :title="t('patterns.cannotDeleteTitle')" data-testid="pattern-in-use">
+      <v-card-text>
+        <!-- A timetable trip's runs are part of it: name them only when no trip is left. -->
+        <p v-if="use.timetable > 0" class="mb-3">{{ t('patterns.usedByTimetable', { n: use.timetable }, use.timetable) }}</p>
+        <p v-else-if="use.runs > 0" class="mb-3">{{ t('patterns.usedByRuns', { n: use.runs }, use.runs) }}</p>
+        <p v-if="use.recordings > 0">{{ t('patterns.madeFromRecording') }}</p>
+      </v-card-text>
+      <v-card-actions>
+        <v-btn v-if="use.timetable > 0" variant="text" prepend-icon="mdi-timetable" :to="`/schedule?pattern=${pattern.id}`">{{ t('patterns.openSchedule') }}</v-btn>
+        <v-spacer />
+        <v-btn color="primary" variant="flat" @click="blocked = false">{{ t('common.close') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+</template>

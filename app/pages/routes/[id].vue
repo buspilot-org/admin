@@ -106,6 +106,10 @@ function editStops(p: PatternRow | null) {
   editingPattern.value = p
   patternDialog.value = true
 }
+async function patternDeleted() {
+  selected.value = null
+  await reload()
+}
 async function patternSaved(patternId: string) {
   selected.value = patternId
   await reload()
@@ -190,6 +194,7 @@ const visibility = computed(() => route.value?.visibility ?? op.operator.value?.
         :pattern="editingPattern"
         :default-name="t('patterns.defaultName', { n: patterns.length + 1 })"
         @saved="patternSaved"
+        @deleted="patternDeleted"
       />
     </template>
   </div>

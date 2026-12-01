@@ -19,7 +19,9 @@ const tab = ref<'trips' | 'calendars' | 'preview'>('trips')
 const patterns = shallowRef<PatternRow[]>([])
 const trips = shallowRef<TripRow[]>([])
 const calendars = shallowRef<CalendarRow[]>([])
-const patternId = ref<string | null>(null)
+// ?pattern= from a link (e.g. "this pattern can't be deleted" on a route page).
+const pageRoute = useRoute()
+const patternId = ref<string | null>(typeof pageRoute.query.pattern === 'string' ? pageRoute.query.pattern : null)
 
 interface ExceptionForm { start: string, end: string, type: 'removed' | 'added', reason: string }
 const emptyException = (): ExceptionForm => ({ start: '', end: '', type: 'removed', reason: '' })
