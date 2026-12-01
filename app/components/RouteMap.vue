@@ -13,20 +13,11 @@ import { bbox } from '~/utils/wkb'
 import { routeColor } from '~/utils/color'
 import brand from '~/assets/brand/colors.json'
 import { stopMarkers, type RouteStop } from '~/utils/routeEnds'
+import { addMarkerImages } from '~/utils/mapImages'
 import { DEFAULT_MAP_STYLE_URL, MAP_FONT_BOLD, MAP_FONT_REGULAR, mapStyleUrl } from '~/utils/mapStyle'
 
 export type MapStop = RouteStop
 
-// Brand markers (public/markers/, copied unchanged from buspilot-org/brand
-// markers/) and their size in CSS px. The base map follows the screen
-// colours, and so do the markers: on a dark map the -dark files.
-const MARKERS = {
-  'bp-stop': { url: '/markers/stop.svg', width: 20, height: 20 },
-  'bp-start': { url: '/markers/start.svg', width: 26, height: 26 },
-  'bp-destination': { url: '/markers/destination.svg', width: 26, height: 26 },
-  'bp-loop': { url: '/markers/loop.svg', width: 40, height: 26 },
-  'bp-arrow': { url: '/markers/route-arrow.svg', width: 6, height: 6 },
-} as const
 
 const props = withDefaults(defineProps<{
   line: LngLat[] | null
@@ -70,27 +61,6 @@ function stopFeatures() {
       properties: { label: m.label, icon: m.icon, z: m.z, end: m.end !== null, side: m.end === 'loop' && (m.side === 'left' || m.side === 'right') ? `${m.side}-wide` : m.side },
     })),
   }
-}
-
-/** Rasterises the brand SVGs at the screen's pixel ratio and adds them to the style. */
-async function addMarkerImages(m: MapLibreMap, darkMap: boolean, load: number) {
-  const ratio = Math.max(1, Math.ceil(window.devicePixelRatio || 1))
-  // One failing image must not stop the others.
-  await Promise.allSettled(Object.entries(MARKERS).map(async ([name, { url, width, height }]) => {
-    if (m.hasImage(name)) return
-    const img = new Image(width * ratio, height * ratio)
-    img.src = darkMap ? url.replace(/\.svg$/, '-dark.svg') : url
-    await img.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = width * ratio
-    canvas.height = height * ratio
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    // The style may have been replaced while the image decoded; its own
-    // style.load adds the right variant.
-    if (load === styleLoads && !m.hasImage(name)) m.addImage(name, ctx.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: ratio })
-  }))
 }
 
 function lineFeature() {
@@ -205,7 +175,7 @@ onMounted(() => {
       styleLoaded = true
       failed.value = false
       try {
-        await addMarkerImages(m, dark.value, load)
+        await addMarkerImages(m, dark.value, () => load === styleLoads)
       }
       catch {
         // A marker that fails to load leaves its stops without an icon; the
