@@ -3,6 +3,7 @@ import {
   effectiveMapPermission,
   longestIncreasing,
   liveDelayMinutes,
+  liveRowSummary,
   plannedInput,
   plannedInstant,
   planStops,
@@ -189,5 +190,66 @@ describe('planned times', () => {
     }
     // Seconds survive, so an unchanged time is not rewritten.
     expect(plannedInput('2026-11-26T01:30:15.000Z', '2026-11-26', 'Asia/Tokyo')).toBe('10:30:15')
+  })
+})
+
+describe('liveRowSummary', () => {
+  const tz = 'Asia/Tokyo'
+  // 2026-11-29 in Tokyo; 01:32:40Z is 10:32:40 JST.
+  const base = { service_date: '2026-11-29', started_at: null, ended_at: null, stop_events: [] }
+
+  it('shows the pattern stop count and "shown once it leaves" for a route trip that has not left', () => {
+    expect(liveRowSummary({ ...base, pattern_id: 'p', status: 'planned' }, [], 7, tz))
+      .toEqual({ followsRoute: true, stops: 7, started: null, ended: null, next: null })
+  })
+
+  it('shows when a running route trip left and the ETA of its next stop, in whole minutes', () => {
+    const inst = {
+      ...base,
+      pattern_id: 'p',
+      status: 'active',
+      started_at: '2026-11-29T01:32:40Z',
+      stop_events: [
+        { stop_sequence: 3, state: 'upcoming', eta: '2026-11-29T01:58:10Z' },
+        { stop_sequence: 1, state: 'departed', eta: null },
+        { stop_sequence: 2, state: 'approaching', eta: '2026-11-29T01:45:00Z' },
+      ],
+    }
+    expect(liveRowSummary(inst, [], 3, tz)).toEqual({ followsRoute: true, stops: 3, started: '10:32', ended: null, next: '10:45' })
+  })
+
+  it('shows start and end of a finished route trip, with no next stop', () => {
+    const inst = {
+      ...base,
+      pattern_id: 'p',
+      status: 'completed',
+      started_at: '2026-11-29T01:32:00Z',
+      ended_at: '2026-11-29T16:10:00Z',
+      stop_events: [{ stop_sequence: 2, state: 'upcoming', eta: '2026-11-29T02:00:00Z' }],
+    }
+    // 16:10Z is 01:10 the next day in Tokyo: 25:10 on the service date.
+    expect(liveRowSummary(inst, [], 3, tz)).toEqual({ followsRoute: true, stops: 3, started: '10:32', ended: '25:10', next: null })
+  })
+
+  it('shows the wall-clock time of a route trip that left before its service date', () => {
+    // Left at 23:55 on 2026-11-28 (14:55Z) for the trip of 2026-11-29.
+    const inst = { ...base, pattern_id: 'p', status: 'active', started_at: '2026-11-28T14:55:00Z' }
+    expect(liveRowSummary(inst, [], 3, tz)).toMatchObject({ started: '23:55' })
+  })
+
+  it('shows the first and last planned time of a trip with planned stops', () => {
+    const planned = [
+      { planned_arrival: null, planned_departure: '2026-11-29T00:00:00Z' },
+      { planned_arrival: '2026-11-29T01:00:00Z', planned_departure: null },
+      { planned_arrival: '2026-11-29T02:30:00Z', planned_departure: '2026-11-29T02:40:00Z' },
+    ]
+    expect(liveRowSummary({ ...base, pattern_id: null, status: 'planned' }, planned, 0, tz))
+      .toEqual({ followsRoute: false, stops: 3, from: '09:00', to: '11:30' })
+  })
+
+  it('has no times for a trip with planned stops but no times', () => {
+    const planned = [{ planned_arrival: null, planned_departure: null }]
+    expect(liveRowSummary({ ...base, pattern_id: null, status: 'planned' }, planned, 0, tz))
+      .toEqual({ followsRoute: false, stops: 1, from: null, to: null })
   })
 })
