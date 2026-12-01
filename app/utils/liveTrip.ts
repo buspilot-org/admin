@@ -208,3 +208,55 @@ export function plannedInput(iso: string | null, serviceDate: string, timeZone: 
   const hhmm = formatTimeOfDay(days * 86_400 + h * 3600 + m * 60)
   return seconds ? `${hhmm}:${String(seconds).padStart(2, '0')}` : hhmm
 }
+
+/**
+ * What the Today page's live trip row shows (office#16). A live trip with a
+ * pattern follows its route: its stops are the pattern's stops and it has no
+ * planned times, so the row shows when it actually started (and ended) and
+ * the ETA of the next stop. A trip with planned stops shows its first and
+ * last planned time. Times are "HH:MM" from the service date ("25:10" after
+ * midnight); null where there is nothing to show yet.
+ */
+export type LiveRowSummary =
+  | { followsRoute: true, stops: number, started: string | null, ended: string | null, next: string | null }
+  | { followsRoute: false, stops: number, from: string | null, to: string | null }
+
+export function liveRowSummary(
+  inst: {
+    pattern_id: string | null
+    service_date: string
+    status: string
+    started_at: string | null
+    ended_at: string | null
+    stop_events: readonly { stop_sequence: number, state: string, eta: string | null }[]
+  },
+  plannedStops: readonly Pick<PlannedStop, 'planned_arrival' | 'planned_departure'>[],
+  patternStopCount: number,
+  timeZone: string,
+): LiveRowSummary {
+  // Whole minutes: started_at and ETAs carry seconds.
+  const clock = (iso: string | null | undefined) =>
+    (iso ? plannedInput(iso, inst.service_date, timeZone).replace(/^(\d+:\d{2}):\d{2}$/, '$1') || null : null)
+  if (inst.pattern_id) {
+    const next = inst.status === 'active'
+      ? [...inst.stop_events]
+          .sort((a, b) => a.stop_sequence - b.stop_sequence)
+          .find(e => (e.state === 'upcoming' || e.state === 'approaching') && e.eta)
+      : undefined
+    return {
+      followsRoute: true,
+      stops: patternStopCount,
+      started: clock(inst.started_at),
+      ended: clock(inst.ended_at),
+      next: clock(next?.eta),
+    }
+  }
+  const first = plannedStops[0]
+  const last = plannedStops[plannedStops.length - 1]
+  return {
+    followsRoute: false,
+    stops: plannedStops.length,
+    from: clock(first?.planned_arrival ?? first?.planned_departure),
+    to: clock(last?.planned_arrival ?? last?.planned_departure),
+  }
+}
