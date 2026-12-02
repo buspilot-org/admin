@@ -1,13 +1,13 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-office
-prose_version: threat-model.md@sha256:e24c2648a07e4d5b1c04b2fe19b6c0c950b4a3b11ee50a3519d2f032f70ddb74
-model_status: unratified-draft
+prose_version: threat-model.md@sha256:b40367f9e2ba4ab6d82fe6a74b42f38e4e70e4b104c6ab6a4e43531ab2de49a8
+model_status: accepted
 triage_policy: strict
 confidence:
   documented: 155
-  maintainer: 0
-  inferred: 50
+  maintainer: 53
+  inferred: 0
   assumption: 0
 generation:
   model: Claude Opus 5.5 (claude-opus-5-5)
@@ -75,8 +75,8 @@ host_side_effects:
   conditions: only the Supabase project, the Engine status endpoint, and the map style and tile hosts; no analytics or third-party
     script
   provenance:
-    kind: inferred
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - effect: network-outbound
   stance: conditional
   components:
@@ -119,8 +119,8 @@ host_side_effects:
   - edge-assets
   conditions: Office logs nothing of its own; platform logs are the platforms'
   provenance:
-    kind: inferred
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 entry_points:
 - id: /login email step
   component: staff-sign-in
@@ -410,11 +410,11 @@ entry_points:
     attacker_controllable: false
     control_kinds:
     - collaborator-implementation
-    caller_must_enforce: trusted (§1.9); whether Workers Builds installs with a frozen lockfile is not stated
+    caller_must_enforce: trusted (§1.9); Workers Builds installs from the lockfile
     provenance:
-      kind: inferred
-      question_id: Q6
-    obligation_id: ob-trusted-1-9-whether-workers-builds-installs-with
+      kind: maintainer
+      date: 2026-12
+    obligation_id: ob-trusted-1-9-workers-builds-installs-from-the-loc
 - id: 'build: source'
   component: build-deploy
   parameters:
@@ -434,11 +434,11 @@ entry_points:
     attacker_controllable: false
     control_kinds:
     - data
-    caller_must_enforce: —
+    caller_must_enforce: none — the contributor without write access runs no code in a build
     provenance:
-      kind: inferred
-      question_id: Q6
-    obligation_id: ob-
+      kind: maintainer
+      date: 2026-12
+    obligation_id: ob-none-the-contributor-without-write-access-runs-n
 contract_dimensions:
 - component: spa
   dimension: numeric-domain
@@ -462,15 +462,15 @@ contract_dimensions:
   status: not-applicable
   conditions: flat rows and small jsonb objects from the server
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: spa
   dimension: callback-execution
   status: not-applicable
   conditions: no user-supplied code; the map style is trusted (§1.7)
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: spa
   dimension: serialization-reconstruction
   status: claimed
@@ -543,15 +543,15 @@ contract_dimensions:
   status: not-applicable
   conditions: flat form fields
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: staff-sign-in
   dimension: callback-execution
   status: not-applicable
   conditions: no user-supplied code
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: staff-sign-in
   dimension: serialization-reconstruction
   status: claimed
@@ -566,15 +566,15 @@ contract_dimensions:
   conditions: sign-out ends the session in this browser; an access token copied before stays valid until it expires
   property_id: D-TOKEN-AFTER-SIGN-OUT
   provenance:
-    kind: inferred
-    question_id: Q5
+    kind: maintainer
+    date: 2026-12
 - component: staff-sign-in
   dimension: concurrency-reentrancy
   status: not-applicable
   conditions: one sign-in per browser tab
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: staff-sign-in
   dimension: resource-complexity
   status: not-applicable
@@ -612,15 +612,15 @@ contract_dimensions:
   status: not-applicable
   conditions: flat JSON payloads
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: qr-and-print
   dimension: callback-execution
   status: not-applicable
   conditions: no user-supplied code
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: qr-and-print
   dimension: serialization-reconstruction
   status: claimed
@@ -643,8 +643,8 @@ contract_dimensions:
   status: not-applicable
   conditions: drawn in the browser per request
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: qr-and-print
   dimension: resource-complexity
   status: not-applicable
@@ -680,15 +680,15 @@ contract_dimensions:
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: engine-status
   dimension: callback-execution
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: engine-status
   dimension: serialization-reconstruction
   status: claimed
@@ -702,8 +702,8 @@ contract_dimensions:
   status: not-applicable
   conditions: one request per load
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: engine-status
   dimension: concurrency-reentrancy
   status: not-applicable
@@ -739,8 +739,8 @@ contract_dimensions:
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: edge-assets
   dimension: callback-execution
   status: not-applicable
@@ -768,15 +768,15 @@ contract_dimensions:
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: edge-assets
   dimension: resource-complexity
   status: not-applicable
   conditions: Cloudflare serves the files
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: edge-assets
   dimension: x-script-injection
   status: claimed
@@ -790,8 +790,8 @@ contract_dimensions:
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: build-deploy
   dimension: failure-atomicity
   status: claimed
@@ -806,8 +806,8 @@ contract_dimensions:
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: build-deploy
   dimension: callback-execution
   status: disclaimed
@@ -830,22 +830,22 @@ contract_dimensions:
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: build-deploy
   dimension: concurrency-reentrancy
   status: not-applicable
   conditions: Cloudflare runs the builds
   provenance:
-    kind: inferred
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 - component: build-deploy
   dimension: resource-complexity
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 outputs:
 - component: edge-assets
   channel: the HTML, JavaScript and _headers served at office.buspilot.org
@@ -856,7 +856,7 @@ outputs:
   invariants: []
   downstream_must_not_assume:
   - id: nma-the-html-javascript-and-headers-served-a
-    statement: that it is served only over HTTPS (Q4)
+    statement: that it is served only over HTTPS (D-HTTP-SERVED)
     provenance:
       kind: documented
       source: README "Security headers"
@@ -963,15 +963,15 @@ outputs:
   channel: platform logs (Cloudflare, Supabase)
   taint: constrained
   taint_provenance:
-    kind: inferred
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
   invariants: []
   downstream_must_not_assume:
   - id: nma-platform-logs-cloudflare-supabase
     statement: that Office's code decides them
     provenance:
-      kind: inferred
-      question_id: Q3
+      kind: maintainer
+      date: 2026-12
 adversaries:
 - name: staff-of-another-operator
   scope: in
@@ -1046,8 +1046,8 @@ adversaries:
   goals:
   - serve changed script to a staff member
   provenance:
-    kind: inferred
-    question_id: Q4
+    kind: maintainer
+    date: 2026-12
 - name: holder-of-a-staff-member-s-mailbox
   scope: out
   capabilities:
@@ -1055,8 +1055,8 @@ adversaries:
   excluded_capabilities: []
   goals: []
   provenance:
-    kind: inferred
-    question_id: Q5
+    kind: maintainer
+    date: 2026-12
 - name: script-running-in-the-office-origin
   scope: out
   capabilities:
@@ -1086,8 +1086,8 @@ adversaries:
   goals:
   - run code in a build
   provenance:
-    kind: inferred
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 - name: operator-of-the-deployment-merge-rights-on-main-the-cloudfla
   scope: out
   capabilities:
@@ -1330,8 +1330,8 @@ build_flags:
   - property_id: P-CSP-SCRIPTS
     effect: narrows
   provenance:
-    kind: inferred
-    question_id: Q4
+    kind: maintainer
+    date: 2026-12
 - name: local development (pnpm dev, wrangler dev)
   default: —
   security_relevant: true
@@ -1395,8 +1395,8 @@ properties_claimed:
   violation_symptoms:
   - x-script-injection
   provenance:
-    kind: documented
-    source: scripts/write-headers.mjs header; README "Security headers"
+    kind: maintainer
+    date: 2026-12
 - id: P-REDIRECT-SAME-SITE
   kind: integrity
   components:
@@ -1522,34 +1522,35 @@ properties_disclaimed:
   - staff-sign-in
   statement: 'revocation of a copied access token: sign-out ends the session in this browser, and an access token copied before
     keeps working until it expires, against the Data API and the Engine alike'
-  conditions: 'staff-sign-in; the token lifetime and refresh-token rotation are Supabase Auth settings (server model). Basis:
-    proposed, Q5'
+  conditions: 'staff-sign-in; the server''s supabase/config.toml, which the Supabase GitHub integration applies to the hosted
+    project (server P-MIGRATIONS-FROM-MAIN), sets one-hour access tokens and refresh-token rotation. Basis: a maintainer ruling:
+    a stated limit'
   tier: security-critical
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q5
+    kind: maintainer
+    date: 2026-12
 - id: D-SINGLE-FACTOR-SIGN-IN
   components:
   - staff-sign-in
   statement: 'a second factor: whoever reads a staff member''s mailbox can sign in as them; passkeys are planned (buspilot-org/office#12)'
-  conditions: 'staff-sign-in. Basis: proposed, Q5'
+  conditions: 'staff-sign-in. Basis: a maintainer ruling: a stated limit'
   tier: security-critical
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q5
+    kind: maintainer
+    date: 2026-12
 - id: D-AUTH-API-ACCOUNT-HINT
   components:
   - staff-sign-in
   statement: 'hiding from Supabase Auth''s own API whether an address has an account: a visitor can ask Auth directly, without
     Office'
-  conditions: 'staff-sign-in; Supabase Auth''s behaviour. Basis: proposed, Q5'
+  conditions: 'staff-sign-in; Supabase Auth''s behaviour. Basis: a maintainer ruling: a stated limit'
   tier: correctness-only
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q5
+    kind: maintainer
+    date: 2026-12
 - id: D-BUS-PHONE-QR-IS-CREDENTIAL
   components:
   - qr-and-print
@@ -1578,12 +1579,12 @@ properties_disclaimed:
   - spa
   statement: 'keeping the map hosts from learning where staff look: loading a map sends the viewer''s IP address, the map
     area and the screen language and theme to the style host and the tile hosts it names'
-  conditions: 'spa; the CSP limits the hosts to those the build found. Basis: proposed, Q7'
+  conditions: 'spa; the CSP limits the hosts to those the build found. Basis: a maintainer ruling: a stated limit'
   tier: correctness-only
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q7
+    kind: maintainer
+    date: 2026-12
 - id: D-STYLE-INLINE
   components:
   - edge-assets
@@ -1626,35 +1627,36 @@ properties_disclaimed:
     dependencies'' allowed build scripts (esbuild, workerd, per pnpm-workspace.yaml allowBuilds) run in the build; that main
     has no branch protection or ruleset and the repository runs no checks of its own before a merge is read from GitHub''s
     settings, not stated'
-  conditions: 'build-deploy. Basis: proposed, Q6'
+  conditions: 'build-deploy. Basis: a maintainer ruling: a stated limit'
   tier: security-critical
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 - id: D-EXPORTED-FILES
   components:
   - spa
   - qr-and-print
   statement: 'protection of files and paper once made: shift-log and checklist CSVs (names, alcohol-check results), invite
     sheets and bus phone codes are as sensitive as their content after the browser saves or prints them'
-  conditions: 'spa, qr-and-print. Basis: proposed, Q3'
+  conditions: 'spa, qr-and-print. Basis: a maintainer ruling: a stated limit'
   tier: security-critical
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - id: D-HTTP-SERVED
   components:
   - edge-assets
   statement: 'HTTPS only: the production host answered http:// with the app, without a redirect and without HSTS, when read
     on 2026-12-02'
-  conditions: 'edge-assets; Cloudflare zone settings outside the repository. Basis: observed, proposed for decision in Q4'
+  conditions: 'edge-assets; Cloudflare zone settings outside the repository. Basis: observed, and a maintainer ruling: a stated
+    limit until the zone is HTTPS-only (R-HTTPS-ONLY)'
   tier: security-critical
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q4
+    kind: maintainer
+    date: 2026-12
 downstream_responsibilities:
 - id: R-BUILD-WITH-GENERATE
   component: build-deploy
@@ -1685,8 +1687,8 @@ downstream_responsibilities:
   statement: keep the site HTTPS-only at the edge (redirect http to https, HSTS) .
   enforces: []
   provenance:
-    kind: inferred
-    question_id: Q4
+    kind: maintainer
+    date: 2026-12
 - id: R-PREVIEW-ACCESS
   component: edge-assets
   statement: put preview URLs behind Cloudflare Access when a branch must not be public .
@@ -1723,16 +1725,16 @@ downstream_responsibilities:
     other staff records; delete them when no longer needed .
   enforces: []
   provenance:
-    kind: inferred
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - id: R-STAFF-MAILBOXES
   component: staff-sign-in
   statement: give staff roles only to addresses whose mailbox the person alone reads, and remove the role when someone leaves
     .
   enforces: []
   provenance:
-    kind: inferred
-    question_id: Q5
+    kind: maintainer
+    date: 2026-12
 known_misuses:
 - id: mu-build-without-headers
   components:

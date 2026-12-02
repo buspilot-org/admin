@@ -12,7 +12,8 @@
   staff views"). The repository has no release tags, so the model is bound to
   the commit. A report against a later commit is triaged against the model as
   it stood at that commit.
-- **Date / author**: 2026-12-02, drafted for the maintainer. Tracking:
+- **Date / author**: 2026-12-02, written for the maintainer, who answered
+  the first wave of questions on 2026-12-02. Tracking:
   buspilot-org/office#60, part of buspilot-org/internal#29.
 - **Generation metadata**: produced with AI assistance. Model/agent: Claude
   Opus 5.5 (`claude-opus-5-5`) in Claude Code; effort: default. Skills used:
@@ -25,27 +26,30 @@
   a static app on Cloudflare Workers), C (multi-tenant service, as a client
   of one), E (GitHub Actions, only to record that the repository runs none of
   its own), F (infrastructure, used for `wrangler.jsonc`, Workers Builds and
-  the `_headers` file) and G (meta). No subagents and no MCP servers were
-  used for the draft.
+  the `_headers` file) and G (meta). No MCP servers were used; two fresh
+  read-only subagents reviewed the text (before wave 1 and before ready).
 - **Reporting cross-reference**: a finding that violates a §1.11 property
   is reported privately through GitHub's private vulnerability reporting for
-  this repository, which is enabled, not in a public issue. A finding that
-  lands in §1.3 or §1.12 is closed citing this document. A `SECURITY.md`
-  follows once the questions in §1.18 are answered.
-- **Status**: unratified-draft, under maintainer review. The first wave of questions is
-  in §1.18. Closure constraint: an **inferred** claim may escalate a report
-  but never close it, and an **assumption** closes only what the triage
-  policy below permits.
-- **Triage policy**: `strict` (proposed, Q1). An **assumption** escalates and
-  never closes. See §1.17.
+  this repository, which is enabled, as `SECURITY.md` says; not in a public
+  issue. A finding that lands in §1.3 or §1.12 is closed citing this
+  document.
+- **Status**: accepted, 2026-12-02. The maintainer answered wave 1 (Q1–Q7)
+  on 2026-12-02, accepting every proposed answer; the claims they ratified
+  carry *(maintainer, 2026-12)* and no **inferred** or **assumption** tag
+  remains. Closure constraint: an **inferred** claim may escalate a report but
+  never close it, and an **assumption** closes only what the triage policy
+  below permits.
+- **Triage policy**: `strict` (by maintainer ruling, 2026-12). Should an
+  **assumption** be added in a later revision, it escalates and never
+  closes. See §1.17.
 - **Provenance legend**: *(documented, source)* = stated in the named source
   of this repository (README, `wrangler.jsonc` or `nuxt.config.ts` comments,
   a source file's header comment) or of the sibling server model;
   *(maintainer, YYYY-MM)* = confirmed by the maintainer in answer to this
   process; *(assumption, QN)* = a conservative default the author applies
-  now, to be ratified by question `QN` in §1.18; *(inferred, QN)* = reasoned
+  now, to be ratified by question `QN` in §1.18 (none present in this revision); *(inferred, QN)* = reasoned
   from code, settings or a live response without a committed statement, open
-  as question `QN` in §1.18. The design notes in the private repository
+  as question `QN` in §1.18 (none present in this revision). The design notes in the private repository
   buspilot-org/internal are not cited: a reader of this public repository
   cannot check them (its issue internal#29 is named as the tracker only).
   README sources are cited by the heading or by the label of the bullet or
@@ -53,11 +57,11 @@
   bullet under "Hosting"; "Routes and stops" is that row of "What it does").
 - **Glossary**: a short plain-language glossary is at the end of this
   document (Appendix A).
-- **Draft confidence**: 155 documented / 0 maintainer / 50 inferred / 0
+- **Confidence**: 155 documented / 53 maintainer / 0 inferred / 0
   assumption. Counted as the plugin's validator counts, over §1.2 to §1.19:
   one count per parenthesised tag, by its first kind; the tags in this header
   and its legend are not counted.
-- **Backtest note**: no historical corpus was available; the backtest routed N synthesized cases only (N = 19). The repository has no advisories, no issues labelled security and no issues closed as "by design"; its one open code-scanning alert (a tag filter in the build script) is one of the synthesized cases. The 19 cases cover all 6 in-scope families, the out-of-scope seed (the server), and both project-specific dimensions, in 18 clusters. Dispositions: 4 `VALID`, 0 `VALID-HARDENING`, 2 `KNOWN-NON-FINDING`, 6 `BY-DESIGN: property-disclaimed`, 2 `OUT-OF-MODEL: adversary-not-in-scope`, 2 `OUT-OF-MODEL: trusted-input`, 1 `OUT-OF-MODEL: non-default-build`, 1 `OUT-OF-MODEL: dependency-contract`, 1 `OUT-OF-MODEL: unsupported-component`, 0 `MODEL-GAP`. Fail-safe figure: 0 of 0 historically-fixed items route to a closing disposition (there are none). 11 of 19 close outright, each licensed by a **documented** claim; 4 escalate because the claim that would close them is **inferred** (Q2, Q4, Q5, Q6). No contradictions, because there is no historical call to contradict. The routing table is producer-side (`.threat-model/backtest.md`, ignored by git); the figures here are its only published part.
+- **Backtest note**: no historical corpus was available; the backtest routed N synthesized cases only (N = 19). The repository has no advisories, no issues labelled security and no issues closed as "by design"; its one open code-scanning alert (a tag filter in the build script) is one of the synthesized cases. The 19 cases cover all 6 in-scope families, the out-of-scope seed (the server), and both project-specific dimensions, in 18 clusters. Dispositions: 4 `VALID`, 0 `VALID-HARDENING`, 2 `KNOWN-NON-FINDING`, 6 `BY-DESIGN: property-disclaimed`, 2 `OUT-OF-MODEL: adversary-not-in-scope`, 2 `OUT-OF-MODEL: trusted-input`, 1 `OUT-OF-MODEL: non-default-build`, 1 `OUT-OF-MODEL: dependency-contract`, 1 `OUT-OF-MODEL: unsupported-component`, 0 `MODEL-GAP`. Fail-safe figure: 0 of 0 historically-fixed items route to a closing disposition (there are none). 15 of 19 close outright, each licensed by a **documented** or **maintainer** claim; none escalates. The four that escalated in the draft (a deployment built with `pnpm build`, plain HTTP, a staff mailbox, a fork pull request) close since the maintainer's answers to wave 1; the cases were routed again after the wave. No contradictions, because there is no historical call to contradict. The routing table is producer-side (`.threat-model/backtest.md`, ignored by git); the figures here are its only published part.
 - **Sibling models**: the server model in buspilot-org/server
   (`threat-model.md`, accepted 2026-12-02 in buspilot-org/server#83) covers
   everything Office reaches on the server: row-level security, the RPCs, the
@@ -147,10 +151,9 @@ even when it is found through Office (§1.3).
 
 Office is AGPL and can be built for another Supabase project; a deployment
 built with `pnpm generate` and served with the `_headers` file is supported on
-the same terms as the hosted one when it meets §1.13 (proposed, Q2)
-*(inferred, Q2)*.
+the same terms as the hosted one when it meets §1.13 *(maintainer, 2026-12)*.
 
-Roles, as this model uses them (proposed, Q1) *(inferred, Q1)*:
+Roles, as this model uses them *(maintainer, 2026-12)*:
 
 - **Staff member**: a Supabase Auth user with a role per operator in
   `staff_role` (`owner`, `editor`, `driver`), signed in with an email code
@@ -312,7 +315,7 @@ Reachability preconditions:
   https, 'http' for http on this computer")*. The production host itself
   answered a plain `http://` request with the app (`200`, no redirect) and
   sent no `Strict-Transport-Security` header when read on 2026-12-02; both
-  are Cloudflare zone settings outside this repository *(inferred, Q4)*.
+  are Cloudflare zone settings outside this repository *(maintainer, 2026-12)*.
 - **Session**: `@nuxtjs/supabase` with `useSsrCookies: false`: "the session
   lives in the browser only", which with `supabase-js` means `localStorage`
   of the site's origin *(documented, `nuxt.config.ts` comment on
@@ -338,8 +341,8 @@ modeled tree.
   Auth, Storage, Functions) through `@supabase/supabase-js`; the Engine's
   status endpoint (`app/pages/status.vue:40`); the map style and the hosts it
   names, through MapLibre; nothing else: no analytics, no error reporting, no
-  third-party scripts, and the fonts are served from this site *(inferred,
-  Q3)*. Search: `grep -rn "fetch(\|\$fetch\|XMLHttpRequest\|WebSocket\|sendBeacon" app server` — one `fetch` (the Status page);
+  third-party scripts, and the fonts are served from this site *(maintainer,
+  2026-12)*. Search: `grep -rn "fetch(\|\$fetch\|XMLHttpRequest\|WebSocket\|sendBeacon" app server` — one `fetch` (the Status page);
   `grep -rn "analytics\|gtag\|sentry" app nuxt.config.ts` — 0 hits. The CSP
   also allows the Supabase Realtime (`wss:`) origin, which the code does not
   use: `grep -rn "\.channel(" app` — 0 hits.
@@ -358,7 +361,7 @@ modeled tree.
   memberships (`app/composables/useOperator.ts:67`).
 - **Files**: Office writes no file itself; the browser saves the PDF, PNG and
   CSV files staff ask for (`saveBlob` at `app/utils/sheetCanvas.ts:229`;
-  the CSV download in `app/pages/shifts.vue`) *(inferred, Q3)*.
+  the CSV download in `app/pages/shifts.vue`) *(maintainer, 2026-12)*.
 - **Storage writes**: branding images under `<operator id>/` in the
   `operator-branding` bucket, and deletion of the operator's replaced images
   after a save *(documented, `app/utils/branding.ts`
@@ -367,7 +370,7 @@ modeled tree.
   runs Nuxt, `write-headers.mjs` and `map-origins.mjs` *(documented, README
   "Scripts", `pnpm generate`)*.
 - **Logs**: Office logs nothing of its own; Cloudflare keeps request
-  metadata for the site by its own rules (§1.8) *(inferred, Q3)*.
+  metadata for the site by its own rules (§1.8) *(maintainer, 2026-12)*.
 
 ## 1.6 Build-time and configuration variants
 
@@ -376,18 +379,18 @@ configuration is in-model even when the configuration is not the default.
 
 | Knob | Where | Default | Effect on the model | Posture | Provenance |
 | --- | --- | --- | --- | --- | --- |
-| `pnpm generate` vs `pnpm build` | Workers Builds build command | `pnpm generate` | only `generate` writes `_headers`; without it no CSP and no other security header is sent | `generate` is required for a deployment; `build` alone is unsupported for one | *(documented, README "Scripts": "`pnpm build` builds the same files without `_headers`; use `generate`")*; posture *(inferred, Q2)* |
-| `SUPABASE_URL`, `SUPABASE_KEY` | Worker build variables | none (required) | the project Office talks to and the key embedded in every page; the CSP allows that project's origin | the publishable key only; a secret or service-role key is unsupported (it would be published in the static files) | *(documented, README "Build variables": "Both are public by design; row-level security protects the data")*; posture *(inferred, Q2)* |
+| `pnpm generate` vs `pnpm build` | Workers Builds build command | `pnpm generate` | only `generate` writes `_headers`; without it no CSP and no other security header is sent | `generate` is required for a deployment; `build` alone is unsupported for one | *(documented, README "Scripts": "`pnpm build` builds the same files without `_headers`; use `generate`")*; posture *(maintainer, 2026-12)* |
+| `SUPABASE_URL`, `SUPABASE_KEY` | Worker build variables | none (required) | the project Office talks to and the key embedded in every page; the CSP allows that project's origin | the publishable key only; a secret or service-role key is unsupported (it would be published in the static files) | *(documented, README "Build variables": "Both are public by design; row-level security protects the data")*; posture *(maintainer, 2026-12)* |
 | `NUXT_PUBLIC_MAP_STYLE_URL` | build variable | the Buspilot style on `buspilot.org` | the style host and every host the style loads from are added to the CSP | supported; another style for local development | *(documented, README "Configuration")* |
 | `NUXT_PUBLIC_POSITIONS_URL`, `NUXT_PUBLIC_ENGINE_URL` | build variables | empty | the Engine origin in the setup QR codes and the CSP `connect-src`; empty: no phone QR codes and no Status page | supported | *(documented, README "Configuration")* |
 | `NUXT_PUBLIC_TRACCAR_URL` | build variable | empty | used only while the positions URL is empty | deprecated | *(documented, README "Configuration": "Deprecated old name")* |
-| `NUXT_PUBLIC_RIDER_JOIN_URL` | build variable | `https://buspilot.org/join#code={code}` | the link in invite QR codes; the code is in the fragment | supported; a template that puts the code in the path or query is unsupported (it would reach server logs) | *(documented, README "Configuration": "the code sits in the fragment, so it does not reach server logs")*; posture *(inferred, Q2)* |
+| `NUXT_PUBLIC_RIDER_JOIN_URL` | build variable | `https://buspilot.org/join#code={code}` | the link in invite QR codes; the code is in the fragment | supported; a template that puts the code in the path or query is unsupported (it would reach server logs) | *(documented, README "Configuration": "the code sits in the fragment, so it does not reach server logs")*; posture *(maintainer, 2026-12)* |
 | `NUXT_PUBLIC_PUBLIC_SITE_URL` | build variable | `https://buspilot.org` | the origin printed in public QR sheets | supported | *(documented, README "Configuration")* |
 | `NUXT_PUBLIC_STALE_POSITION_SECONDS` | build variable | `120` | when Today calls a position stale | supported, not security-relevant | *(documented, README "Configuration")* |
 | `workers_dev` | `wrangler.jsonc` | `false` | production only on the custom domain | supported as committed | *(documented, `wrangler.jsonc` comment: "Production only on the custom domain, not also on workers.dev")* |
 | `preview_urls`, preview command | `wrangler.jsonc`; Workers Builds | on | each branch gets a public `workers.dev` preview built with the production build variables | supported; Cloudflare Access in front of previews is optional | *(documented, README "Deploys", "Build variables": "preview URLs are public; put them behind Cloudflare Access if that matters")* |
 | `not_found_handling`, `html_handling` | `wrangler.jsonc` | `single-page-application`, `none` | unknown paths get `index.html` with the same headers | supported as committed | *(documented, `wrangler.jsonc` comments)* |
-| zone settings: HTTP to HTTPS redirect, HSTS | Cloudflare dashboard, outside the repository | not set when read (2026-12-02) | without them a `http://` request is served the app in clear text | to be decided | *(inferred, Q4)* |
+| zone settings: HTTP to HTTPS redirect, HSTS | Cloudflare dashboard, outside the repository | not set when read (2026-12-02) | without them a `http://` request is served the app in clear text | discouraged: setting both is the operator's duty (`R-HTTPS-ONLY`); until then plain HTTP is a stated limit (`D-HTTP-SERVED`) | *(maintainer, 2026-12)* |
 | local development (`pnpm dev`, `wrangler dev`) | developer machine | — | no `_headers` with `pnpm dev`; the local stack's Storage is `http` | dev-only | *(documented, README "Development", "Try it locally like production")* |
 
 ## 1.7 Assumptions about inputs
@@ -427,9 +430,9 @@ build's inputs. The server's own inputs are in the server model.
 | sign-out | the session | no | — | trusted | *(documented, `app/layouts/default.vue` `signOut`)* |
 | build variables | `SUPABASE_URL`, `SUPABASE_KEY`, `NUXT_PUBLIC_*` | no: the operator of the deployment | data | trusted (`R-BUILD-VARIABLES`) | *(documented, README "Build variables")* |
 | build: map style | style JSON and TileJSON read at build time | no: the style host, trusted | collaborator-implementation | trusted: it decides which origins the CSP adds to `img-src` and `connect-src`, never `script-src` | *(documented, `scripts/write-headers.mjs` header; `scripts/map-origins.mjs` header)* |
-| build: dependencies | packages from the npm registry per `pnpm-lock.yaml`; only `esbuild` and `workerd` may run install scripts | no: trusted collaborator | collaborator-implementation | trusted (§1.9); whether Workers Builds installs with a frozen lockfile is not stated | *(inferred, Q6)* |
+| build: dependencies | packages from the npm registry per `pnpm-lock.yaml`; only `esbuild` and `workerd` may run install scripts | no: trusted collaborator | collaborator-implementation | trusted (§1.9); Workers Builds installs from the lockfile | *(maintainer, 2026-12)* |
 | build: source | the commit Workers Builds checks out | push to `main`: no (trusted); push to another branch: a collaborator with write access, trusted | data | trusted (`D-MERGE-IS-DEPLOY`) | *(documented, README "Deploys")* |
-| build: pull requests from forks | the fork's code | whether Workers Builds builds them is not stated | data | — | *(inferred, Q6)* |
+| build: pull requests from forks | the fork's code | no: Workers Builds does not build pull requests from forks | data | none — the contributor without write access runs no code in a build | *(maintainer, 2026-12)* |
 
 ### Size, shape and rate
 
@@ -463,8 +466,8 @@ a §1.11 ID.
 | --- | --- | --- | --- | --- | --- |
 | spa | numeric domain | disclaimed | times, offsets and counts are checked in forms for the user; the server decides | §1.12 `D-CLIENT-CHECKS-ADVISORY` | *(documented, README "What it does")* |
 | spa | failure atomicity | claimed | multi-row saves are one server call each (`save_live_trip`, `save_pattern_stops`, `revoke_invite_code` with memberships); Office does not split them | §1.11 `P-SESSION-OWN-RIGHTS` | *(documented, README "What it does": "a save is one call, `save_live_trip()`, all or nothing")* |
-| spa | recursive/cyclic topology | N/A — flat rows and small jsonb objects from the server | — | — | *(inferred, Q1)* |
-| spa | callback execution | N/A — no user-supplied code; the map style is trusted (§1.7) | — | — | *(inferred, Q1)* |
+| spa | recursive/cyclic topology | N/A — flat rows and small jsonb objects from the server | — | — | *(maintainer, 2026-12)* |
+| spa | callback execution | N/A — no user-supplied code; the map style is trusted (§1.7) | — | — | *(maintainer, 2026-12)* |
 | spa | serialization/reconstruction | claimed | PostgREST JSON and WKB geometry are parsed as data; nothing is evaluated | §1.11 `P-NO-RAW-HTML` | *(documented, README "Layout": "WKB geometry from PostgREST")* |
 | spa | reference lifecycle | claimed | the selected operator is re-checked against the user's memberships on each load; a role removed on the server takes effect on the next load | §1.11 `P-SESSION-OWN-RIGHTS` | *(documented, `app/composables/useOperator.ts` header: "Roles come from `staff_role`")* |
 | spa | concurrency/reentrancy | claimed | concurrent edits are settled by the server (optimistic lock, one transaction); Office shows the refusal | §1.11 `P-SESSION-OWN-RIGHTS` | *(documented, README "Routes and stops": "refused with a plain reason … or when someone else saved first")* |
@@ -473,53 +476,53 @@ a §1.11 ID.
 | spa | x-tenant-isolation | claimed | Office asks only for the selected operator's rows and holds no key beyond the user's session; the server enforces | §1.11 `P-SESSION-OWN-RIGHTS` | *(documented, `nuxt.config.ts` header)* |
 | staff-sign-in | numeric domain | N/A — an email address and a 6–10 digit code | — | — | *(documented, `app/pages/login.vue` `verify`)* |
 | staff-sign-in | failure atomicity | claimed | a failed code shows one message; no session is kept | §1.11 `P-NO-ACCOUNT-HINT-IN-UI` | *(documented, `app/pages/login.vue`)* |
-| staff-sign-in | recursive/cyclic topology | N/A — flat form fields | — | — | *(inferred, Q1)* |
-| staff-sign-in | callback execution | N/A — no user-supplied code | — | — | *(inferred, Q1)* |
+| staff-sign-in | recursive/cyclic topology | N/A — flat form fields | — | — | *(maintainer, 2026-12)* |
+| staff-sign-in | callback execution | N/A — no user-supplied code | — | — | *(maintainer, 2026-12)* |
 | staff-sign-in | serialization/reconstruction | claimed | the return path is used only when it is a path on this site | §1.11 `P-REDIRECT-SAME-SITE` | *(documented, `app/pages/login.vue:51`)* |
-| staff-sign-in | reference lifecycle | disclaimed | sign-out ends the session in this browser; an access token copied before stays valid until it expires | §1.12 `D-TOKEN-AFTER-SIGN-OUT` | *(inferred, Q5)* |
-| staff-sign-in | concurrency/reentrancy | N/A — one sign-in per browser tab | — | — | *(inferred, Q1)* |
+| staff-sign-in | reference lifecycle | disclaimed | sign-out ends the session in this browser; an access token copied before stays valid until it expires | §1.12 `D-TOKEN-AFTER-SIGN-OUT` | *(maintainer, 2026-12)* |
+| staff-sign-in | concurrency/reentrancy | N/A — one sign-in per browser tab | — | — | *(maintainer, 2026-12)* |
 | staff-sign-in | resource complexity | N/A — limits are Supabase Auth's | — | — | *(documented, `app/pages/login.vue` comment on rate limits)* |
 | staff-sign-in | x-script-injection | claimed | the session is in `localStorage`; the CSP is what keeps foreign script from reading it | §1.11 `P-CSP-SCRIPTS` | *(documented, `nuxt.config.ts` comment: "the session lives in the browser only")* |
 | qr-and-print | numeric domain | claimed | names cut to fixed lengths; payload versions fixed (`v: 1`) | §1.11 `P-SETUP-QR-NO-SECRET` | *(documented, `app/utils/busPhone.ts` header)* |
 | qr-and-print | failure atomicity | claimed | a code is not drawn when its inputs fail the checks (no position URL, a non-HTTPS URL, a secret key, a malformed phone ID) | §1.11 `P-SETUP-QR-NO-SECRET` | *(documented, `app/utils/phoneSetup.ts` `phoneSetupPayload`: "The QR payload, or what stops it")* |
-| qr-and-print | recursive/cyclic topology | N/A — flat JSON payloads | — | — | *(inferred, Q1)* |
-| qr-and-print | callback execution | N/A — no user-supplied code | — | — | *(inferred, Q1)* |
+| qr-and-print | recursive/cyclic topology | N/A — flat JSON payloads | — | — | *(maintainer, 2026-12)* |
+| qr-and-print | callback execution | N/A — no user-supplied code | — | — | *(maintainer, 2026-12)* |
 | qr-and-print | serialization/reconstruction | claimed | payloads are built with `JSON.stringify` from fixed keys; links with `encodeURIComponent` | §1.11 `P-PUBLIC-SHEET-ONLY-SHORT-LINK` | *(documented, `app/utils/printSheet.ts` `sheetUrl`; `app/utils/invite.ts` `inviteJoinUrl`)* |
 | qr-and-print | reference lifecycle | claimed | a reissued invite code or a new public short code makes the old sheets stop working; a replaced phone ID stops the old bus phone | §1.11 `P-PUBLIC-SHEET-ONLY-SHORT-LINK` | *(documented, `app/utils/busPhone.ts` header; README "Routes and stops": "a new code when a sheet leaked (old sheets stop working)")* |
-| qr-and-print | concurrency/reentrancy | N/A — drawn in the browser per request | — | — | *(inferred, Q1)* |
+| qr-and-print | concurrency/reentrancy | N/A — drawn in the browser per request | — | — | *(maintainer, 2026-12)* |
 | qr-and-print | resource complexity | N/A — fixed sizes (A6 to A4, 300 dpi) | — | — | *(documented, `app/utils/sheetCanvas.ts` `PRINT_DPI`)* |
 | qr-and-print | x-tenant-isolation | disclaimed | the bus phone QR carries a credential and is shown to owners and editors | §1.12 `D-BUS-PHONE-QR-IS-CREDENTIAL` | *(documented, `app/utils/busPhone.ts` header: "only owners and editors see it")* |
 | engine-status | numeric domain | N/A — codes from the Engine, shown as words | — | — | *(documented, `app/utils/systemStatus.ts` header: "Everything here is codes")* |
 | engine-status | failure atomicity | claimed | an unknown format, a timeout or an error shows "cannot check"; a `401` shows "sign in again" | §1.11 `P-TOKEN-ONLY-TO-BUILD-ORIGINS` | *(documented, `app/pages/status.vue` comment: "A newer answer format this page does not know: say it cannot check")* |
-| engine-status | recursive/cyclic topology | N/A | — | — | *(inferred, Q1)* |
-| engine-status | callback execution | N/A | — | — | *(inferred, Q1)* |
+| engine-status | recursive/cyclic topology | N/A | — | — | *(maintainer, 2026-12)* |
+| engine-status | callback execution | N/A | — | — | *(maintainer, 2026-12)* |
 | engine-status | serialization/reconstruction | claimed | JSON parsed and checked for `v: 1`; values rendered as text | §1.11 `P-NO-RAW-HTML` | *(documented, `app/pages/status.vue:48`)* |
-| engine-status | reference lifecycle | N/A — one request per load | — | — | *(inferred, Q1)* |
+| engine-status | reference lifecycle | N/A — one request per load | — | — | *(maintainer, 2026-12)* |
 | engine-status | concurrency/reentrancy | N/A — stale answers are dropped (`isStale`) | — | — | *(documented, `app/composables/useOperatorLoader.ts` usage in `app/pages/status.vue`)* |
 | engine-status | resource complexity | claimed | one request per load, 10-second timeout | §1.11 `P-TOKEN-ONLY-TO-BUILD-ORIGINS` | *(documented, `app/pages/status.vue:42`)* |
 | edge-assets | numeric domain | N/A — static files | — | — | *(documented, `wrangler.jsonc` header)* |
 | edge-assets | failure atomicity | claimed | every path, including the SPA fallback, is served with the same headers | §1.11 `P-CSP-SCRIPTS` | *(documented, `scripts/write-headers.mjs` writes one `/*` rule; README "After the first deploy")* |
-| edge-assets | recursive/cyclic topology | N/A | — | — | *(inferred, Q1)* |
+| edge-assets | recursive/cyclic topology | N/A | — | — | *(maintainer, 2026-12)* |
 | edge-assets | callback execution | N/A — no Worker script | — | — | *(documented, `wrangler.jsonc` header: "there is no Worker script")* |
 | edge-assets | serialization/reconstruction | N/A — files served as built | — | — | *(documented, `wrangler.jsonc` header)* |
 | edge-assets | reference lifecycle | disclaimed | an old chunk removed by a newer deploy is answered with `index.html`; no long-lived cache rule | §1.12 `D-CSP-FIXED-AT-BUILD` | *(documented, `scripts/write-headers.mjs` comment: "No long-lived Cache-Control for /_nuxt/*")* |
-| edge-assets | concurrency/reentrancy | N/A | — | — | *(inferred, Q1)* |
-| edge-assets | resource complexity | N/A — Cloudflare serves the files | — | — | *(inferred, Q1)* |
+| edge-assets | concurrency/reentrancy | N/A | — | — | *(maintainer, 2026-12)* |
+| edge-assets | resource complexity | N/A — Cloudflare serves the files | — | — | *(maintainer, 2026-12)* |
 | edge-assets | x-script-injection | claimed | scripts only from the site and the build's inline-script hashes; no framing; no plugins | §1.11 `P-CSP-SCRIPTS` | *(documented, `scripts/write-headers.mjs` header)* |
-| build-deploy | numeric domain | N/A | — | — | *(inferred, Q1)* |
+| build-deploy | numeric domain | N/A | — | — | *(maintainer, 2026-12)* |
 | build-deploy | failure atomicity | claimed | the build fails rather than ship a weaker policy: no inline script found, a style that cannot be read, a missing theme tag, a header line over 2,000 characters | §1.11 `P-CSP-SCRIPTS` | *(documented, `scripts/write-headers.mjs` errors: "the policy would block the map")* |
-| build-deploy | recursive/cyclic topology | N/A | — | — | *(inferred, Q1)* |
+| build-deploy | recursive/cyclic topology | N/A | — | — | *(maintainer, 2026-12)* |
 | build-deploy | callback execution | disclaimed | whatever is pushed to `main` runs in every staff browser after the next build; install scripts of dependencies run in the build | §1.12 `D-MERGE-IS-DEPLOY` | *(documented, README "Deploys")* |
 | build-deploy | serialization/reconstruction | claimed | the CSP hashes are computed from the same build that is deployed | §1.11 `P-CSP-SCRIPTS` | *(documented, `scripts/write-headers.mjs` comment: "they must come from the same build that is deployed")* |
-| build-deploy | reference lifecycle | N/A | — | — | *(inferred, Q1)* |
-| build-deploy | concurrency/reentrancy | N/A — Cloudflare runs the builds | — | — | *(inferred, Q6)* |
-| build-deploy | resource complexity | N/A | — | — | *(inferred, Q1)* |
+| build-deploy | reference lifecycle | N/A | — | — | *(maintainer, 2026-12)* |
+| build-deploy | concurrency/reentrancy | N/A — Cloudflare runs the builds | — | — | *(maintainer, 2026-12)* |
+| build-deploy | resource complexity | N/A | — | — | *(maintainer, 2026-12)* |
 
 ## 1.8 Assumptions and guarantees about outputs
 
 | Output channel | Component | Taint | Downstream must not assume | Provenance |
 | --- | --- | --- | --- | --- |
-| the HTML, JavaScript and `_headers` served at `office.buspilot.org` | edge-assets | the build of `main`; CSP, `nosniff`, referrer policy, permissions policy, `noindex` | that it is served only over HTTPS (Q4) | *(documented, README "Security headers")* |
+| the HTML, JavaScript and `_headers` served at `office.buspilot.org` | edge-assets | the build of `main`; CSP, `nosniff`, referrer policy, permissions policy, `noindex` | that it is served only over HTTPS (`D-HTTP-SERVED`) | *(documented, README "Security headers")* |
 | invite QR code and sheet | qr-and-print | the join link with the code in the URL fragment; a ja/en sheet with the code in plain text | that a printed sheet is secret once handed out (revoke or reissue it) | *(documented, README "Configuration", `NUXT_PUBLIC_RIDER_JOIN_URL`; README "Audiences and invite codes")* |
 | public stop or route sheet (PDF, PNG) | qr-and-print | the short-code link `…/r/<code>?src=<sheet id>` or `…/s/<code>?src=<sheet id>`, route or stop names, fixed text; never the operator's name in the link | that scan counts per sheet are trustworthy (server `D-SCAN-COUNTS`) | *(documented, `app/utils/printSheet.ts` header: "Never the operator's name, never a readable path")* |
 | phone setup QR (`buspilot-setup`, v1) | qr-and-print | Supabase URL, publishable key, positions URL, operator ID, operator name (≤ 100), phone kind; no secret | that it is private: it may be printed and pinned in the depot | *(documented, `app/utils/phoneSetup.ts` header)* |
@@ -528,7 +531,7 @@ a §1.11 ID.
 | requests to Supabase | spa | the user's access token and the publishable key; the arguments the user chose | that Office validated them (`D-CLIENT-CHECKS-ADVISORY`) | *(documented, README "What it does")* |
 | request to the Engine | engine-status | the access token in the `Authorization` header; the operator ID in the path | — | *(documented, `app/pages/status.vue:41`)* |
 | requests to the map hosts | spa | the viewer's IP address, the map area and zoom, the screen language and theme in the style URL | that the hosts do not learn them (`D-MAP-REQUESTS`) | *(documented, README "Configuration", `NUXT_PUBLIC_MAP_STYLE_URL`)* |
-| platform logs (Cloudflare, Supabase) | edge-assets | request metadata kept by each platform by its own rules | that Office's code decides them | *(inferred, Q3)* |
+| platform logs (Cloudflare, Supabase) | edge-assets | request metadata kept by each platform by its own rules | that Office's code decides them | *(maintainer, 2026-12)* |
 
 ## 1.9 Assumptions about dependencies
 
@@ -557,7 +560,7 @@ upstream. Office misusing a dependency (a `v-html` on database text, a token
 put in a URL) is in model. Dependabot security updates are enabled for the
 repository; there is no Dependabot version-update configuration and no
 workflow of the repository's own; GitHub's code scanning default setup runs
-on it *(inferred, Q6)*.
+on it *(maintainer, 2026-12)*.
 
 ## 1.10 Adversary model
 
@@ -572,12 +575,12 @@ operator *(documented, README "Hosting", "Build variables")*.
 | **Link sender** (phishing) | yes | send a staff member a link to the site with any path | the staff member's mailbox or code | send the staff member to another site after sign-in (also through the return-path cookie, which another host of the domain could set; `safeTarget` checks it either way); open a page with chosen parameters | *(documented, `app/pages/login.vue` `safeTarget`)* |
 | **Visitor without a session** | yes | load the static files; request sign-in codes for any address | a valid code | learn whether an address is staff; flood a staff address with sign-in emails (bounded by Supabase Auth's limits, server model) | *(documented, `app/pages/login.vue` comment: "Do not tell whether an account exists")* |
 | **Holder of a QR code** (a pinned setup code, a public sheet, an invite sheet, a bus phone's code) | yes | read the payload | anything the payload does not carry | track a bus, join an audience, learn more about the operator | *(documented, `app/utils/phoneSetup.ts` and `app/utils/busPhone.ts` headers)* |
-| **Network attacker between a browser and Cloudflare** | not decided for `http://` requests: a report escalates as `BY-DESIGN: property-disclaimed` against `D-HTTP-SERVED` until Q4 is answered; no for HTTPS | read and change plain-HTTP traffic | breaking TLS | serve changed script to a staff member | *(inferred, Q4)* |
-| **Holder of a staff member's mailbox** | no — owns that account's sign-in | receive the sign-in codes | — | — | *(inferred, Q5)* |
+| **Network attacker between a browser and Cloudflare** | for `http://` requests a report closes as `BY-DESIGN: property-disclaimed` against `D-HTTP-SERVED` until the site is HTTPS-only; no for HTTPS | read and change plain-HTTP traffic | breaking TLS | serve changed script to a staff member | *(maintainer, 2026-12)* |
+| **Holder of a staff member's mailbox** | no — owns that account's sign-in | receive the sign-in codes | — | — | *(maintainer, 2026-12)* |
 | **Script running in the Office origin** (an injected script, a malicious extension) | no — has already won the session (`D-SESSION-IN-BROWSER`); Office's job is to keep such script out (`P-CSP-SCRIPTS`, `P-NO-RAW-HTML`) | read `localStorage`, call the API as the user | — | — | *(documented, `nuxt.config.ts` comment on the session)* |
 | **Collaborator with write access who pushes a branch** | no — trusted; a branch gets a public preview with the production build variables | deploy a preview | changing production without `main` | — | *(documented, README "Deploys")* |
-| **Contributor without write access** (a pull request from a fork) | not decided (Q6) | open a pull request | merging; build settings | run code in a build | *(inferred, Q6)* |
-| **Operator of the deployment: merge rights on `main`, the Cloudflare account and its build settings, the Supabase project** | no — has already won | everything | — | — | *(documented, README "Hosting")* |
+| **Contributor without write access** (a pull request from a fork) | no — Workers Builds does not build pull requests from forks | open a pull request | merging; build settings | run code in a build | *(maintainer, 2026-12)* |
+| **Operator of the deployment: merge rights on `main`, the Cloudflare account and its build settings, the Supabase project** | no — has already won; the maintainer's GitHub and Cloudflare accounts use two-factor sign-in, which the GitHub organisation does not require *(maintainer, 2026-12)* | everything | — | — | *(documented, README "Hosting")* |
 | **Cloudflare, Supabase, the npm registry, the map style and tile hosts** | no — trusted platforms | — | — | — | *(documented, README "Hosting", "Configuration")* |
 
 ## 1.11 Security properties the project provides
@@ -588,14 +591,14 @@ what voids it. The tier says whether a violation is a vulnerability
 plugin's closed set use an `x-` value.
 
 - **`P-SESSION-OWN-RIGHTS`** — every request Office sends to Supabase carries only the publishable key and the signed-in staff member's own session, so Office can never read or change more than the server allows that user; Office holds no secret or service-role key, makes no account (`shouldCreateUser: false`), and adds staff only through the `invite-staff` Edge Function. Multi-row changes are single server calls (`save_live_trip`, `save_pattern_stops`, `revoke_invite_code`), never a sequence of client writes. Symptom: `integrity-bypass`, `info-leak`. Tier: security-critical. *(documented, `nuxt.config.ts` header: "every request to Supabase runs with the signed-in staff member's own session"; README "A local staff account": "the console never creates accounts"; README "Build variables")*. Voided by: a build whose `SUPABASE_KEY` is a secret or service-role key (§1.6, unsupported; nothing in the build refuses it, only the setup QR does). Search: `grep -rn "service_role\|sb_secret\|SECRET" app nuxt.config.ts` — only `isSecretKey` (`app/utils/phoneSetup.ts:51`) and its refusal (`app/utils/phoneSetup.ts:71`).
-- **`P-NO-RAW-HTML`** — text that people wrote (staff names, route and stop names, posts, checklist answers, the operator's name and settings, link URLs) and values from the Engine are rendered only through Vue's escaped text and attribute bindings, never as markup; the one `v-html` renders the QR code SVG that Office builds itself from its own encoder output; links that staff enter are shown as text, not as clickable `href`s. Symptom: `x-script-injection`. Tier: security-critical. *(documented, `app/components/QrCode.vue` comment: "SVG generated locally from our own string")*. That link URLs stay plain text is the code's behaviour (`app/pages/news.vue:176`) rather than a stated rule *(inferred, Q1)*. Voided by: nothing a user can switch. Search: `grep -rn 'v-html\|innerHTML\|insertAdjacentHTML' app` — one `v-html` at `app/components/QrCode.vue:10`, and `innerHTML` only in `nuxt.config.ts` for the build-time theme script.
+- **`P-NO-RAW-HTML`** — text that people wrote (staff names, route and stop names, posts, checklist answers, the operator's name and settings, link URLs) and values from the Engine are rendered only through Vue's escaped text and attribute bindings, never as markup; the one `v-html` renders the QR code SVG that Office builds itself from its own encoder output; links that staff enter are shown as text, not as clickable `href`s. Symptom: `x-script-injection`. Tier: security-critical. *(documented, `app/components/QrCode.vue` comment: "SVG generated locally from our own string")*. That link URLs stay plain text is the code's behaviour (`app/pages/news.vue:176`) rather than a stated rule *(maintainer, 2026-12)*. Voided by: nothing a user can switch. Search: `grep -rn 'v-html\|innerHTML\|insertAdjacentHTML' app` — one `v-html` at `app/components/QrCode.vue:10`, and `innerHTML` only in `nuxt.config.ts` for the build-time theme script.
 - **`P-CSV-DEFUSED`** — every CSV export quotes fields that need it and prefixes a string field that begins with `=`, `+`, `-`, `@`, a tab or a carriage return with `'`, so a name or note a staff member typed is not run as a formula when an owner opens the file in a spreadsheet. Symptom: `x-formula-injection`. Tier: security-critical. *(documented, `app/utils/shiftLog.ts` comment on `csvField`: "defuses values a spreadsheet would run as a formula … since names and notes are typed by staff")*. Voided by: a spreadsheet that runs formulas starting with other characters. Search: `grep -rn "text/csv" app` — one download, in `app/pages/shifts.vue`, whose two exports (`shiftsCsv`, `recordsCsv`) end in `toCsv` (`app/utils/shiftLog.ts:249`, `app/utils/shiftLog.ts:291`), which runs every field through `csvField` (`app/utils/shiftLog.ts:195`).
-- **`P-CSP-SCRIPTS`** — every response of the production Worker, including the SPA fallback for unknown paths, carries a Content Security Policy that allows scripts only from the site itself and the build's own inline scripts by their SHA-256 hashes, network requests only to the site, the Supabase project, the map hosts the build found and the Engine, images only from the site, `data:`, `blob:`, the Supabase project and the map hosts, no plugins (`object-src 'none'`), no framing (`frame-ancestors 'none'`), and `base-uri` and `form-action` limited to the site; plus `nosniff`, a referrer policy, a permissions policy that turns off camera, microphone and geolocation, and `noindex`. The build fails rather than ship a policy that does not match it. Symptom: `x-script-injection`. Tier: security-critical (the tier is asked in Q4). *(documented, `scripts/write-headers.mjs` header; README "Security headers")*. Voided by: a deployment built with `pnpm build` instead of `pnpm generate` (§1.6), Cloudflare rules that change or drop the headers; inline styles stay allowed (`D-STYLE-INLINE`). Search: the policy is assembled at `scripts/write-headers.mjs:104`; `curl -sI https://office.buspilot.org/routes` shows it on an SPA route.
+- **`P-CSP-SCRIPTS`** — every response of the production Worker, including the SPA fallback for unknown paths, carries a Content Security Policy that allows scripts only from the site itself and the build's own inline scripts by their SHA-256 hashes, network requests only to the site, the Supabase project, the map hosts the build found and the Engine, images only from the site, `data:`, `blob:`, the Supabase project and the map hosts, no plugins (`object-src 'none'`), no framing (`frame-ancestors 'none'`), and `base-uri` and `form-action` limited to the site; plus `nosniff`, a referrer policy, a permissions policy that turns off camera, microphone and geolocation, and `noindex`. The build fails rather than ship a policy that does not match it. Symptom: `x-script-injection`. Tier: security-critical *(maintainer, 2026-12)*. *(documented, `scripts/write-headers.mjs` header; README "Security headers")*. Voided by: a deployment built with `pnpm build` instead of `pnpm generate` (§1.6), Cloudflare rules that change or drop the headers; inline styles stay allowed (`D-STYLE-INLINE`). Search: the policy is assembled at `scripts/write-headers.mjs:104`; `curl -sI https://office.buspilot.org/routes` shows it on an SPA route.
 - **`P-REDIRECT-SAME-SITE`** — after sign-in Office sends the user only to a path on this site: the saved return path is used when it begins with `/` not followed by `/` or `\`, and `/` otherwise (the router then resolves it inside the app), so a link cannot send a staff member to another site after they signed in. Symptom: `x-open-redirect`. Tier: security-critical. *(documented, `app/pages/login.vue` `safeTarget`)*. Voided by: nothing a user can switch. Search: `grep -n "safeTarget" app/pages/login.vue` — the check at `app/pages/login.vue:52`.
 - **`P-NO-ACCOUNT-HINT-IN-UI`** — the sign-in page shows the same next step for every address, whether or not it belongs to an account, except when Supabase Auth says the rate limit is reached; a wrong code shows one message. Symptom: `info-leak`. Tier: correctness-only. *(documented, `app/pages/login.vue` comment: "Do not tell whether an account exists: the same message either way, except for rate limits")*. Voided by: Supabase Auth's own answers, which a visitor can read without Office (`D-AUTH-API-ACCOUNT-HINT`).
-- **`P-TOKEN-ONLY-TO-BUILD-ORIGINS`** — the staff member's access token goes only to the Supabase project and the Engine origin that the build embedded, and only in the `Authorization` header, never in a URL, a log or a QR code. Symptom: `info-leak`. Tier: security-critical. *(documented, `app/pages/status.vue:41`; server model `R-CLIENT-TOKENS`: "never in the URL")*; "never in a QR code or log" *(inferred, Q3)*. Voided by: build variables that name another host (trusted, `R-BUILD-VARIABLES`). Search: `grep -rn "access_token" app --exclude-dir=types` — one use, the Status page header (`app/pages/status.vue:41`).
+- **`P-TOKEN-ONLY-TO-BUILD-ORIGINS`** — the staff member's access token goes only to the Supabase project and the Engine origin that the build embedded, and only in the `Authorization` header, never in a URL, a log or a QR code. Symptom: `info-leak`. Tier: security-critical. *(documented, `app/pages/status.vue:41`; server model `R-CLIENT-TOKENS`: "never in the URL")*; "never in a QR code or log" *(maintainer, 2026-12)*. Voided by: build variables that name another host (trusted, `R-BUILD-VARIABLES`). Search: `grep -rn "access_token" app --exclude-dir=types` — one use, the Status page header (`app/pages/status.vue:41`).
 - **`P-SETUP-QR-NO-SECRET`** — the operator's phone setup QR code holds only the Supabase URL, the publishable key, the positions URL, the operator's ID and name and the phone kind; Office refuses to draw it when the key is a secret key or a service-role JWT, when a URL is not HTTPS (other than `http` on this computer), or when no positions URL is set. A phone set up with it still needs a staff sign-in to send positions. Symptom: `info-leak`. Tier: security-critical. *(documented, `app/utils/phoneSetup.ts` header: "holds no secrets (publishable key only) and can be printed and pinned in the depot. Staff sign in on the phone afterwards")*. Voided by: nothing a user can switch. Search: `grep -n "isSecretKey" app/utils/phoneSetup.ts` — the refusal at `app/utils/phoneSetup.ts:71`.
-- **`P-PUBLIC-SHEET-ONLY-SHORT-LINK`** — a printed sheet for a public stop or route encodes only the short-code link with its sheet ID (`…/r/<code>?src=<id>` or `…/s/<code>?src=<id>`), never the operator's name or a readable path; a new code retires the old sheets. Symptom: `info-leak`. Tier: security-critical. *(documented, `app/utils/printSheet.ts` header: "The QR code holds only the short-code link … Never the operator's name, never a readable path"; README "Routes and stops": "For a public route: printable QR sheets")*. Office offers a sheet only for a public route, or for a stop while a public route serves it (`app/components/PublicQrCard.vue` comment: "a stop's code still works while another public route serves the stop") *(inferred, Q1)*. Voided by: staff who make a route public (server `D-SCHOOL-PUBLIC-BY-CHOICE`). Search: `grep -n "sheetUrl" app/utils/printSheet.ts` — the link at `app/utils/printSheet.ts:60`.
+- **`P-PUBLIC-SHEET-ONLY-SHORT-LINK`** — a printed sheet for a public stop or route encodes only the short-code link with its sheet ID (`…/r/<code>?src=<id>` or `…/s/<code>?src=<id>`), never the operator's name or a readable path; a new code retires the old sheets. Symptom: `info-leak`. Tier: security-critical. *(documented, `app/utils/printSheet.ts` header: "The QR code holds only the short-code link … Never the operator's name, never a readable path"; README "Routes and stops": "For a public route: printable QR sheets")*. Office offers a sheet only for a public route, or for a stop while a public route serves it (`app/components/PublicQrCard.vue` comment: "a stop's code still works while another public route serves the stop") *(maintainer, 2026-12)*. Voided by: staff who make a route public (server `D-SCHOOL-PUBLIC-BY-CHOICE`). Search: `grep -n "sheetUrl" app/utils/printSheet.ts` — the link at `app/utils/printSheet.ts:60`.
 - **`P-INVITE-CODE-IN-FRAGMENT`** — the invite QR code puts the code in the URL fragment of the join link (by default `https://buspilot.org/join#code=…`), so opening it sends the code to no server; Office shows a new code once, as the server returns it. Symptom: `info-leak`. Tier: security-critical. *(documented, README "Configuration", `NUXT_PUBLIC_RIDER_JOIN_URL`: "the code sits in the fragment, so it does not reach server logs"; `nuxt.config.ts` comment on `riderJoinUrl`)*. Voided by: a join URL template without `#` (§1.6).
 - **`P-PROD-FROM-MAIN`** — `office.buspilot.org` serves what Workers Builds built from `main`; builds of other branches go to preview URLs on `workers.dev` and never change the custom domain; production is not also served on `workers.dev`. Symptom: `wrong-output`. Tier: correctness-only. *(documented, README "Deploys": "A push to `main` deploys to production at office.buspilot.org only"; "Previews never change the custom domain"; `wrangler.jsonc` `workers_dev`)*. Voided by: a deploy run by hand with `wrangler deploy` from another commit, a change to the Worker's build settings.
 
@@ -622,18 +625,18 @@ statement. A disclaimer on absence never closes a security-critical report.
 | `D-UI-NOT-A-CONTROL` | access control in the console: which pages, buttons and fields a role sees is for the user only; anyone can change their own browser and call the API directly | `spa`, `staff-sign-in`; what the server allows is the boundary (server `P-TENANT-RLS`). Basis: stated | security-critical | yes: a hidden button looks like a refused action | *(documented, `app/middleware/access.global.ts` comment: "RLS enforces the same rules on the data; this only keeps the navigation honest"; README "What it does")* |
 | `D-CLIENT-CHECKS-ADVISORY` | validation of what is sent: form checks (lengths, times, URLs, file type and size, image bytes) help the user; the server and Storage decide | `spa`, `qr-and-print`. Basis: stated | security-critical | yes | *(documented, `app/components/BrandingImageUpload.vue` header: "checked here before the upload and again by Storage")* |
 | `D-SESSION-IN-BROWSER` | protection of the session from script in the Office origin: access and refresh tokens are in `localStorage`, readable by any script the page runs | `staff-sign-in`; `P-CSP-SCRIPTS` and `P-NO-RAW-HTML` keep foreign script out. Basis: stated | security-critical | no | *(documented, `nuxt.config.ts` comment: "Static SPA: the session lives in the browser only")* |
-| `D-TOKEN-AFTER-SIGN-OUT` | revocation of a copied access token: sign-out ends the session in this browser, and an access token copied before keeps working until it expires, against the Data API and the Engine alike | `staff-sign-in`; the token lifetime and refresh-token rotation are Supabase Auth settings (server model). Basis: proposed, Q5 | security-critical | no | *(inferred, Q5)* |
-| `D-SINGLE-FACTOR-SIGN-IN` | a second factor: whoever reads a staff member's mailbox can sign in as them; passkeys are planned (buspilot-org/office#12) | `staff-sign-in`. Basis: proposed, Q5 | security-critical | no | *(inferred, Q5)* |
-| `D-AUTH-API-ACCOUNT-HINT` | hiding from Supabase Auth's own API whether an address has an account: a visitor can ask Auth directly, without Office | `staff-sign-in`; Supabase Auth's behaviour. Basis: proposed, Q5 | correctness-only | no | *(inferred, Q5)* |
+| `D-TOKEN-AFTER-SIGN-OUT` | revocation of a copied access token: sign-out ends the session in this browser, and an access token copied before keeps working until it expires, against the Data API and the Engine alike | `staff-sign-in`; the server's `supabase/config.toml`, which the Supabase GitHub integration applies to the hosted project (server `P-MIGRATIONS-FROM-MAIN`), sets one-hour access tokens and refresh-token rotation. Basis: a maintainer ruling: a stated limit | security-critical | no | *(maintainer, 2026-12)* |
+| `D-SINGLE-FACTOR-SIGN-IN` | a second factor: whoever reads a staff member's mailbox can sign in as them; passkeys are planned (buspilot-org/office#12) | `staff-sign-in`. Basis: a maintainer ruling: a stated limit | security-critical | no | *(maintainer, 2026-12)* |
+| `D-AUTH-API-ACCOUNT-HINT` | hiding from Supabase Auth's own API whether an address has an account: a visitor can ask Auth directly, without Office | `staff-sign-in`; Supabase Auth's behaviour. Basis: a maintainer ruling: a stated limit | correctness-only | no | *(maintainer, 2026-12)* |
 | `D-BUS-PHONE-QR-IS-CREDENTIAL` | a bus phone QR code that is safe to share: it holds the vehicle's phone ID, the credential for that bus's positions; owners and editors can show it, "replace code" makes a new ID and the old phone stops | `qr-and-print`; server `D-POSITION-ID-IS-CREDENTIAL`. Basis: stated | security-critical | yes: it looks like a setup code and is a credential | *(documented, `app/utils/busPhone.ts` header: "holds the vehicle's phone ID, which is the credential for that bus's location: only owners and editors see it")* |
 | `D-SETUP-QR-SHAREABLE` | secrecy of the phone setup QR: it may be printed and pinned; whoever reads it learns the Supabase URL and publishable key, the positions URL, the operator's ID and name | `qr-and-print`; it lets nobody send positions without a staff sign-in. Basis: stated | correctness-only | no | *(documented, `app/utils/phoneSetup.ts` header: "can be printed and pinned in the depot")* |
-| `D-MAP-REQUESTS` | keeping the map hosts from learning where staff look: loading a map sends the viewer's IP address, the map area and the screen language and theme to the style host and the tile hosts it names | `spa`; the CSP limits the hosts to those the build found. Basis: proposed, Q7 | correctness-only | no | *(inferred, Q7)* |
+| `D-MAP-REQUESTS` | keeping the map hosts from learning where staff look: loading a map sends the viewer's IP address, the map area and the screen language and theme to the style host and the tile hosts it names | `spa`; the CSP limits the hosts to those the build found. Basis: a maintainer ruling: a stated limit | correctness-only | no | *(maintainer, 2026-12)* |
 | `D-STYLE-INLINE` | a CSP without `'unsafe-inline'` for styles: Vuetify sets its theme with a `<style>` element and style attributes | `edge-assets`. Basis: stated | correctness-only | no | *(documented, `scripts/write-headers.mjs` header: "Inline styles stay allowed")* |
 | `D-CSP-FIXED-AT-BUILD` | a policy that follows the map style: a new tile host behind the style is blocked until Office is built again; an old chunk is answered with `index.html` after a newer deploy | `edge-assets`, `build-deploy`. Basis: stated | correctness-only | no | *(documented, README "Security headers": "When the style moves to another tile host, Office needs a new build")* |
 | `D-PREVIEWS-PUBLIC` | private previews: every branch gets a public `workers.dev` URL built with the production variables, so it talks to the production Supabase project with whatever code the branch holds | `edge-assets`, `build-deploy`; a staff member must sign in on the preview's own origin, and whoever does hands that session to the branch's code (`R-PREVIEW-ACCESS`). Basis: stated | security-critical | no | *(documented, README "Build variables": "preview URLs are public; put them behind Cloudflare Access if that matters")* |
-| `D-MERGE-IS-DEPLOY` | a gate between a push to `main` and production: Workers Builds builds and deploys it to `office.buspilot.org`, and dependencies' allowed build scripts (`esbuild`, `workerd`, per `pnpm-workspace.yaml` `allowBuilds`) run in the build; that `main` has no branch protection or ruleset and the repository runs no checks of its own before a merge is read from GitHub's settings, not stated | `build-deploy`. Basis: proposed, Q6 | security-critical | no | *(inferred, Q6)*; the deploy itself *(documented, README "Deploys")* |
-| `D-EXPORTED-FILES` | protection of files and paper once made: shift-log and checklist CSVs (names, alcohol-check results), invite sheets and bus phone codes are as sensitive as their content after the browser saves or prints them | `spa`, `qr-and-print`. Basis: proposed, Q3 | security-critical | no | *(inferred, Q3)* |
-| `D-HTTP-SERVED` | HTTPS only: the production host answered `http://` with the app, without a redirect and without HSTS, when read on 2026-12-02 | `edge-assets`; Cloudflare zone settings outside the repository. Basis: observed, proposed for decision in Q4 | security-critical | no | *(inferred, Q4)* |
+| `D-MERGE-IS-DEPLOY` | a gate between a push to `main` and production: Workers Builds builds and deploys it to `office.buspilot.org`, and dependencies' allowed build scripts (`esbuild`, `workerd`, per `pnpm-workspace.yaml` `allowBuilds`) run in the build; that `main` has no branch protection or ruleset and the repository runs no checks of its own before a merge is read from GitHub's settings, not stated | `build-deploy`. Basis: a maintainer ruling: a stated limit | security-critical | no | *(maintainer, 2026-12)*; the deploy itself *(documented, README "Deploys")* |
+| `D-EXPORTED-FILES` | protection of files and paper once made: shift-log and checklist CSVs (names, alcohol-check results), invite sheets and bus phone codes are as sensitive as their content after the browser saves or prints them | `spa`, `qr-and-print`. Basis: a maintainer ruling: a stated limit | security-critical | no | *(maintainer, 2026-12)* |
+| `D-HTTP-SERVED` | HTTPS only: the production host answered `http://` with the app, without a redirect and without HSTS, when read on 2026-12-02 | `edge-assets`; Cloudflare zone settings outside the repository. Basis: observed, and a maintainer ruling: a stated limit until the zone is HTTPS-only (`R-HTTPS-ONLY`) | security-critical | no | *(maintainer, 2026-12)* |
 
 Well-known attack classes the project leaves to others: denial of service
 (Cloudflare and Supabase), credential stuffing against Supabase Auth (its
@@ -658,7 +661,7 @@ alike) must do for §1.5–§1.11 to hold.
   Worker's build settings is operator configuration *(documented, README
   "Deploys")*.
 - **`R-HTTPS-ONLY`** — keep the site HTTPS-only at the edge (redirect `http`
-  to `https`, HSTS) *(inferred, Q4)*.
+  to `https`, HSTS) *(maintainer, 2026-12)*.
 - **`R-PREVIEW-ACCESS`** — put preview URLs behind Cloudflare Access when a
   branch must not be public *(documented, README "Build variables")*.
 - **`R-REBUILD-ON-STYLE-HOST`** — build Office again when the map style
@@ -674,10 +677,10 @@ alike) must do for §1.5–§1.11 to hold.
   position.")*.
 - **`R-EXPORTED-FILES`** — keep exported shift logs and checklist records,
   and printed invite and bus phone codes, as the operator keeps other staff
-  records; delete them when no longer needed *(inferred, Q3)*.
+  records; delete them when no longer needed *(maintainer, 2026-12)*.
 - **`R-STAFF-MAILBOXES`** — give staff roles only to addresses whose mailbox
-  the person alone reads, and remove the role when someone leaves *(inferred,
-  Q5)*.
+  the person alone reads, and remove the role when someone leaves *(maintainer,
+  2026-12)*.
 
 ## 1.14 Known misuse patterns
 
@@ -727,7 +730,8 @@ Revise the model when any of these happens:
 - A change to the release path: branch protection, a workflow, another
   hosting platform, a second production deployment, Cloudflare Access on the
   site.
-- A change to the CSP or the headers, or the zone's HTTPS settings (Q4).
+- A change to the CSP or the headers, or the zone's HTTPS settings (an
+  HTTPS-only site retires `D-HTTP-SERVED`).
 - A change in the server model that moves a check between the server and
   Office.
 - The first release tag (bind the model to it).
@@ -786,31 +790,7 @@ Report both, as `DISPOSITION (status)`. An escalated finding is not a
 
 ## 1.18 Open questions for the maintainers
 
-Wave 1. Answer in one batch ("Q1 yes, Q4 yes but …"); each answer promotes
-the tags that cite it to maintainer tags dated 2026-12, or changes the text
-it lands in.
-
-- **Q1** — Is Office's model only about what Office ships and does in the browser, with every "who may read or change which row" question left to the server model? In detail: Office holds no data and no key beyond the user's session; its role checks are for the user, not a control; the matrix rows marked N/A in §1.7 are N/A for the reasons given; links staff enter stay plain text; the stop sheet rule in `P-PUBLIC-SHEET-ONLY-SHORT-LINK` is as written; the triage policy is `strict`, as for the server.
-  - Proposed answer: yes; a report found through Office that the server should refuse is triaged against the server model.
-  - Lands in: §1.1 (policy), §1.2 roles, §1.3, §1.7 matrix N/A rows, §1.11 `P-NO-RAW-HTML`, `P-PUBLIC-SHEET-ONLY-SHORT-LINK`.
-- **Q2** — Is production exactly "`pnpm generate`, deployed by Workers Builds, with the publishable key"? Unsupported: `pnpm build` without `_headers`, a secret or service-role key in `SUPABASE_KEY`, a join-link template that puts the invite code outside the URL fragment. An Office built for another Supabase project is supported on the same terms when it meets §1.13.
-  - Proposed answer: yes.
-  - Lands in: §1.2, §1.6 posture column, §1.14.
-- **Q3** — Is this the complete list of what Office sends and keeps? In the browser it talks only to the Supabase project, the Engine (Status page) and the map style and tile hosts; no analytics, error reporting, third-party script or font; it logs nothing; the access token never goes into a URL, a log or a QR code. Exported CSVs and printed codes are the operator's records once saved (`D-EXPORTED-FILES`, `R-EXPORTED-FILES`). Platform logs are the platforms', under the operator's settings.
-  - Proposed answer: yes.
-  - Lands in: §1.5 inventory, §1.8 platform logs row, §1.11 `P-TOKEN-ONLY-TO-BUILD-ORIGINS`, §1.12 `D-EXPORTED-FILES`, §1.13.
-- **Q4** — Should a report that needs plain HTTP close against `D-HTTP-SERVED` until the zone is HTTPS-only? On 2026-12-02 `http://office.buspilot.org/` answered `200` with the app, not a redirect, and no response carried `Strict-Transport-Security`; both are Cloudflare settings that need your OK to change. Separately: is the CSP security-critical, so that a production response without it is a vulnerability (the session is in `localStorage`)?
-  - Proposed answer: yes to both: `D-HTTP-SERVED` is a stated limit with `R-HTTPS-ONLY` as the operator's duty until the zone is changed, then it goes; `P-CSP-SCRIPTS` is security-critical.
-  - Lands in: §1.5, §1.6, §1.10, §1.11 `P-CSP-SCRIPTS`, §1.12 `D-HTTP-SERVED`, §1.13.
-- **Q5** — Is staff sign-in accepted as one factor until passkeys (buspilot-org/office#12)? That makes the holder of a staff mailbox out of scope for that account (`D-SINGLE-FACTOR-SIGN-IN`); Supabase Auth's own answers may tell whether an address has an account (`D-AUTH-API-ACCOUNT-HINT`, a platform matter); a copied access token keeps working after sign-out until it expires (`D-TOKEN-AFTER-SIGN-OUT`); operators give roles only to personal mailboxes (`R-STAFF-MAILBOXES`). Also: what are the project's access-token lifetime and refresh-token rotation (default one hour, rotation on)?
-  - Proposed answer: yes; the Supabase defaults are in use.
-  - Lands in: §1.10, §1.12 `D-SINGLE-FACTOR-SIGN-IN`, `D-AUTH-API-ACCOUNT-HINT`, `D-TOKEN-AFTER-SIGN-OUT`, §1.13 `R-STAFF-MAILBOXES`.
-- **Q6** — Is a push to `main` accepted as a deployment with no gate (`D-MERGE-IS-DEPLOY`)? Read from GitHub: `main` has no branch protection or ruleset, one admin can push, the repository has no workflows of its own (code scanning runs in the default setup; Dependabot security updates are on). We believe Workers Builds does not build pull requests from forks and installs from the lockfile, and that the accounts that can push to `main` or change the Worker's build settings (GitHub, Cloudflare) use two-factor sign-in. Please confirm the fork setting and two-factor sign-in.
-  - Proposed answer: yes to all; the contributor without write access is then out of scope, and the release settings are operator configuration (`R-MAIN-IS-PRODUCTION`).
-  - Lands in: §1.7 build rows, §1.9, §1.10, §1.12 `D-MERGE-IS-DEPLOY`.
-- **Q7** — Is it accepted that a map tells the style and tile hosts the staff member's IP address, the map area and the screen language and theme? Office has no control beyond choosing the style; like the server's push text through Google and Apple.
-  - Proposed answer: yes, a stated limit (`D-MAP-REQUESTS`, correctness-only), to revisit when the tiles move to Buspilot's own host.
-  - Lands in: §1.8, §1.12 `D-MAP-REQUESTS`.
+Not applicable — the maintainer answered wave 1 (Q1–Q7) on 2026-12-02, accepting every proposed answer; the claims they ratified carry *(maintainer, 2026-12)*, the questions and their answers are recorded in `docs/threat-model-pilot-notes.md`, and the questions were retired as the procedure requires.
 
 ## 1.19 Machine-readable companions
 
@@ -829,7 +809,7 @@ tag kind.
 
 ## Appendix: prior security-policy back-map
 
-Not applicable — the repository had no `SECURITY.md` and no document titled threat model at the bound commit; a `SECURITY.md` derived from this model follows once the questions are answered; the statements mined for this draft come from the README, `wrangler.jsonc` and `nuxt.config.ts` comments, the build scripts' headers and source-file header comments, each cited inline, and from the sibling server model.
+Not applicable — the repository had no `SECURITY.md` and no document titled threat model at the bound commit; the change that adds this model adds a `SECURITY.md` derived from it; the statements mined for this model come from the README, `wrangler.jsonc` and `nuxt.config.ts` comments, the build scripts' headers and source-file header comments, each cited inline, and from the sibling server model.
 
 ## Appendix A: glossary
 
@@ -841,7 +821,7 @@ Not applicable — the repository had no `SECURITY.md` and no document titled th
 | Operator of the deployment | Whoever runs the Supabase project, the Cloudflare account and the repository (today the Buspilot team). |
 | Triager | Whoever decides whether an incoming report is a real problem, citing the section that justifies the call. |
 | Disposition | The single bucket a report lands in after triage (§1.17). The set is closed. |
-| Provenance tag | Who said so: **documented** (a source in this repository or the server model), **maintainer** (confirmed in a question wave), **assumption** (a cautious default to be ratified), **inferred** (an open question). Only the first two can close a report. |
+| Provenance tag | Who said so: **documented** (a source in this repository or the server model), **maintainer** (confirmed in a question wave), **assumption** (a cautious default to be ratified), **inferred** (an open question; none in this revision). Only the first two can close a report. |
 | Close / escalate | Closing tells the reporter "not a problem for us" and needs a documented or maintainer claim. Otherwise the report goes to the maintainer with the intended disposition. |
 | Sink | The specific place data flows into: a page, a QR code, a CSV field, a request. |
 | Control kind | What an attacker controls: the data, its size or rate, a resource name (an ID, a path), serialized state (a token), or a collaborator's behaviour. |

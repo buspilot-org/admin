@@ -8,7 +8,9 @@ mode: the agent wrote version 1 from the repository and collected the first
 wave of questions for the maintainer in §1.18. This is the second Buspilot
 model (buspilot-org/internal#29; this repository's issue is
 buspilot-org/office#60), after the server's (buspilot-org/server#83), which it
-cites as its sibling.
+cites as its sibling. The maintainer answered wave 1 (Q1–Q7) on 2026-12-02,
+accepting every proposed answer; the model is *accepted*, with no
+**inferred** or **assumption** tag left, and its triage policy is `strict`.
 
 ## Time spent
 
@@ -18,8 +20,9 @@ cites as its sibling.
 | Recon and surface pass | about 15 min | About 24,000 lines, most of them Vue pages and dialogs that only call the server. The README, `wrangler.jsonc`, `nuxt.config.ts`, the two build scripts, the sign-in pages, the QR and print utilities, the Status page and the branding upload were read directly; the GitHub settings were read with `gh api`; the live headers with `curl -I`. |
 | Draft | about 25 min | Most claims are **documented**: the README, the config comments and the source-file headers already state the contract. |
 | Backtest, sidecar, JSON export, validator | about 15 min | Synthesized only. The server's sidecar generator was reused with Office's components, properties and mappings. Two validator rounds (below). |
-| Fresh-subagent review of the draft, fixes | about 20 min | A reviewer on another model (read-only, no network) checked about 55 quotes and every search command. It found three blocking problems and about fifteen smaller ones, all fixed before wave 1 was sent: plain-HTTP reports had no route (now `BY-DESIGN` against `D-HTTP-SERVED`, escalated until Q4); a disclaimer about tokens after sign-out cited a server ID that is about the Engine (now its own inferred `D-TOKEN-AFTER-SIGN-OUT`, Q5); a paging claim cited the wrong source and was wrong (Office pages the shift log up to 20,000 rows). Others: `D-MERGE-IS-DEPLOY` and the lockfile row rested on settings read from GitHub, not on a source (now inferred, Q6); the public-sheet offer rule also covers stops served by a public route; exported files needed a disclaimer; preview sign-in is security-critical; §1.18 questions now each lead with one yes/no sentence, and Q5 and Q6 ask about token lifetime and two-factor sign-in. |
-| **Total so far** | **about 90 min agent time** | Plus the maintainer's reading of wave 1. |
+| Fresh-subagent review of the draft, fixes | about 20 min | A reviewer on another model (read-only, no network) checked about 55 quotes and every search command. It found three blocking problems and about fifteen smaller ones, all fixed before wave 1 was sent (the tags and questions named here have since been answered): plain-HTTP reports had no route (now `BY-DESIGN` against `D-HTTP-SERVED`, escalated until Q4); a disclaimer about tokens after sign-out cited a server ID that is about the Engine (now its own inferred `D-TOKEN-AFTER-SIGN-OUT`, Q5); a paging claim cited the wrong source and was wrong (Office pages the shift log up to 20,000 rows). Others: `D-MERGE-IS-DEPLOY` and the lockfile row rested on settings read from GitHub, not on a source (now inferred, Q6); the public-sheet offer rule also covers stops served by a public route; exported files needed a disclaimer; preview sign-in is security-critical; §1.18 questions now each lead with one yes/no sentence, and Q5 and Q6 ask about token lifetime and two-factor sign-in. |
+| Apply wave 1, `SECURITY.md`, final fresh-subagent review and fixes | about 30 min | Tags promoted by script; the answers retired one disclaimer's open status (plain HTTP) into a stated limit and closed the four escalated backtest cases. |
+| **Total** | **about 120 min agent time** | Plus the maintainer's reading of one wave. |
 
 ## Question-bank sections used
 
@@ -80,8 +83,9 @@ the next client of a modeled back end:
 
 - Most of the plugin's eight dimensions are "not applicable" for a static
   client (recursion, callbacks, reference lifecycle, concurrency): 27 of 48
-  required rows are N/A; the 18 that no source states are tagged to Q1, so the
-  maintainer confirms them in one answer rather than row by row.
+  required rows are N/A; the 18 that no source states were put to the
+  maintainer as part of Q1 and confirmed in one answer rather than row by
+  row.
 - The project-specific dimensions are `x-script-injection` (the console's own
   main risk, since the session is in the browser) and `x-tenant-isolation`
   (to say plainly that Office adds nothing to the server's boundary). The
@@ -90,7 +94,7 @@ the next client of a modeled back end:
 - §1.7's "Caller must enforce" column reads oddly for a client, where the
   "caller" is the user's own browser; most rows name the server property or
   `D-CLIENT-CHECKS-ADVISORY` instead.
-- The model is 13,300 words against the plugin's 3–8 pages; the contract
+- The model is about 13,000 words against the plugin's 3–8 pages; the contract
   matrix (53 rows) and the copied triage sections are most of it. The
   validator warns, as in every earlier run.
 
@@ -118,11 +122,49 @@ the next client of a modeled back end:
 The scripts that regenerate the companions (`gen_sidecar.py`,
 `complete_json.py`, `recount.py`) were kept outside the repository.
 
-## Wave 1 (sent 2026-12-02)
+## Wave 1 (answered 2026-12-02)
 
-Q1 scope and roles, Q2 supported configurations, Q3 side effects, Q4
-transport and the CSP's tier, Q5 staff sign-in, Q6 the release path, Q7 map
-requests. The answers go here once they are in.
+The maintainer answered "All as proposed". What each answer settled:
+
+- **Q1** (plugin scope question; Geolonia Q40, Q60, Q111): Office's model
+  covers what Office ships and does in the browser; who may read or change
+  which row is the server model's. Role checks are for the user. The N/A
+  matrix rows, links as plain text and the stop-sheet rule are as written.
+  Policy `strict`.
+- **Q2** (plugin configuration question; Geolonia Q99): production is
+  `pnpm generate` built by Workers Builds with the publishable key; `pnpm
+  build`, a secret key and a join link without the fragment are unsupported.
+- **Q3** (plugin side-effects question; Geolonia Q53): the outbound list is
+  complete, and the access token never goes into a URL, a log or a QR code;
+  exported files and printed codes are the operator's records
+  (`D-EXPORTED-FILES`, `R-EXPORTED-FILES`).
+- **Q4** (Geolonia Q52): plain HTTP on the production host stays a stated
+  limit (`D-HTTP-SERVED`) with `R-HTTPS-ONLY` as the operator's duty; the CSP
+  is security-critical. Checked again on the answer's day: `http://` still
+  answers `200` without a redirect or HSTS, and the CSP header is present.
+  Turning on HTTPS-only at Cloudflare is a separate decision, not yet made.
+- **Q5**: one-factor sign-in accepted until passkeys (buspilot-org/office#12);
+  the hosted project uses Supabase's token defaults (one-hour access tokens,
+  refresh-token rotation), as the server's `supabase/config.toml` sets and the
+  Supabase GitHub integration applies; Supabase Auth's own answers may tell
+  whether an address has an account, a platform matter
+  (`D-AUTH-API-ACCOUNT-HINT`).
+- **Q6** (Geolonia Q100, Q52): a push to `main` is a deployment without a
+  gate; Workers Builds does not build fork pull requests and installs from
+  the lockfile; the repository has no workflows of its own, code scanning
+  runs in GitHub's default setup and Dependabot security updates are on;
+  the maintainer's GitHub and Cloudflare accounts use
+  two-factor sign-in. The GitHub organisation does not require two-factor
+  sign-in; the model says so rather than claiming an organisation rule.
+- **Q7**: what maps tell the style and tile hosts is a stated limit
+  (`D-MAP-REQUESTS`).
+
+## Later waves: not needed
+
+The plugin's later waves (inputs and parsers, network and integrity, the
+platform and supply chain) were folded into wave 1 for a client this size:
+Office parses nothing but the server's JSON and its own form fields, and the
+supply-chain questions are Q2 and Q6.
 
 ## Candidate issues (kept out of the model)
 
@@ -147,9 +189,9 @@ it and are for the maintainer to file or drop; none is filed yet.
    or make the expression case-insensitive so the alert closes on its own.
 6. **Branch protection for `main`**: a push to `main` deploys to every staff
    browser; a rule that requires a pull request would match the review policy.
-7. **Confirm fork pull requests are not built** by Workers Builds, and that
-   it installs with a frozen lockfile; note both in the README's "Deploys"
-   bullet.
+7. **Note the build facts in the README**: Workers Builds does not build
+   fork pull requests and installs from the lockfile (confirmed in Q6); the
+   README's "Deploys" bullet could say so.
 8. **Tighten the return-path check** in `app/pages/login.vue` `safeTarget` to
    also refuse a tab or newline after the first `/`; harmless today because
    the router resolves the path inside the app.

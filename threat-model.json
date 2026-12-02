@@ -6,8 +6,8 @@
   "scope_subpath": null,
   "description": "Buspilot Office, the operators' web console: a Nuxt single-page app built to static files and served by a Cloudflare Worker with static assets, with its Content Security Policy in _headers and its build and deploy on merge by Cloudflare Workers Builds. Staff sign in with an email code; every request to Supabase runs with the staff member's own session, so the server's row-level security decides what they may read and change.",
   "confidence": {
-    "documented": 155,
-    "inferred": 50
+    "documented": 208,
+    "inferred": 0
   },
   "components": [
     {
@@ -360,9 +360,9 @@
       "parameter": "packages from the npm registry per pnpm-lock.yaml; only esbuild and workerd may run install scripts",
       "attacker_controllable": "no",
       "component": "build-deploy",
-      "caller_must_enforce": "trusted (§1.9); whether Workers Builds installs with a frozen lockfile is not stated",
-      "provenance": "inferred",
-      "source": "open question Q6"
+      "caller_must_enforce": "trusted (§1.9); Workers Builds installs from the lockfile",
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "build: source",
@@ -378,9 +378,9 @@
       "parameter": "the fork's code",
       "attacker_controllable": "no",
       "component": "build-deploy",
-      "caller_must_enforce": "—",
-      "provenance": "inferred",
-      "source": "open question Q6"
+      "caller_must_enforce": "none — the contributor without write access runs no code in a build",
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     }
   ],
   "environment": {
@@ -401,7 +401,7 @@
       "**Files**: Office writes no file itself; the browser saves the PDF, PNG and CSV files staff ask for (`saveBlob` at `app/utils/sheetCanvas.ts:229`; the CSV download in `app/pages/shifts.vue`).",
       "**Child processes, server code, scheduled jobs**: none in the app. The build runs Nuxt, `write-headers.mjs` and `map-origins.mjs`."
     ],
-    "provenance": "inferred"
+    "provenance": "documented"
   },
   "build_variants": [
     {
@@ -497,8 +497,8 @@
       "default": "not set when read (2026-12-02)",
       "effect": "narrows P-CSP-SCRIPTS",
       "discouraged": true,
-      "provenance": "inferred",
-      "source": "open question Q4"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "name": "local development (pnpm dev, wrangler dev)",
@@ -526,7 +526,7 @@
       "operator-of-the-deployment-merge-rights-on-main-the-cloudfla",
       "cloudflare-supabase-the-npm-registry-the-map-style-and-tile-"
     ],
-    "provenance": "inferred"
+    "provenance": "documented"
   },
   "properties_provided": [
     {
@@ -559,7 +559,7 @@
       "severity_tier": "security",
       "conditions": "every production response carries the CSP from the same build; scripts only from self and inline hashes; no framing or plugins",
       "provenance": "documented",
-      "source": "scripts/write-headers.mjs header; README \"Security headers\""
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "P-REDIRECT-SAME-SITE",
@@ -642,24 +642,24 @@
     },
     {
       "property": "D-TOKEN-AFTER-SIGN-OUT",
-      "reason": "staff-sign-in; the token lifetime and refresh-token rotation are Supabase Auth settings (server model). Basis: proposed, Q5",
+      "reason": "staff-sign-in; the server's supabase/config.toml, which the Supabase GitHub integration applies to the hosted project (server P-MIGRATIONS-FROM-MAIN), sets one-hour access tokens and refresh-token rotation. Basis: a maintainer ruling: a stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q5"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-SINGLE-FACTOR-SIGN-IN",
-      "reason": "staff-sign-in. Basis: proposed, Q5",
+      "reason": "staff-sign-in. Basis: a maintainer ruling: a stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q5"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-AUTH-API-ACCOUNT-HINT",
-      "reason": "staff-sign-in; Supabase Auth's behaviour. Basis: proposed, Q5",
+      "reason": "staff-sign-in; Supabase Auth's behaviour. Basis: a maintainer ruling: a stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q5"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-BUS-PHONE-QR-IS-CREDENTIAL",
@@ -677,10 +677,10 @@
     },
     {
       "property": "D-MAP-REQUESTS",
-      "reason": "spa; the CSP limits the hosts to those the build found. Basis: proposed, Q7",
+      "reason": "spa; the CSP limits the hosts to those the build found. Basis: a maintainer ruling: a stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q7"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-STYLE-INLINE",
@@ -705,24 +705,24 @@
     },
     {
       "property": "D-MERGE-IS-DEPLOY",
-      "reason": "build-deploy. Basis: proposed, Q6",
+      "reason": "build-deploy. Basis: a maintainer ruling: a stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q6"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-EXPORTED-FILES",
-      "reason": "spa, qr-and-print. Basis: proposed, Q3",
+      "reason": "spa, qr-and-print. Basis: a maintainer ruling: a stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q3"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-HTTP-SERVED",
-      "reason": "edge-assets; Cloudflare zone settings outside the repository. Basis: observed, proposed for decision in Q4",
+      "reason": "edge-assets; Cloudflare zone settings outside the repository. Basis: observed, and a maintainer ruling: a stated limit until the zone is HTTPS-only (R-HTTPS-ONLY)",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q4"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     }
   ],
   "attack_classes": [
@@ -817,41 +817,5 @@
     "known_non_finding",
     "model_gap"
   ],
-  "open_questions": [
-    {
-      "claim": "Q1: Is Office's model only about what Office ships and does in the browser, with every \"who may read or change which row\" question left to the server model? In detail: Office holds no data and no key beyond the user's session; its role checks are for the user, not a control; the matrix rows marked N/A in §1.7 are N/A for the reasons given; links staff enter stay plain text; the stop sheet rule in `P-PUBLIC-SHEET-ONLY-SHORT-LINK` is as written; the triage policy is `strict`, as for the server.",
-      "field": "description",
-      "proposed": "yes; a report found through Office that the server should refuse is triaged against the server model."
-    },
-    {
-      "claim": "Q2: Is production exactly \"`pnpm generate`, deployed by Workers Builds, with the publishable key\"? Unsupported: `pnpm build` without `_headers`, a secret or service-role key in `SUPABASE_KEY`, a join-link template that puts the invite code outside the URL fragment. An Office built for another Supabase project is supported on the same terms when it meets §1.13.",
-      "field": "description",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q3: Is this the complete list of what Office sends and keeps? In the browser it talks only to the Supabase project, the Engine (Status page) and the map style and tile hosts; no analytics, error reporting, third-party script or font; it logs nothing; the access token never goes into a URL, a log or a QR code. Exported CSVs and printed codes are the operator's records once saved (`D-EXPORTED-FILES`, `R-EXPORTED-FILES`). Platform logs are the platforms', under the operator's settings.",
-      "field": "environment",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q4: Should a report that needs plain HTTP close against `D-HTTP-SERVED` until the zone is HTTPS-only? On 2026-12-02 `http://office.buspilot.org/` answered `200` with the app, not a redirect, and no response carried `Strict-Transport-Security`; both are Cloudflare settings that need your OK to change. Separately: is the CSP security-critical, so that a production response without it is a vulnerability (the session is in `localStorage`)?",
-      "field": "environment",
-      "proposed": "yes to both: `D-HTTP-SERVED` is a stated limit with `R-HTTPS-ONLY` as the operator's duty until the zone is changed, then it goes; `P-CSP-SCRIPTS` is security-critical."
-    },
-    {
-      "claim": "Q5: Is staff sign-in accepted as one factor until passkeys (buspilot-org/office#12)? That makes the holder of a staff mailbox out of scope for that account (`D-SINGLE-FACTOR-SIGN-IN`); Supabase Auth's own answers may tell whether an address has an account (`D-AUTH-API-ACCOUNT-HINT`, a platform matter); a copied access token keeps working after sign-out until it expires (`D-TOKEN-AFTER-SIGN-OUT`); operators give roles only to personal mailboxes (`R-STAFF-MAILBOXES`). Also: what are the project's access-token lifetime and refresh-token rotation (default one hour, rotation on)?",
-      "field": "adversaries",
-      "proposed": "yes; the Supabase defaults are in use."
-    },
-    {
-      "claim": "Q6: Is a push to `main` accepted as a deployment with no gate (`D-MERGE-IS-DEPLOY`)? Read from GitHub: `main` has no branch protection or ruleset, one admin can push, the repository has no workflows of its own (code scanning runs in the default setup; Dependabot security updates are on). We believe Workers Builds does not build pull requests from forks and installs from the lockfile, and that the accounts that can push to `main` or change the Worker's build settings (GitHub, Cloudflare) use two-factor sign-in. Please confirm the fork setting and two-factor sign-in.",
-      "field": "entry_points",
-      "proposed": "yes to all; the contributor without write access is then out of scope, and the release settings are operator configuration (`R-MAIN-IS-PRODUCTION`)."
-    },
-    {
-      "claim": "Q7: Is it accepted that a map tells the style and tile hosts the staff member's IP address, the map area and the screen language and theme? Office has no control beyond choosing the style; like the server's push text through Google and Apple.",
-      "field": "properties_not_provided",
-      "proposed": "yes, a stated limit (`D-MAP-REQUESTS`, correctness-only), to revisit when the tiles move to Buspilot's own host."
-    }
-  ]
+  "open_questions": []
 }
