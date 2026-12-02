@@ -1,12 +1,12 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-office
-prose_version: threat-model.md@sha256:88d02b60e353c8c3e81a4a0ad808fe0dec93c6a5d4dacc98b0079d0bc2322c08
+prose_version: threat-model.md@sha256:0473d7b4221dccc0ed0d798363ede746f420381aad3ae8fdd5b0ad32a116bc82
 model_status: accepted
 triage_policy: strict
 confidence:
   documented: 155
-  maintainer: 52
+  maintainer: 53
   inferred: 0
   assumption: 0
 generation:
@@ -856,8 +856,8 @@ outputs:
   invariants: []
   downstream_must_not_assume:
   - id: nma-the-html-javascript-and-headers-served-a
-    statement: that a browser's first http:// request, before it has seen the HSTS header, is protected (a platform and browser
-      matter, §1.10)
+    statement: that a browser's first http:// request, before it has seen the HSTS header, is protected (a residual limit
+      of HSTS without preload, §1.10)
     provenance:
       kind: documented
       source: README "Security headers"

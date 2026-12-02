@@ -169,7 +169,8 @@ supply-chain questions are Q2 and Q6.
 ## Candidate issues (kept out of the model)
 
 The model describes Office as it is at `6881d18`. These came up while writing
-it and are for the maintainer to file or drop; none is filed yet.
+it and are for the maintainer to file or drop. As of 2026-12-02 only item 1
+is filed, and it is done (#64).
 
 1. **Done 2026-12-02 (#64).** **HTTPS-only for office.buspilot.org** (Cloudflare, needs the maintainer's
    OK): turn on the redirect from `http` to `https` and HSTS for the site, or
@@ -208,7 +209,8 @@ to the same `https://` URL, and HTTPS responses carry
 keep it so (the short `max-age` is deliberate and may be raised), and the
 network attacker's plain-HTTP case routes to
 `OUT-OF-MODEL: adversary-not-in-scope` (§1.10): a first plain-HTTP request
-before the browser has seen HSTS is the platform's and the browser's matter.
+before the browser has seen HSTS is a residual limit of HSTS without preload,
+out of scope by maintainer ruling (preload is the operator's choice).
 The synthesized backtest case for plain HTTP moved accordingly (5
 `BY-DESIGN`, 3 `adversary-not-in-scope`). The companions were regenerated
 with the same scripts and hand completion as before; the validator still

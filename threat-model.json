@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Buspilot Office, the operators' web console: a Nuxt single-page app built to static files and served by a Cloudflare Worker with static assets, with its Content Security Policy in _headers and its build and deploy on merge by Cloudflare Workers Builds. Staff sign in with an email code; every request to Supabase runs with the staff member's own session, so the server's row-level security decides what they may read and change.",
   "confidence": {
-    "documented": 207,
+    "documented": 208,
     "inferred": 0
   },
   "components": [
