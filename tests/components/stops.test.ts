@@ -202,6 +202,43 @@ describe('PatternStopsDialog', () => {
     expect(useState<{ text: string }[]>('notices').value.at(-1)?.text).toContain('Someone else changed this pattern first')
   })
 
+  it('the pattern was deleted meanwhile: says so and closes', async () => {
+    operatorState()
+    fake = fakeSupabase(table => (table === 'stop' ? stopRows : []))
+    rpcAnswers({ error: { code: 'P0002', message: 'pattern not found' } })
+    const wrapper = await mountSuspended(PatternStopsDialog, {
+      props: { modelValue: true, routeId: 'r1', pattern, defaultName: 'Pattern 2' },
+      global,
+    })
+    await flushPromises()
+    await save()
+    expect(wrapper.emitted('deleted')).toHaveLength(1)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+    expect(useState<{ text: string }[]>('notices').value.at(-1)?.text).toBe('Someone else deleted this pattern.')
+  })
+
+  it('a stop deleted meanwhile: the list stays, the stop shows as — and must come off before saving', async () => {
+    operatorState()
+    let rowsNow = stopRows
+    fake = fakeSupabase(table => (table === 'stop' ? rowsNow : []))
+    const rpc = rpcAnswers({ error: { code: 'P0002', message: 'stop not found' } })
+    const wrapper = await mountSuspended(PatternStopsDialog, {
+      props: { modelValue: true, routeId: 'r1', pattern, defaultName: 'Pattern 2' },
+      global,
+    })
+    await flushPromises()
+    rowsNow = stopRows.filter(r => r.id !== 's2')
+    await save()
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    const list = byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')
+    expect(list).toHaveLength(3)
+    expect(list[1]!.textContent).toContain('—')
+    expect(byTestId('pattern-save-problem')[0]!.textContent).toContain('One of the chosen stops was deleted')
+    expect(byTestId('pattern-problems')[0]!.textContent).toContain('A deleted stop')
+    expect((byTestId('pattern-save')[0] as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('a new pattern: one call without a pattern id; a failed save keeps the list', async () => {
     operatorState()
     fake = fakeSupabase(table => (table === 'stop' ? stopRows : []))
@@ -294,7 +331,7 @@ describe('PatternDelete', () => {
     expect(box.textContent).toContain('made from a recorded drive')
     expect(box.textContent).not.toContain('Open the schedule')
     // office#55: stop using it instead.
-    expect(box.textContent).toContain('Stop using this pattern')
+    expect(box.querySelector('[data-testid="pattern-archive"]')).not.toBeNull()
     expect(fake.calls.some(c => c.table === 'trip_pattern')).toBe(false)
   })
 

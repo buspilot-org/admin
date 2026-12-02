@@ -168,7 +168,7 @@ const rangeLabel = (start: string, end: string) => (start === end ? start : `${s
 
     <v-window v-model="tab">
       <v-window-item value="trips">
-        <EmptyState v-if="!loading && patterns.length === 0" icon="mdi-timetable" :title="t('schedule.noPatterns')" :text="t('schedule.noPatternsText')" />
+        <EmptyState v-if="!loading && pickable.length === 0" icon="mdi-timetable" :title="t('schedule.noPatterns')" :text="t('schedule.noPatternsText')" />
         <template v-else>
           <div class="d-flex flex-wrap ga-3 align-center mb-2">
             <v-select v-model="patternId" :items="patternItems" :label="t('schedule.pattern')" style="max-width: 480px" hide-details />

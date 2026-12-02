@@ -95,6 +95,7 @@ describe('patternSaveError', () => {
     expect(patternSaveError({ code: '22023', message: 'a stop_sequence is not on the pattern (it changed since it was loaded)' })).toBe('changed')
     expect(patternSaveError({ code: 'P0002', message: 'pattern not found' })).toBe('gone')
     expect(patternSaveError({ code: 'P0002', message: 'stop not found' })).toBe('stopGone')
+    expect(patternSaveError({ code: 'P0002', message: 'route not found' })).toBe('routeGone')
     expect(patternSaveError({ code: '55006', message: 'a trip of this pattern is running: …' })).toBe('tripRunning')
     expect(patternSaveError({ code: '42501', message: 'not allowed to edit this pattern' })).toBe('notAllowed')
     expect(patternSaveError({ code: '23514', message: 'new row violates check constraint' })).toBe('timeOrder')
@@ -102,7 +103,6 @@ describe('patternSaveError', () => {
 
   it('leaves other errors as they are', () => {
     expect(patternSaveError({ code: '22023', message: 'a stop_sequence is listed twice' })).toBeNull()
-    expect(patternSaveError({ code: 'P0002', message: 'route not found' })).toBeNull()
     expect(patternSaveError(new TypeError('Failed to fetch'))).toBeNull()
     expect(patternSaveError(null)).toBeNull()
   })

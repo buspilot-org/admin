@@ -8,7 +8,10 @@ const { t } = useI18n()
 
 <template>
   <v-dialog v-model="open" max-width="440">
-    <v-card :title="title" :text="text">
+    <v-card>
+      <!-- Long titles (a pattern's name in it) wrap instead of being cut off. -->
+      <v-card-title class="text-wrap">{{ title }}</v-card-title>
+      <v-card-text v-if="text">{{ text }}</v-card-text>
       <slot />
       <v-card-actions>
         <v-spacer />

@@ -216,7 +216,9 @@ test('archive a pattern with a recorded run, show it again, use it again', async
   await shot(page, 'delete-offers-archive')
   await inUse.getByTestId('pattern-archive').click()
   const confirm = page.getByRole('dialog').filter({ hasText: '使わないようにしますか' })
-  await expect(confirm).toContainText('運行の記録は残ります')
+  await expect(confirm).toContainText('運行の記録は残り')
+  // Riders' follows for this route end, and using it again does not bring them back.
+  await expect(confirm).toContainText('終わった登録は戻りません')
   await shot(page, 'archive-confirm')
   await confirm.getByRole('button', { name: '使わないようにする' }).click()
   await expect(page.getByText('この経路を使わないようにしました')).toBeVisible()

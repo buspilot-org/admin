@@ -978,7 +978,8 @@
     "problem": {
       "tooFew": "Choose at least two stops.",
       "timeOrder": "Each time must be the same as or later than the stop before.",
-      "sameStopTwiceInARow": "The same stop is listed twice in a row. Take one off."
+      "sameStopTwiceInARow": "The same stop is listed twice in a row. Take one off.",
+      "stopGone": "A deleted stop (shown as \"—\") is on the list. Take it off or replace it."
     },
     "delete": "Delete this pattern",
     "deleteTitle": "Delete the pattern \"{name}\"?",
@@ -993,23 +994,26 @@
       "changed": "Someone else changed this pattern first. The page now shows the latest version. Please make your changes again.",
       "gone": "Someone else deleted this pattern.",
       "stopGone": "One of the chosen stops was deleted. Take off or replace the stop shown as \"—\", then save.",
-      "tripRunning": "A trip on this pattern is running now. While it runs you can only change times and add stops after the last one. Please save removed, reordered or inserted stops after the trip has finished.",
+      "tripRunning": "A trip on this pattern is running now. While it runs you can only change times and add stops after the last one. Please save removed, replaced, reordered or inserted stops after the trip has finished.",
       "notAllowed": "Only owners and editors can change patterns. Please ask an owner if a change is needed.",
-      "timeOrder": "Each time must be the same as or later than the stop before."
+      "timeOrder": "Each time must be the same as or later than the stop before.",
+      "routeGone": "Someone else deleted this route."
     },
     "archive": "Stop using this pattern",
     "archiveTitle": "Stop using the pattern \"{name}\"?",
-    "archiveText": "The pattern no longer shows on the route page, in the schedule or in the rider app. Its stops, times and the record of its runs are kept. You can use it again later with \"Show patterns no longer used\". Riders who follow a stop that only this pattern serves on this route are told that the route no longer stops there.",
+    "archiveText": "The pattern no longer shows on the route page, in the schedule or in the rider app. Its stops, times and the record of its runs are kept, and you can use it again later with \"Show patterns no longer used\". Riders who follow this pattern's stops for this route are told that the route no longer stops there, and no longer follow it for this route. Using the pattern again does not bring those follows back.",
     "archiveConfirm": "Stop using it",
     "archiveInstead": "If you no longer use this pattern, choose \"Stop using this pattern\". It is hidden, and the record is kept.",
     "archived": "This pattern is no longer used.",
-    "alreadyArchived": "This pattern was already no longer used.",
-    "cannotArchiveTitle": "This pattern cannot be stopped yet",
-    "archiveUsedByTimetable": "Timetable trips use this pattern. First move those trips to another pattern or delete them on the Schedule page.",
-    "archiveRunsPlanned": "A trip on this pattern is running or planned. Please try again after it has finished.",
+    "alreadyArchived": "This pattern was already no longer used, or it was deleted.",
+    "cannotArchiveTitle": "You cannot stop using this pattern yet",
+    "archiveUsedByTimetable": "Timetable trips use this pattern. First delete those trips on the Schedule page (and make them again on another pattern if needed).",
+    "archiveRunsPlanned": "A trip on this pattern is running or planned (such as an extra trip). Please try again once it has finished or been cancelled. Planned trips that did not run stop counting after two days.",
     "showArchived": "Show patterns no longer used ({n})",
     "archivedNote": "This pattern is not in use. It does not show in the schedule or in the rider app.",
     "useAgain": "Use it again",
-    "inUseAgain": "This pattern can be used again. You can add trips on the Schedule page."
+    "inUseAgain": "This pattern can be used again. You can add trips on the Schedule page. Riders' follows come back when riders follow again.",
+    "noneInUse": "No pattern in use",
+    "noneInUseText": "Every pattern of this route is no longer used. Show them with \"Show patterns no longer used\" below, or add a new pattern."
   }
 }

@@ -104,7 +104,11 @@ const edited = computed<EditedPatternStop[]>(() => rows.value.map((r) => {
   const dwell = Math.max(0, r.departure_offset - r.arrival_offset)
   return { from: r.from, stop_id: r.stop_id, arrival_offset: arrival, departure_offset: arrival + dwell }
 }))
-const problems = computed(() => patternProblems(edited.value))
+// A stop deleted meanwhile (shown as —) cannot be saved: the server refuses it.
+const problems = computed(() => [
+  ...patternProblems(edited.value),
+  ...(stops.value.length > 0 && rows.value.some(r => !byId.value.has(r.stop_id)) ? ['stopGone' as const] : []),
+])
 const valid = computed(() => !!name.value.trim() && problems.value.length === 0 && !loadError.value)
 
 /** Nearest first: to the last stop on the list, else to where the map looks. */
@@ -171,11 +175,11 @@ async function save() {
       notify.error(err)
       return
     }
-    if (why === 'changed' || why === 'gone') {
+    if (why === 'changed' || why === 'gone' || why === 'routeGone') {
       // This list no longer matches the saved one: show the page as it is now.
       notify.info(t(`patterns.saveError.${why}`))
       open.value = false
-      if (why === 'gone') emit('deleted')
+      if (why !== 'changed') emit('deleted')
       else emit('saved', props.pattern!.id)
       return
     }

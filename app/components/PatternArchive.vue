@@ -30,7 +30,7 @@ async function archive() {
       .select('id')
     if (error) throw error
     confirm.value = false
-    // Nothing changed: archived or deleted meanwhile; the page shows which.
+    // Nothing changed: archived or deleted meanwhile (the page shows which).
     notify.success(data.length > 0 ? t('patterns.archived') : t('patterns.alreadyArchived'))
     emit('archived')
   }

@@ -86,13 +86,14 @@ export function patternStopsPayload(edited: readonly EditedPatternStop[]) {
  * under `patterns.saveError`; null: show the error as it is.
  * - changed: someone else saved the pattern since it was loaded (reload);
  * - gone: the pattern was deleted meanwhile;
+ * - routeGone: the route of a new pattern was deleted meanwhile;
  * - stopGone: one of the chosen stops was deleted meanwhile;
  * - tripRunning: a trip of the pattern is running (times and stops added at
  *   the end are fine);
  * - notAllowed: only owners and editors change patterns;
  * - timeOrder: a time before the one of the stop before.
  */
-export type PatternSaveError = 'changed' | 'gone' | 'stopGone' | 'tripRunning' | 'notAllowed' | 'timeOrder'
+export type PatternSaveError = 'changed' | 'gone' | 'routeGone' | 'stopGone' | 'tripRunning' | 'notAllowed' | 'timeOrder'
 
 export function patternSaveError(err: unknown): PatternSaveError | null {
   if (!err || typeof err !== 'object') return null
@@ -103,6 +104,7 @@ export function patternSaveError(err: unknown): PatternSaveError | null {
     case '22023': return /changed since it was loaded/.test(text) ? 'changed' : null
     case 'P0002':
       if (/^stop not found/.test(text)) return 'stopGone'
+      if (/^route not found/.test(text)) return 'routeGone'
       return /^pattern not found/.test(text) ? 'gone' : null
     case '55006': return 'tripRunning'
     case '42501': return 'notAllowed'

@@ -25,14 +25,14 @@ interface StopRow {
   name: unknown
   notes: unknown
   gtfs_id: string | null
-  pattern_stop: { trip_pattern: { route: StopRoute | null } | null }[]
+  pattern_stop: { trip_pattern: { archived_at: string | null, route: StopRoute | null } | null }[]
 }
 
 export async function loadStops(supabase: SupabaseClient<Database>, operatorId: string): Promise<{ stops: StopItem[], truncated: boolean }> {
   const [s, l] = await Promise.all([
     fetchAllPages<StopRow>((from, to) => supabase
       .from('stop')
-      .select('id, name, notes, gtfs_id, pattern_stop(trip_pattern(route(id, name, short_name, color, text_color, visibility, active)))')
+      .select('id, name, notes, gtfs_id, pattern_stop(trip_pattern(archived_at, route(id, name, short_name, color, text_color, visibility, active)))')
       .eq('operator_id', operatorId)
       .order('id')
       .range(from, to) as unknown as PromiseLike<{ data: StopRow[] | null, error: unknown }>),
@@ -50,7 +50,10 @@ export async function loadStops(supabase: SupabaseClient<Database>, operatorId: 
   }
   const stops = s.rows.map((row): StopItem => {
     const routes = new Map<string, StopRoute>()
+    // Patterns no longer used (archived, office#55) serve no stop: riders
+    // and public pages do not see them either (server#78).
     for (const ps of row.pattern_stop) {
+      if (ps.trip_pattern?.archived_at) continue
       const r = ps.trip_pattern?.route
       if (r && !routes.has(r.id)) routes.set(r.id, r)
     }

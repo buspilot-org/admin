@@ -138,10 +138,12 @@ async function patternArchived() {
 async function useAgain(p: PatternRow) {
   restoring.value = true
   try {
-    const { error } = await supabase.from('trip_pattern').update({ archived_at: null }).eq('id', p.id)
+    const { data, error } = await supabase.from('trip_pattern').update({ archived_at: null }).eq('id', p.id).select('id')
     if (error) throw error
-    notify.success(t('patterns.inUseAgain'))
+    if (data.length === 0) notify.info(t('patterns.alreadyGone'))
+    else notify.success(t('patterns.inUseAgain'))
     selected.value = p.id
+    showArchived.value = false
     await reload()
   }
   catch (err) {
@@ -166,7 +168,12 @@ const visibility = computed(() => route.value?.visibility ?? op.operator.value?.
         <v-btn variant="tonal" prepend-icon="mdi-pencil" @click="dialog = true">{{ t('common.edit') }}</v-btn>
       </PageHeader>
 
-      <EmptyState v-if="shown.length === 0" icon="mdi-map-marker-plus" :title="t('routes.noPatterns')" :text="t('routes.noPatternsText')">
+      <EmptyState
+        v-if="shown.length === 0"
+        icon="mdi-map-marker-plus"
+        :title="archivedCount > 0 ? t('patterns.noneInUse') : t('routes.noPatterns')"
+        :text="archivedCount > 0 ? t('patterns.noneInUseText') : t('routes.noPatternsText')"
+      >
         <v-btn color="primary" prepend-icon="mdi-map-marker-plus" class="mt-2" data-testid="pick-stops" @click="editStops(null)">{{ t('patterns.pickStops') }}</v-btn>
       </EmptyState>
 
