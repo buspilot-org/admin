@@ -13,7 +13,7 @@ import { bbox } from '~/utils/wkb'
 import { routeColor } from '~/utils/color'
 import brand from '~/assets/brand/colors.json'
 import { stopMarkers, type RouteStop } from '~/utils/routeEnds'
-import { addMarkerImages } from '~/utils/mapImages'
+import { addMarkerImages, arrowImage } from '~/utils/mapImages'
 import { DEFAULT_MAP_STYLE_URL, MAP_FONT_BOLD, MAP_FONT_REGULAR, mapStyleUrl } from '~/utils/mapStyle'
 
 export type MapStop = RouteStop
@@ -86,12 +86,14 @@ function render() {
   const colors = dark.value ? brand.dark : brand.light
   const color = props.color && routeColor(props.color) === props.color ? `#${props.color}` : colors.primary
   const casing = dark.value ? brand.dark.background : '#FFFFFF'
+  const arrow = arrowImage(color)
   const line = map.getSource('route-line') as GeoJSONSource | undefined
   const stops = map.getSource('route-stops') as GeoJSONSource | undefined
   if (line && stops) {
     line.setData(lineFeature())
     stops.setData(stopFeatures())
     map.setPaintProperty('route-line', 'line-color', color)
+    map.setLayoutProperty('route-arrows', 'icon-image', arrow)
     map.setPaintProperty('route-casing', 'line-color', casing)
     map.setPaintProperty('route-stop-labels', 'text-color', colors.text)
     map.setPaintProperty('route-stop-labels', 'text-halo-color', casing)
@@ -104,11 +106,12 @@ function render() {
     map.addLayer({ id: 'route-line', type: 'line', source: 'route-line', paint: { 'line-color': color, 'line-width': 6 }, layout: { 'line-join': 'round', 'line-cap': 'round' } })
     // Direction of travel: a chevron every 120 px, rotated with the line. It
     // gives way to the stop markers (collision), so none is drawn through a stop.
+    // White or dark by contrast with the route colour (office#46).
     map.addLayer({
       id: 'route-arrows',
       type: 'symbol',
       source: 'route-line',
-      layout: { 'symbol-placement': 'line', 'symbol-spacing': 120, 'icon-image': 'bp-arrow', 'icon-rotation-alignment': 'map', 'icon-keep-upright': false },
+      layout: { 'symbol-placement': 'line', 'symbol-spacing': 120, 'icon-image': arrow, 'icon-rotation-alignment': 'map', 'icon-keep-upright': false },
     })
     // Stops always show: icon-allow-overlap on purpose (the brand README
     // leaves it off so stops block chevrons, which still holds: without

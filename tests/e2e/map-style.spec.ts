@@ -82,8 +82,10 @@ test('route map: Buspilot style by language and screen colours', async ({ page }
   await page.getByRole('radio', { name: /^ダーク/ }).click()
   await page.keyboard.press('Escape')
   await expectStyle(page, styles, 'buspilot-ja-dark')
-  // The marker images are added again for the new style, in their dark variants.
-  await expect.poll(() => markers).toEqual(expect.arrayContaining(['/markers/start-dark.svg', '/markers/route-arrow-dark.svg']))
+  // The marker images are added again for the new style, in their dark
+  // variants. (Both chevron files load on every map since office#46, so
+  // they prove nothing here.)
+  await expect.poll(() => markers).toEqual(expect.arrayContaining(['/markers/start-dark.svg', '/markers/stop-dark.svg']))
   await shot(page, 'map-style-ja-dark')
 
   // English: the English dark style.
