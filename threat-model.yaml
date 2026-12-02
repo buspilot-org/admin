@@ -1,7 +1,7 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-office
-prose_version: threat-model.md@sha256:b40367f9e2ba4ab6d82fe6a74b42f38e4e70e4b104c6ab6a4e43531ab2de49a8
+prose_version: threat-model.md@sha256:0473d7b4221dccc0ed0d798363ede746f420381aad3ae8fdd5b0ad32a116bc82
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -856,7 +856,8 @@ outputs:
   invariants: []
   downstream_must_not_assume:
   - id: nma-the-html-javascript-and-headers-served-a
-    statement: that it is served only over HTTPS (D-HTTP-SERVED)
+    statement: that a browser's first http:// request, before it has seen the HSTS header, is protected (a residual limit
+      of HSTS without preload, §1.10)
     provenance:
       kind: documented
       source: README "Security headers"
@@ -1040,9 +1041,10 @@ adversaries:
 - name: network-attacker-between-a-browser-and-cloudflare
   scope: out
   capabilities:
-  - read and change plain-HTTP traffic
+  - read and change plain-HTTP traffic, which carries only the redirect
   excluded_capabilities:
   - breaking TLS
+  - rewriting a browser's first plain-HTTP request before it has seen HSTS
   goals:
   - serve changed script to a staff member
   provenance:
@@ -1323,9 +1325,9 @@ build_flags:
     kind: documented
     source: wrangler.jsonc comments
 - name: 'zone settings: HTTP to HTTPS redirect, HSTS'
-  default: not set when read (2026-12-02)
+  default: 'set when read (2026-12-02): 301 redirect, HSTS max-age one month'
   security_relevant: true
-  maintainer_stance: discouraged
+  maintainer_stance: supported
   affects_properties:
   - property_id: P-CSP-SCRIPTS
     effect: narrows
@@ -1645,18 +1647,6 @@ properties_disclaimed:
   provenance:
     kind: maintainer
     date: 2026-12
-- id: D-HTTP-SERVED
-  components:
-  - edge-assets
-  statement: 'HTTPS only: the production host answered http:// with the app, without a redirect and without HSTS, when read
-    on 2026-12-02'
-  conditions: 'edge-assets; Cloudflare zone settings outside the repository. Basis: observed, and a maintainer ruling: a stated
-    limit until the zone is HTTPS-only (R-HTTPS-ONLY)'
-  tier: security-critical
-  false_friend: false
-  provenance:
-    kind: maintainer
-    date: 2026-12
 downstream_responsibilities:
 - id: R-BUILD-WITH-GENERATE
   component: build-deploy
@@ -1684,7 +1674,8 @@ downstream_responsibilities:
     source: "README\n  \"Deploys\""
 - id: R-HTTPS-ONLY
   component: edge-assets
-  statement: keep the site HTTPS-only at the edge (redirect http to https, HSTS) .
+  statement: keep the site HTTPS-only at the edge (redirect http to https, HSTS); the HSTS max-age is deliberately short (one
+    month) and may be raised .
   enforces: []
   provenance:
     kind: maintainer

@@ -385,6 +385,7 @@
   ],
   "environment": {
     "assumes": [
+      "**Transport**: HTTPS to Supabase, the Engine and the map hosts; the phone setup and bus phone codes refuse non-HTTPS URLs except `http` on this computer. The production host itself is HTTPS-only when read on 2026-12-02: it answers a plain `http://` request with a `301` to the same `https://` URL, and its HTTPS responses carry `Strict-Transport-Security: max-age=2592000` (one month, without `includeSubDomains` or preload); both are Cloudflare zone settings outside this repository.",
       "**Session**: `@nuxtjs/supabase` with `useSsrCookies: false`: \"the session lives in the browser only\", which with `supabase-js` means `localStorage` of the site's origin. The path to return to after sign-in is kept in a cookie (`saveRedirectToCookie: true`).",
       "**Build-time configuration**: `NUXT_PUBLIC_*` values, `SUPABASE_URL` and `SUPABASE_KEY` are read at build time and embedded in the static files; the CSP is computed from the same build.",
       "**Concurrency**: several staff can edit the same operator at once; races are settled by the server (an optimistic lock on `save_pattern_stops`, one transaction per `save_live_trip`).",
@@ -396,7 +397,6 @@
     "does_not": [
       "**Runtime**: a current desktop or mobile browser with JavaScript, ES modules, `localStorage` and the Canvas API. No server code: no Worker script, no server rendering (`ssr: false`), Nitro's `static` preset. The one Nitro plugin (`server/plugins/theme-color.ts`) runs at build time only, writing tags into the generated HTML.",
       "**Origin**: production is served only on the custom domain `office.buspilot.org`, not on `workers.dev`; every other branch gets a preview URL on `workers.dev`, sent with `X-Robots-Tag: noindex`, built with the same build variables and so talking to the same Supabase project.",
-      "**Transport**: HTTPS to Supabase, the Engine and the map hosts; the phone setup and bus phone codes refuse non-HTTPS URLs except `http` on this computer. The production host itself answered a plain `http://` request with the app (`200`, no redirect) and sent no `Strict-Transport-Security` header when read on 2026-12-02; both are Cloudflare zone settings outside this repository.",
       "**Outbound network, in the browser**: the Supabase project (Data API, Auth, Storage, Functions) through `@supabase/supabase-js`; the Engine's status endpoint (`app/pages/status.vue:40`); the map style and the hosts it names, through MapLibre; nothing else: no analytics, no error reporting, no third-party scripts, and the fonts are served from this site. Search: `grep -rn \"fetch(\\|\\$fetch\\|XMLHttpRequest\\|WebSocket\\|sendBeacon\" app server` — one `fetch` (the Status page); `grep -rn \"analytics\\|gtag\\|sentry\" app nuxt.config.ts` — 0 hits. The CSP also allows the Supabase Realtime (`wss:`) origin, which the code does not use: `grep -rn \"\\.channel(\" app` — 0 hits.",
       "**Files**: Office writes no file itself; the browser saves the PDF, PNG and CSV files staff ask for (`saveBlob` at `app/utils/sheetCanvas.ts:229`; the CSV download in `app/pages/shifts.vue`).",
       "**Child processes, server code, scheduled jobs**: none in the app. The build runs Nuxt, `write-headers.mjs` and `map-origins.mjs`."
@@ -494,9 +494,9 @@
     },
     {
       "name": "zone settings: HTTP to HTTPS redirect, HSTS",
-      "default": "not set when read (2026-12-02)",
+      "default": "set when read (2026-12-02): 301 redirect, HSTS max-age one month",
       "effect": "narrows P-CSP-SCRIPTS",
-      "discouraged": true,
+      "discouraged": false,
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
     },
@@ -716,13 +716,6 @@
       "false_friend": false,
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
-    },
-    {
-      "property": "D-HTTP-SERVED",
-      "reason": "edge-assets; Cloudflare zone settings outside the repository. Basis: observed, and a maintainer ruling: a stated limit until the zone is HTTPS-only (R-HTTPS-ONLY)",
-      "false_friend": false,
-      "provenance": "documented",
-      "source": "maintainer ruling, 2026-12"
     }
   ],
   "attack_classes": [
@@ -740,7 +733,7 @@
     "deploy only the output of pnpm generate, which writes _headers; after a change to hosting, check that curl -I https://office.buspilot.org/routes shows the content-security-policy header .",
     "set SUPABASE_URL and the publishable SUPABASE_KEY of the hosted project as build variables, never a secret key; set NUXT_PUBLIC_POSITIONS_URL and NUXT_PUBLIC_ENGINE_URL to the Engine's HTTPS URLs .",
     "treat a push to main as a deployment of the console to every staff browser; who may push to main and change the Worker's build settings is operator configuration .",
-    "keep the site HTTPS-only at the edge (redirect http to https, HSTS) .",
+    "keep the site HTTPS-only at the edge (redirect http to https, HSTS); the HSTS max-age is deliberately short (one month) and may be raised .",
     "put preview URLs behind Cloudflare Access when a branch must not be public .",
     "build Office again when the map style moves to another tile host .",
     "treat a bus phone's QR code as the bus's credential: show it only to the person setting up that phone, and use \"replace code\" when it leaked .",
