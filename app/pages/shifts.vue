@@ -87,8 +87,10 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
       const until = x.ended_at ?? now.value.toISOString()
       return until > max ? until : max
     }, earliest)
+    // The vehicle of a trip is for staff only: read through the staff view
+    // (buspilot-org/server#87).
     const tr = await fetchAllPages((a, b) => supabase
-      .from('trip_instance')
+      .from('staff_trip_instance')
       .select('id, vehicle_id, started_at, ended_at, kind, title, route(name, short_name)')
       .eq('operator_id', operatorId)
       .in('vehicle_id', vehicleIds)

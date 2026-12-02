@@ -1366,7 +1366,95 @@ isOneToOne: false
                 }
           }
           Views: {
-            "stop_location": {
+            "staff_trip": {
+                  Row: {
+                    "created_at": string,"gtfs_id": string | null,"headsign": Json | null,"id": string,"operator_id": string,"pattern_id": string,"service_calendar_id": string,"start_time": number,"updated_at": string,"vehicle_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "created_at"?: string | null,"gtfs_id"?: string | null,"headsign"?: Json | null,"id"?: string | null,"operator_id"?: string | null,"pattern_id"?: string | null,"service_calendar_id"?: string | null,"start_time"?: number | null,"updated_at"?: string | null,"vehicle_id"?: string | null
+                         }
+                        Update: {
+                           "created_at"?: string | null,"gtfs_id"?: string | null,"headsign"?: Json | null,"id"?: string | null,"operator_id"?: string | null,"pattern_id"?: string | null,"service_calendar_id"?: string | null,"start_time"?: number | null,"updated_at"?: string | null,"vehicle_id"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "trip_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_operator_id_pattern_id_fkey"
+      columns: ["operator_id","pattern_id"]
+isOneToOne: false
+      referencedRelation: "trip_pattern"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "trip_operator_id_service_calendar_id_fkey"
+      columns: ["operator_id","service_calendar_id"]
+isOneToOne: false
+      referencedRelation: "service_calendar"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "trip_operator_id_vehicle_id_fkey"
+      columns: ["operator_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicle"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"staff_trip_instance": {
+                  Row: {
+                    "created_at": string,"ended_at": string | null,"id": string,"kind": Database["public"]['Enums']["trip_instance_kind"],"last_confirmed_stop_sequence": number | null,"off_route_since": string | null,"operator_id": string,"pattern_id": string | null,"progress_at": string | null,"progress_m": number,"route_id": string | null,"service_date": string,"started_at": string | null,"started_by": Database["public"]['Enums']["trip_started_by"],"status": Database["public"]['Enums']["trip_instance_status"],"title": Json | null,"trip_id": string | null,"updated_at": string,"vehicle_id": string | null,"visible_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "created_at"?: string | null,"ended_at"?: string | null,"id"?: string | null,"kind"?: Database["public"]['Enums']["trip_instance_kind"] | null,"last_confirmed_stop_sequence"?: number | null,"off_route_since"?: string | null,"operator_id"?: string | null,"pattern_id"?: string | null,"progress_at"?: string | null,"progress_m"?: number | null,"route_id"?: string | null,"service_date"?: string | null,"started_at"?: string | null,"started_by"?: Database["public"]['Enums']["trip_started_by"] | null,"status"?: Database["public"]['Enums']["trip_instance_status"] | null,"title"?: Json | null,"trip_id"?: string | null,"updated_at"?: string | null,"vehicle_id"?: string | null,"visible_until"?: string | null
+                         }
+                        Update: {
+                           "created_at"?: string | null,"ended_at"?: string | null,"id"?: string | null,"kind"?: Database["public"]['Enums']["trip_instance_kind"] | null,"last_confirmed_stop_sequence"?: number | null,"off_route_since"?: string | null,"operator_id"?: string | null,"pattern_id"?: string | null,"progress_at"?: string | null,"progress_m"?: number | null,"route_id"?: string | null,"service_date"?: string | null,"started_at"?: string | null,"started_by"?: Database["public"]['Enums']["trip_started_by"] | null,"status"?: Database["public"]['Enums']["trip_instance_status"] | null,"title"?: Json | null,"trip_id"?: string | null,"updated_at"?: string | null,"vehicle_id"?: string | null,"visible_until"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "trip_instance_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_instance_operator_id_pattern_id_fkey"
+      columns: ["operator_id","pattern_id"]
+isOneToOne: false
+      referencedRelation: "trip_pattern"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "trip_instance_operator_id_route_id_fkey"
+      columns: ["operator_id","route_id"]
+isOneToOne: false
+      referencedRelation: "route"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "trip_instance_operator_id_trip_id_fkey"
+      columns: ["operator_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "staff_trip"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "trip_instance_operator_id_trip_id_fkey"
+      columns: ["operator_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "trip"
+      referencedColumns: ["operator_id","id"]
+    },{
+      foreignKeyName: "trip_instance_operator_id_vehicle_id_fkey"
+      columns: ["operator_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicle"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"stop_location": {
                   Row: {
                     "id": string,"location": unknown,"operator_id": string
                   }
