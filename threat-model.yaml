@@ -1,0 +1,1857 @@
+# threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
+schema: threat-model-sidecar/v2
+project: buspilot-office
+prose_version: threat-model.md@sha256:e24c2648a07e4d5b1c04b2fe19b6c0c950b4a3b11ee50a3519d2f032f70ddb74
+model_status: unratified-draft
+triage_policy: strict
+confidence:
+  documented: 155
+  maintainer: 0
+  inferred: 50
+  assumption: 0
+generation:
+  model: Claude Opus 5.5 (claude-opus-5-5)
+  effort: default
+  plugins:
+  - threat-model
+  - threat-model-recon
+  - threat-model-surface
+  - threat-model-interview
+  - threat-model-authoring
+  - threat-model-backtest
+  - threat-model-sidecar
+  - geolonia-skills:threat-model-geolonia
+components:
+- name: spa
+  scope: in
+  reachability_precondition: any signed-in user with a staff role, for the operators they hold a role at; data is what the
+    server returns to that user
+  provenance:
+    kind: documented
+    source: README "What it does"
+- name: staff-sign-in
+  scope: in
+  reachability_precondition: anyone who opens the site, and through any link to the site
+  provenance:
+    kind: documented
+    source: app/pages/login.vue header
+- name: qr-and-print
+  scope: in
+  reachability_precondition: staff who can make a code, and anyone who later holds the code
+  provenance:
+    kind: documented
+    source: app/utils/phoneSetup.ts, busPhone.ts, printSheet.ts headers
+- name: engine-status
+  scope: in
+  reachability_precondition: signed-in staff on the Status page
+  provenance:
+    kind: documented
+    source: app/utils/systemStatus.ts header
+- name: edge-assets
+  scope: in
+  reachability_precondition: anyone on the internet over the site host and preview URLs
+  provenance:
+    kind: documented
+    source: wrangler.jsonc header
+- name: build-deploy
+  scope: in
+  reachability_precondition: whoever can push to a branch or to main, or change the Worker build settings
+  provenance:
+    kind: documented
+    source: README "Deploys"
+- name: tests-and-tooling
+  scope: out
+  reason: not shipped, per §1.3
+  provenance:
+    kind: documented
+    source: README "End-to-end tests"
+host_side_effects:
+- effect: network-outbound
+  stance: conditional
+  components:
+  - spa
+  - staff-sign-in
+  - engine-status
+  conditions: only the Supabase project, the Engine status endpoint, and the map style and tile hosts; no analytics or third-party
+    script
+  provenance:
+    kind: inferred
+    question_id: Q3
+- effect: network-outbound
+  stance: conditional
+  components:
+  - build-deploy
+  conditions: the npm registry and the map styles with their TileJSON, 20-second timeout
+  provenance:
+    kind: documented
+    source: scripts/map-origins.mjs header
+- effect: browser-storage
+  stance: present
+  components:
+  - spa
+  - staff-sign-in
+  conditions: 'localStorage: Supabase session, selected operator ID, theme; cookies: locale and the return path'
+  provenance:
+    kind: documented
+    source: nuxt.config.ts supabase and i18n blocks; app/composables/useOperator.ts
+- effect: filesystem
+  stance: conditional
+  components:
+  - qr-and-print
+  - spa
+  conditions: the browser saves PDF, PNG and CSV files staff ask for
+  provenance:
+    kind: documented
+    source: app/utils/printSheet.ts header
+- effect: child-processes
+  stance: absent
+  components:
+  - spa
+  - edge-assets
+  conditions: no server code; no Worker script
+  provenance:
+    kind: documented
+    source: wrangler.jsonc header
+- effect: logging
+  stance: absent
+  components:
+  - spa
+  - edge-assets
+  conditions: Office logs nothing of its own; platform logs are the platforms'
+  provenance:
+    kind: inferred
+    question_id: Q3
+entry_points:
+- id: /login email step
+  component: staff-sign-in
+  parameters:
+  - name: email address
+    attacker_controllable: true
+    control_kinds:
+    - data
+    - rate
+    caller_must_enforce: none — P-NO-ACCOUNT-HINT-IN-UI; Supabase Auth's limits apply
+    provenance:
+      kind: documented
+      source: 'app/pages/login.vue comment: "Do not tell whether an account exists"'
+- id: /login code step
+  component: staff-sign-in
+  parameters:
+  - name: the one-time code
+    attacker_controllable: true
+    control_kinds:
+    - data
+    - rate
+    caller_must_enforce: none — server-side check by Supabase Auth; Office checks only the form (6–10 digits)
+    provenance:
+      kind: documented
+      source: 'app/pages/login.vue header: "Sign-in with an email one-time code (Supabase Auth'
+    obligation_id: ob-none-server-side-check-by-supabase-auth-office-c
+- id: return path after sign-in
+  component: staff-sign-in
+  parameters:
+  - name: the path saved in the redirect cookie (from the link the visitor followed)
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-REDIRECT-SAME-SITE
+    provenance:
+      kind: documented
+      source: nuxt.config.ts redirectOptions; app/pages/login.vue:51 safeTarget
+- id: any page
+  component: spa
+  parameters:
+  - name: URL path and parameters (/routes/:id, /audiences/:id)
+    attacker_controllable: true
+    control_kinds:
+    - resource-name
+    caller_must_enforce: 'none — P-SESSION-OWN-RIGHTS: the server returns only rows the user may read'
+    provenance:
+      kind: documented
+      source: README "What it does"
+- id: route middleware
+  component: staff-sign-in
+  parameters:
+  - name: page roles meta, the user's role
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — D-UI-NOT-A-CONTROL
+    provenance:
+      kind: documented
+      source: 'app/middleware/access.global.ts comment: "RLS enforces the same rules on the data; this only keeps the navigation
+        honest"'
+- id: Data API and RPC answers
+  component: spa
+  parameters:
+  - name: text written by staff of the same operator (route, stop, vehicle, audience names, posts, checklist answers and notes,
+      display names, live trip titles)
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-NO-RAW-HTML, P-CSV-DEFUSED
+    provenance:
+      kind: documented
+      source: 'app/utils/shiftLog.ts comment on csvField: "names and notes are typed by staff"'
+- id: Data API answers
+  component: spa
+  parameters:
+  - name: operator settings (name, branding with logo and cover URLs, colour)
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-NO-RAW-HTML; images only from the CSP's img-src origins
+    provenance:
+      kind: documented
+      source: 'README "Operator settings"; README "Security headers": "Branding images must be on the project''s own Storage"'
+  - name: rows of another operator
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: trusted
+    provenance:
+      kind: documented
+      source: README "What it does"
+    obligation_id: ob-trusted
+  - name: follows, devices, members
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: trusted
+    provenance:
+      kind: documented
+      source: 'README "Audiences and invite codes": "member counts (never who'
+    obligation_id: ob-trusted
+- id: table writes, RPCs (save_live_trip, save_pattern_stops, create_invite_code, revoke_invite_code, reissue_invite_code,
+    issue_vehicle_phone_id, revoke_public_code, set_staff_display_name, create_alcohol_check_template, confirm_checklist_record,
+    mark_operator_seen, list_staff, service_days, resolve_public_code)
+  component: spa
+  parameters:
+  - name: every argument
+    attacker_controllable: true
+    control_kinds:
+    - data
+    - resource-name
+    - size
+    caller_must_enforce: none — the server decides (server model); Office's form checks are for the user (D-CLIENT-CHECKS-ADVISORY)
+    provenance:
+      kind: documented
+      source: README "What it does"
+    obligation_id: ob-none-the-server-decides-server-model-office-s-fo
+- id: invite-staff Edge Function
+  component: spa
+  parameters:
+  - name: operator_id, email, role, display_name
+    attacker_controllable: true
+    control_kinds:
+    - data
+    - resource-name
+    caller_must_enforce: none — server P-INVITE-STAFF-OWNER-ONLY
+    provenance:
+      kind: documented
+      source: README "Drivers and assistants"
+    obligation_id: ob-none-server-p-invite-staff-owner-only
+- id: branding upload
+  component: spa
+  parameters:
+  - name: the file (type, size, content)
+    attacker_controllable: true
+    control_kinds:
+    - data
+    - size
+    caller_must_enforce: none — D-CLIENT-CHECKS-ADVISORY; the bucket's policy decides (PNG, JPEG, WebP, ≤ 2 MiB, own folder)
+    provenance:
+      kind: documented
+      source: 'app/components/BrandingImageUpload.vue header: "checked here before the upload and again by Storage"'
+  - name: object path <operator id>/<kind>-<version>.<ext>
+    attacker_controllable: true
+    control_kinds:
+    - resource-name
+    caller_must_enforce: none — the Storage policy (server)
+    provenance:
+      kind: documented
+      source: 'app/utils/branding.ts comment: "the first segment decides whose file it is (Storage policy'
+    obligation_id: ob-none-the-storage-policy-server
+- id: branding deletion after a save
+  component: spa
+  parameters:
+  - name: paths derived from the old and new URLs
+    attacker_controllable: true
+    control_kinds:
+    - resource-name
+    caller_must_enforce: none — Office deletes only paths under the operator's folder; the Storage policy decides
+    provenance:
+      kind: documented
+      source: 'app/utils/branding.ts replacedBrandingPaths: "Only files of the operator''s own folder"'
+    obligation_id: ob-none-office-deletes-only-paths-under-the-operato
+- id: invite QR and sheet
+  component: qr-and-print
+  parameters:
+  - name: the plain invite code from create_invite_code / reissue_invite_code
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: trusted
+    provenance:
+      kind: documented
+      source: 'README "Audiences and invite codes": "invite codes shown once"'
+    obligation_id: ob-trusted
+- id: phone setup QR
+  component: qr-and-print
+  parameters:
+  - name: Supabase URL and key, positions URL (build), operator ID and name (database)
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-SETUP-QR-NO-SECRET; the name is cut to 100 characters
+    provenance:
+      kind: documented
+      source: 'app/utils/phoneSetup.ts header: "holds no secrets (publishable key only'
+- id: bus phone QR
+  component: qr-and-print
+  parameters:
+  - name: the vehicle's phone ID from issue_vehicle_phone_id
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: trusted; the ID is a credential (D-BUS-PHONE-QR-IS-CREDENTIAL)
+    provenance:
+      kind: documented
+      source: app/utils/busPhone.ts header
+    obligation_id: ob-trusted-the-id-is-a-credential-d-bus-phone-qr-is
+- id: public stop and route sheet
+  component: qr-and-print
+  parameters:
+  - name: the short code and sheet ID from the server; route and stop names
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-PUBLIC-SHEET-ONLY-SHORT-LINK
+    provenance:
+      kind: documented
+      source: app/utils/printSheet.ts header
+- id: Engine status answer
+  component: engine-status
+  parameters:
+  - name: 'JSON body (v: 1)'
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: trusted for content; checked for format version only
+    provenance:
+      kind: documented
+      source: app/utils/systemStatus.ts header; app/pages/status.vue:48
+    obligation_id: ob-trusted-for-content-checked-for-format-version-o
+- id: map style at run time
+  component: spa
+  parameters:
+  - name: style JSON, sprites, glyphs, tiles
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: trusted; the CSP limits which hosts can be reached
+    provenance:
+      kind: documented
+      source: README "Configuration", NUXT_PUBLIC_MAP_STYLE_URL
+    obligation_id: ob-trusted-the-csp-limits-which-hosts-can-be-reache
+- id: localStorage
+  component: spa
+  parameters:
+  - name: buspilot_operator, buspilot_theme, the session
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: none — the operator ID is used only if it is one of the user's memberships; the theme only if light
+      or dark
+    provenance:
+      kind: documented
+      source: app/utils/themeScript.ts; app/composables/useOperator.ts select
+    obligation_id: ob-none-the-operator-id-is-used-only-if-it-is-one-o
+- id: sign-out
+  component: staff-sign-in
+  parameters:
+  - name: the session
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: trusted
+    provenance:
+      kind: documented
+      source: app/layouts/default.vue signOut
+    obligation_id: ob-trusted
+- id: build variables
+  component: build-deploy
+  parameters:
+  - name: SUPABASE_URL, SUPABASE_KEY, NUXT_PUBLIC_*
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: trusted (R-BUILD-VARIABLES)
+    provenance:
+      kind: documented
+      source: README "Build variables"
+    obligation_id: ob-trusted-r-build-variables
+- id: 'build: map style'
+  component: build-deploy
+  parameters:
+  - name: style JSON and TileJSON read at build time
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: 'trusted: it decides which origins the CSP adds to img-src and connect-src, never script-src'
+    provenance:
+      kind: documented
+      source: scripts/write-headers.mjs header; scripts/map-origins.mjs header
+    obligation_id: ob-trusted-it-decides-which-origins-the-csp-adds-to
+- id: 'build: dependencies'
+  component: build-deploy
+  parameters:
+  - name: packages from the npm registry per pnpm-lock.yaml; only esbuild and workerd may run install scripts
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: trusted (§1.9); whether Workers Builds installs with a frozen lockfile is not stated
+    provenance:
+      kind: inferred
+      question_id: Q6
+    obligation_id: ob-trusted-1-9-whether-workers-builds-installs-with
+- id: 'build: source'
+  component: build-deploy
+  parameters:
+  - name: the commit Workers Builds checks out
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: trusted (D-MERGE-IS-DEPLOY)
+    provenance:
+      kind: documented
+      source: README "Deploys"
+    obligation_id: ob-trusted-d-merge-is-deploy
+- id: 'build: pull requests from forks'
+  component: build-deploy
+  parameters:
+  - name: the fork's code
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: —
+    provenance:
+      kind: inferred
+      question_id: Q6
+    obligation_id: ob-
+contract_dimensions:
+- component: spa
+  dimension: numeric-domain
+  status: disclaimed
+  conditions: times, offsets and counts are checked in forms for the user; the server decides
+  property_id: D-CLIENT-CHECKS-ADVISORY
+  provenance:
+    kind: documented
+    source: README "What it does"
+- component: spa
+  dimension: failure-atomicity
+  status: claimed
+  conditions: multi-row saves are one server call each (save_live_trip, save_pattern_stops, revoke_invite_code with memberships);
+    Office does not split them
+  property_id: P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: 'README "What it does": "a save is one call, save_live_trip('
+- component: spa
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: flat rows and small jsonb objects from the server
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: spa
+  dimension: callback-execution
+  status: not-applicable
+  conditions: no user-supplied code; the map style is trusted (§1.7)
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: spa
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: PostgREST JSON and WKB geometry are parsed as data; nothing is evaluated
+  property_id: P-NO-RAW-HTML
+  provenance:
+    kind: documented
+    source: 'README "Layout": "WKB geometry from PostgREST"'
+- component: spa
+  dimension: reference-lifecycle
+  status: claimed
+  conditions: the selected operator is re-checked against the user's memberships on each load; a role removed on the server
+    takes effect on the next load
+  property_id: P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: 'app/composables/useOperator.ts header: "Roles come from staff_role"'
+- component: spa
+  dimension: concurrency-reentrancy
+  status: claimed
+  conditions: concurrent edits are settled by the server (optimistic lock, one transaction); Office shows the refusal
+  property_id: P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: 'README "Routes and stops": "refused with a plain reason … or when someone else saved first"'
+- component: spa
+  dimension: resource-complexity
+  status: disclaimed
+  conditions: the server returns at most max_rows (1000) per request; lists that must be complete (the shift log and its export)
+    are read page by page up to 20,000 rows and say when more exist; the server bounds the rest
+  property_id: D-CLIENT-CHECKS-ADVISORY
+  provenance:
+    kind: documented
+    source: 'app/utils/paging.ts header: "Lists that must be complete, such as the shift log and its CSV export for an inspection,
+      are read page by page"'
+- component: spa
+  dimension: x-script-injection
+  status: claimed
+  conditions: staff text is rendered through Vue's escaped interpolation; the one v-html is the QR SVG built locally; link
+    URLs are shown as text; CSV fields are defused
+  property_id: P-NO-RAW-HTML
+  provenance:
+    kind: documented
+    source: 'app/components/QrCode.vue comment: "SVG generated locally from our own string"'
+- component: spa
+  dimension: x-tenant-isolation
+  status: claimed
+  conditions: Office asks only for the selected operator's rows and holds no key beyond the user's session; the server enforces
+  property_id: P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: nuxt.config.ts header
+- component: staff-sign-in
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: an email address and a 6–10 digit code
+  provenance:
+    kind: documented
+    source: app/pages/login.vue verify
+- component: staff-sign-in
+  dimension: failure-atomicity
+  status: claimed
+  conditions: a failed code shows one message; no session is kept
+  property_id: P-NO-ACCOUNT-HINT-IN-UI
+  provenance:
+    kind: documented
+    source: app/pages/login.vue
+- component: staff-sign-in
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: flat form fields
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: staff-sign-in
+  dimension: callback-execution
+  status: not-applicable
+  conditions: no user-supplied code
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: staff-sign-in
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: the return path is used only when it is a path on this site
+  property_id: P-REDIRECT-SAME-SITE
+  provenance:
+    kind: documented
+    source: app/pages/login.vue:51
+- component: staff-sign-in
+  dimension: reference-lifecycle
+  status: disclaimed
+  conditions: sign-out ends the session in this browser; an access token copied before stays valid until it expires
+  property_id: D-TOKEN-AFTER-SIGN-OUT
+  provenance:
+    kind: inferred
+    question_id: Q5
+- component: staff-sign-in
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: one sign-in per browser tab
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: staff-sign-in
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: limits are Supabase Auth's
+  provenance:
+    kind: documented
+    source: app/pages/login.vue comment on rate limits
+- component: staff-sign-in
+  dimension: x-script-injection
+  status: claimed
+  conditions: the session is in localStorage; the CSP is what keeps foreign script from reading it
+  property_id: P-CSP-SCRIPTS
+  provenance:
+    kind: documented
+    source: 'nuxt.config.ts comment: "the session lives in the browser only"'
+- component: qr-and-print
+  dimension: numeric-domain
+  status: claimed
+  conditions: 'names cut to fixed lengths; payload versions fixed (v: 1)'
+  property_id: P-SETUP-QR-NO-SECRET
+  provenance:
+    kind: documented
+    source: app/utils/busPhone.ts header
+- component: qr-and-print
+  dimension: failure-atomicity
+  status: claimed
+  conditions: a code is not drawn when its inputs fail the checks (no position URL, a non-HTTPS URL, a secret key, a malformed
+    phone ID)
+  property_id: P-SETUP-QR-NO-SECRET
+  provenance:
+    kind: documented
+    source: 'app/utils/phoneSetup.ts phoneSetupPayload: "The QR payload, or what stops it"'
+- component: qr-and-print
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: flat JSON payloads
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: qr-and-print
+  dimension: callback-execution
+  status: not-applicable
+  conditions: no user-supplied code
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: qr-and-print
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: payloads are built with JSON.stringify from fixed keys; links with encodeURIComponent
+  property_id: P-PUBLIC-SHEET-ONLY-SHORT-LINK
+  provenance:
+    kind: documented
+    source: app/utils/printSheet.ts sheetUrl; app/utils/invite.ts inviteJoinUrl
+- component: qr-and-print
+  dimension: reference-lifecycle
+  status: claimed
+  conditions: a reissued invite code or a new public short code makes the old sheets stop working; a replaced phone ID stops
+    the old bus phone
+  property_id: P-PUBLIC-SHEET-ONLY-SHORT-LINK
+  provenance:
+    kind: documented
+    source: 'app/utils/busPhone.ts header; README "Routes and stops": "a new code when a sheet leaked (old sheets stop working'
+- component: qr-and-print
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: drawn in the browser per request
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: qr-and-print
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: fixed sizes (A6 to A4, 300 dpi)
+  provenance:
+    kind: documented
+    source: app/utils/sheetCanvas.ts PRINT_DPI
+- component: qr-and-print
+  dimension: x-tenant-isolation
+  status: disclaimed
+  conditions: the bus phone QR carries a credential and is shown to owners and editors
+  property_id: D-BUS-PHONE-QR-IS-CREDENTIAL
+  provenance:
+    kind: documented
+    source: 'app/utils/busPhone.ts header: "only owners and editors see it"'
+- component: engine-status
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: codes from the Engine, shown as words
+  provenance:
+    kind: documented
+    source: 'app/utils/systemStatus.ts header: "Everything here is codes"'
+- component: engine-status
+  dimension: failure-atomicity
+  status: claimed
+  conditions: an unknown format, a timeout or an error shows "cannot check"; a 401 shows "sign in again"
+  property_id: P-TOKEN-ONLY-TO-BUILD-ORIGINS
+  provenance:
+    kind: documented
+    source: 'app/pages/status.vue comment: "A newer answer format this page does not know: say it cannot check"'
+- component: engine-status
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: engine-status
+  dimension: callback-execution
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: engine-status
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: 'JSON parsed and checked for v: 1; values rendered as text'
+  property_id: P-NO-RAW-HTML
+  provenance:
+    kind: documented
+    source: app/pages/status.vue:48
+- component: engine-status
+  dimension: reference-lifecycle
+  status: not-applicable
+  conditions: one request per load
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: engine-status
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: stale answers are dropped (isStale)
+  provenance:
+    kind: documented
+    source: app/composables/useOperatorLoader.ts usage in app/pages/status.vue
+- component: engine-status
+  dimension: resource-complexity
+  status: claimed
+  conditions: one request per load, 10-second timeout
+  property_id: P-TOKEN-ONLY-TO-BUILD-ORIGINS
+  provenance:
+    kind: documented
+    source: app/pages/status.vue:42
+- component: edge-assets
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: static files
+  provenance:
+    kind: documented
+    source: wrangler.jsonc header
+- component: edge-assets
+  dimension: failure-atomicity
+  status: claimed
+  conditions: every path, including the SPA fallback, is served with the same headers
+  property_id: P-CSP-SCRIPTS
+  provenance:
+    kind: documented
+    source: scripts/write-headers.mjs writes one /* rule; README "After the first deploy"
+- component: edge-assets
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: edge-assets
+  dimension: callback-execution
+  status: not-applicable
+  conditions: no Worker script
+  provenance:
+    kind: documented
+    source: 'wrangler.jsonc header: "there is no Worker script"'
+- component: edge-assets
+  dimension: serialization-reconstruction
+  status: not-applicable
+  conditions: files served as built
+  provenance:
+    kind: documented
+    source: wrangler.jsonc header
+- component: edge-assets
+  dimension: reference-lifecycle
+  status: disclaimed
+  conditions: an old chunk removed by a newer deploy is answered with index.html; no long-lived cache rule
+  property_id: D-CSP-FIXED-AT-BUILD
+  provenance:
+    kind: documented
+    source: 'scripts/write-headers.mjs comment: "No long-lived Cache-Control for /_nuxt/*"'
+- component: edge-assets
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: edge-assets
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: Cloudflare serves the files
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: edge-assets
+  dimension: x-script-injection
+  status: claimed
+  conditions: scripts only from the site and the build's inline-script hashes; no framing; no plugins
+  property_id: P-CSP-SCRIPTS
+  provenance:
+    kind: documented
+    source: scripts/write-headers.mjs header
+- component: build-deploy
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: build-deploy
+  dimension: failure-atomicity
+  status: claimed
+  conditions: 'the build fails rather than ship a weaker policy: no inline script found, a style that cannot be read, a missing
+    theme tag, a header line over 2,000 characters'
+  property_id: P-CSP-SCRIPTS
+  provenance:
+    kind: documented
+    source: 'scripts/write-headers.mjs errors: "the policy would block the map"'
+- component: build-deploy
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: build-deploy
+  dimension: callback-execution
+  status: disclaimed
+  conditions: whatever is pushed to main runs in every staff browser after the next build; install scripts of dependencies
+    run in the build
+  property_id: D-MERGE-IS-DEPLOY
+  provenance:
+    kind: documented
+    source: README "Deploys"
+- component: build-deploy
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: the CSP hashes are computed from the same build that is deployed
+  property_id: P-CSP-SCRIPTS
+  provenance:
+    kind: documented
+    source: 'scripts/write-headers.mjs comment: "they must come from the same build that is deployed"'
+- component: build-deploy
+  dimension: reference-lifecycle
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: inferred
+    question_id: Q1
+- component: build-deploy
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: Cloudflare runs the builds
+  provenance:
+    kind: inferred
+    question_id: Q6
+- component: build-deploy
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: inferred
+    question_id: Q1
+outputs:
+- component: edge-assets
+  channel: the HTML, JavaScript and _headers served at office.buspilot.org
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: README "Security headers"
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-the-html-javascript-and-headers-served-a
+    statement: that it is served only over HTTPS (Q4)
+    provenance:
+      kind: documented
+      source: README "Security headers"
+- component: qr-and-print
+  channel: invite QR code and sheet
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: README "Configuration", NUXT_PUBLIC_RIDER_JOIN_URL; README "Audiences and invite codes"
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-invite-qr-code-and-sheet
+    statement: that a printed sheet is secret once handed out (revoke or reissue it)
+    provenance:
+      kind: documented
+      source: README "Configuration", NUXT_PUBLIC_RIDER_JOIN_URL; README "Audiences and invite codes"
+- component: qr-and-print
+  channel: public stop or route sheet (PDF, PNG)
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: 'app/utils/printSheet.ts header: "Never the operator''s name, never a readable path"'
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-public-stop-or-route-sheet-pdf-png
+    statement: that scan counts per sheet are trustworthy (server D-SCAN-COUNTS)
+    provenance:
+      kind: documented
+      source: 'app/utils/printSheet.ts header: "Never the operator''s name, never a readable path"'
+- component: qr-and-print
+  channel: phone setup QR (buspilot-setup, v1)
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: app/utils/phoneSetup.ts header
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-phone-setup-qr-buspilot-setup-v1
+    statement: 'that it is private: it may be printed and pinned in the depot'
+    provenance:
+      kind: documented
+      source: app/utils/phoneSetup.ts header
+- component: qr-and-print
+  channel: bus phone QR (buspilot-fixed, v1)
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: app/utils/busPhone.ts header
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-bus-phone-qr-buspilot-fixed-v1
+    statement: that it is not a credential (D-BUS-PHONE-QR-IS-CREDENTIAL)
+    provenance:
+      kind: documented
+      source: app/utils/busPhone.ts header
+- component: spa
+  channel: CSV exports (shift log, checklist records)
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: app/utils/shiftLog.ts comment on csvField
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-csv-exports-shift-log-checklist-records
+    statement: that a field is free of text a person typed
+    provenance:
+      kind: documented
+      source: app/utils/shiftLog.ts comment on csvField
+- component: spa
+  channel: requests to Supabase
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: README "What it does"
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-requests-to-supabase
+    statement: that Office validated them (D-CLIENT-CHECKS-ADVISORY)
+    provenance:
+      kind: documented
+      source: README "What it does"
+- component: engine-status
+  channel: request to the Engine
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: app/pages/status.vue:41
+  invariants: []
+  downstream_must_not_assume: []
+- component: spa
+  channel: requests to the map hosts
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: README "Configuration", NUXT_PUBLIC_MAP_STYLE_URL
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-requests-to-the-map-hosts
+    statement: that the hosts do not learn them (D-MAP-REQUESTS)
+    provenance:
+      kind: documented
+      source: README "Configuration", NUXT_PUBLIC_MAP_STYLE_URL
+- component: edge-assets
+  channel: platform logs (Cloudflare, Supabase)
+  taint: constrained
+  taint_provenance:
+    kind: inferred
+    question_id: Q3
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-platform-logs-cloudflare-supabase
+    statement: that Office's code decides them
+    provenance:
+      kind: inferred
+      question_id: Q3
+adversaries:
+- name: staff-of-another-operator
+  scope: in
+  capabilities:
+  - a valid staff session
+  - any request Office can send, changed at will in their own browser
+  excluded_capabilities:
+  - a role at the target operator
+  - script in another staff member's browser
+  goals:
+  - read or change another operator's data through Office
+  provenance:
+    kind: documented
+    source: README "What it does"
+- name: staff-within-their-own-operator
+  scope: in
+  capabilities:
+  - write text that other staff of the operator see and export (names, checklist answers, posts, live trip titles)
+  - open any page by URL
+  excluded_capabilities:
+  - a higher role on the server
+  goals:
+  - run script or a spreadsheet formula in an owner's session or file
+  - see pages their role does not open
+  provenance:
+    kind: documented
+    source: app/utils/shiftLog.ts comment on csvField; app/middleware/access.global.ts comment
+- name: link-sender
+  scope: in
+  capabilities:
+  - send a staff member a link to the site with any path
+  excluded_capabilities:
+  - the staff member's mailbox or code
+  goals:
+  - send the staff member to another site after sign-in (also through the return-path cookie, which another host of the domain
+    could set
+  - safeTarget checks it either way)
+  - open a page with chosen parameters
+  provenance:
+    kind: documented
+    source: app/pages/login.vue safeTarget
+- name: visitor-without-a-session
+  scope: in
+  capabilities:
+  - load the static files
+  - request sign-in codes for any address
+  excluded_capabilities:
+  - a valid code
+  goals:
+  - learn whether an address is staff
+  - flood a staff address with sign-in emails (bounded by Supabase Auth's limits, server model)
+  provenance:
+    kind: documented
+    source: 'app/pages/login.vue comment: "Do not tell whether an account exists"'
+- name: holder-of-a-qr-code
+  scope: in
+  capabilities:
+  - read the payload
+  excluded_capabilities:
+  - anything the payload does not carry
+  goals:
+  - track a bus, join an audience, learn more about the operator
+  provenance:
+    kind: documented
+    source: app/utils/phoneSetup.ts and app/utils/busPhone.ts headers
+- name: network-attacker-between-a-browser-and-cloudflare
+  scope: out
+  capabilities:
+  - read and change plain-HTTP traffic
+  excluded_capabilities:
+  - breaking TLS
+  goals:
+  - serve changed script to a staff member
+  provenance:
+    kind: inferred
+    question_id: Q4
+- name: holder-of-a-staff-member-s-mailbox
+  scope: out
+  capabilities:
+  - receive the sign-in codes
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: inferred
+    question_id: Q5
+- name: script-running-in-the-office-origin
+  scope: out
+  capabilities:
+  - read localStorage, call the API as the user
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: documented
+    source: nuxt.config.ts comment on the session
+- name: collaborator-with-write-access-who-pushes-a-branch
+  scope: out
+  capabilities:
+  - deploy a preview
+  excluded_capabilities:
+  - changing production without main
+  goals: []
+  provenance:
+    kind: documented
+    source: README "Deploys"
+- name: contributor-without-write-access
+  scope: out
+  capabilities:
+  - open a pull request
+  excluded_capabilities:
+  - merging
+  - build settings
+  goals:
+  - run code in a build
+  provenance:
+    kind: inferred
+    question_id: Q6
+- name: operator-of-the-deployment-merge-rights-on-main-the-cloudfla
+  scope: out
+  capabilities:
+  - everything
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: documented
+    source: README "Hosting"
+- name: cloudflare-supabase-the-npm-registry-the-map-style-and-tile-
+  scope: out
+  capabilities: []
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: documented
+    source: README "Hosting", "Configuration"
+dependency_policy:
+  zero_runtime_dependencies: false
+  provenance:
+    kind: documented
+    source: package.json dependencies
+dependencies:
+- name: vue
+  relied_on_for: escaping interpolated text and bound attributes
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: app/components/QrCode.vue comment
+- name: supabase-js-and-nuxtjs-supabase
+  relied_on_for: keeping the session, sending the token only to the project URL, sign-out
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: nuxt.config.ts supabase block
+- name: supabase-auth
+  relied_on_for: email codes, shouldCreateUser false, rate limits
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: app/pages/login.vue
+- name: cloudflare-workers-static-assets
+  relied_on_for: serving files with _headers, SPA fallback, custom domain
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: wrangler.jsonc header
+- name: cloudflare-workers-builds
+  relied_on_for: building the named commit with the configured commands and variables
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: README "Deploys"
+- name: maplibre-gl
+  relied_on_for: drawing the style without running code from it
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: scripts/write-headers.mjs comment
+- name: uqr
+  relied_on_for: encoding the given string
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: app/utils/brandQr.ts header
+- name: browser
+  relied_on_for: enforcing the CSP and origin isolation of localStorage
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: README "Security headers"
+- name: npm-registry-and-pnpm
+  relied_on_for: serving the packages the lockfile names
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: pnpm-lock.yaml
+build_policy:
+  security_relevant_flags_present: true
+  provenance:
+    kind: documented
+    source: README "Configuration"; wrangler.jsonc
+build_flags:
+- name: pnpm generate vs pnpm build
+  default: pnpm generate
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-CSP-SCRIPTS
+    effect: voids
+  provenance:
+    kind: documented
+    source: 'README "Scripts": "pnpm build builds the same files without _headers; use generate"'
+- name: SUPABASE_URL, SUPABASE_KEY
+  default: none (required)
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-SESSION-OWN-RIGHTS
+    effect: voids
+  provenance:
+    kind: documented
+    source: 'README "Build variables": "Both are public by design; row-level security protects the data"'
+- name: NUXT_PUBLIC_MAP_STYLE_URL
+  default: the Buspilot style on buspilot.org
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-CSP-SCRIPTS
+    effect: narrows
+  provenance:
+    kind: documented
+    source: README "Configuration"
+- name: NUXT_PUBLIC_POSITIONS_URL, NUXT_PUBLIC_ENGINE_URL
+  default: empty
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-TOKEN-ONLY-TO-BUILD-ORIGINS
+    effect: preserves
+  - property_id: P-SETUP-QR-NO-SECRET
+    effect: preserves
+  provenance:
+    kind: documented
+    source: README "Configuration"
+- name: NUXT_PUBLIC_TRACCAR_URL
+  default: empty
+  security_relevant: false
+  maintainer_stance: discouraged
+  affects_properties: []
+  provenance:
+    kind: documented
+    source: 'README "Configuration": "Deprecated old name"'
+- name: NUXT_PUBLIC_RIDER_JOIN_URL
+  default: https://buspilot.org/join#code={code}
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-INVITE-CODE-IN-FRAGMENT
+    effect: voids
+  provenance:
+    kind: documented
+    source: 'README "Configuration": "the code sits in the fragment, so it does not reach server logs"'
+- name: NUXT_PUBLIC_PUBLIC_SITE_URL
+  default: https://buspilot.org
+  security_relevant: false
+  maintainer_stance: supported
+  affects_properties: []
+  provenance:
+    kind: documented
+    source: README "Configuration"
+- name: NUXT_PUBLIC_STALE_POSITION_SECONDS
+  default: '120'
+  security_relevant: false
+  maintainer_stance: supported
+  affects_properties: []
+  provenance:
+    kind: documented
+    source: README "Configuration"
+- name: workers_dev
+  default: 'false'
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-PROD-FROM-MAIN
+    effect: preserves
+  provenance:
+    kind: documented
+    source: 'wrangler.jsonc comment: "Production only on the custom domain, not also on workers.dev"'
+- name: preview_urls, preview command
+  default: 'on'
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-PROD-FROM-MAIN
+    effect: preserves
+  provenance:
+    kind: documented
+    source: 'README "Deploys", "Build variables": "preview URLs are public; put them behind Cloudflare Access if that matters"'
+- name: not_found_handling, html_handling
+  default: single-page-application, none
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-CSP-SCRIPTS
+    effect: preserves
+  provenance:
+    kind: documented
+    source: wrangler.jsonc comments
+- name: 'zone settings: HTTP to HTTPS redirect, HSTS'
+  default: not set when read (2026-12-02)
+  security_relevant: true
+  maintainer_stance: discouraged
+  affects_properties:
+  - property_id: P-CSP-SCRIPTS
+    effect: narrows
+  provenance:
+    kind: inferred
+    question_id: Q4
+- name: local development (pnpm dev, wrangler dev)
+  default: —
+  security_relevant: true
+  maintainer_stance: dev-only
+  affects_properties:
+  - property_id: P-CSP-SCRIPTS
+    effect: voids
+  provenance:
+    kind: documented
+    source: README "Development", "Try it locally like production"
+properties_claimed:
+- id: P-SESSION-OWN-RIGHTS
+  kind: integrity
+  components:
+  - spa
+  tier: security-critical
+  conditions: only the publishable key and the user's own session; no secret key; no account creation; multi-row changes are
+    single server calls
+  violation_symptoms:
+  - integrity-bypass
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'nuxt.config.ts header: "every request to Supabase runs with the signed-in staff member''s own session"; README
+      "A local staff account": "the console never creates accounts"; README "Build variables"'
+- id: P-NO-RAW-HTML
+  kind: integrity
+  components:
+  - spa
+  - engine-status
+  - qr-and-print
+  tier: security-critical
+  conditions: people's text rendered only through escaped bindings; one v-html for the locally built QR SVG; links shown as
+    text
+  violation_symptoms:
+  - x-script-injection
+  provenance:
+    kind: documented
+    source: 'app/components/QrCode.vue comment: "SVG generated locally from our own string"'
+- id: P-CSV-DEFUSED
+  kind: integrity
+  components:
+  - spa
+  tier: security-critical
+  conditions: CSV fields quoted; formula starters prefixed with an apostrophe
+  violation_symptoms:
+  - x-formula-injection
+  provenance:
+    kind: documented
+    source: 'app/utils/shiftLog.ts comment on csvField: "defuses values a spreadsheet would run as a formula … since names
+      and notes are typed by staff"'
+- id: P-CSP-SCRIPTS
+  kind: integrity
+  components:
+  - edge-assets
+  - build-deploy
+  - staff-sign-in
+  tier: security-critical
+  conditions: every production response carries the CSP from the same build; scripts only from self and inline hashes; no
+    framing or plugins
+  violation_symptoms:
+  - x-script-injection
+  provenance:
+    kind: documented
+    source: scripts/write-headers.mjs header; README "Security headers"
+- id: P-REDIRECT-SAME-SITE
+  kind: integrity
+  components:
+  - staff-sign-in
+  tier: security-critical
+  conditions: after sign-in only a path on this site
+  violation_symptoms:
+  - x-open-redirect
+  provenance:
+    kind: documented
+    source: app/pages/login.vue safeTarget
+- id: P-NO-ACCOUNT-HINT-IN-UI
+  kind: confidentiality
+  components:
+  - staff-sign-in
+  tier: correctness-only
+  conditions: same next step for every address except rate limits
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'app/pages/login.vue comment: "Do not tell whether an account exists: the same message either way, except for
+      rate limits"'
+- id: P-TOKEN-ONLY-TO-BUILD-ORIGINS
+  kind: confidentiality
+  components:
+  - engine-status
+  - spa
+  tier: security-critical
+  conditions: access token only to the build's Supabase and Engine origins, in the Authorization header
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'app/pages/status.vue:41; server model R-CLIENT-TOKENS: "never in the URL"'
+- id: P-SETUP-QR-NO-SECRET
+  kind: confidentiality
+  components:
+  - qr-and-print
+  tier: security-critical
+  conditions: setup QR holds no secret; refused for secret keys and non-HTTPS URLs
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'app/utils/phoneSetup.ts header: "holds no secrets (publishable key only'
+- id: P-PUBLIC-SHEET-ONLY-SHORT-LINK
+  kind: confidentiality
+  components:
+  - qr-and-print
+  tier: security-critical
+  conditions: public sheets encode only the short-code link and sheet ID, only for public routes
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'app/utils/printSheet.ts header: "The QR code holds only the short-code link … Never the operator''s name, never
+      a readable path"; README "Routes and stops": "For a public route: printable QR sheets"'
+- id: P-INVITE-CODE-IN-FRAGMENT
+  kind: confidentiality
+  components:
+  - qr-and-print
+  tier: security-critical
+  conditions: the invite code is in the URL fragment of the join link
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'README "Configuration", NUXT_PUBLIC_RIDER_JOIN_URL: "the code sits in the fragment, so it does not reach server
+      logs"; nuxt.config.ts comment on riderJoinUrl'
+- id: P-PROD-FROM-MAIN
+  kind: integrity
+  components:
+  - build-deploy
+  - edge-assets
+  tier: correctness-only
+  conditions: production serves the build of main; previews never change the custom domain
+  violation_symptoms:
+  - wrong-output
+  provenance:
+    kind: documented
+    source: 'README "Deploys": "A push to main deploys to production at office.buspilot.org only"; "Previews never change
+      the custom domain"; wrangler.jsonc workers_dev'
+properties_disclaimed:
+- id: D-UI-NOT-A-CONTROL
+  components:
+  - spa
+  - staff-sign-in
+  statement: 'access control in the console: which pages, buttons and fields a role sees is for the user only; anyone can
+    change their own browser and call the API directly'
+  conditions: 'spa, staff-sign-in; what the server allows is the boundary (server P-TENANT-RLS). Basis: stated'
+  tier: security-critical
+  false_friend: true
+  provenance:
+    kind: documented
+    source: 'app/middleware/access.global.ts comment: "RLS enforces the same rules on the data; this only keeps the navigation
+      honest"; README "What it does"'
+- id: D-CLIENT-CHECKS-ADVISORY
+  components:
+  - spa
+  - qr-and-print
+  statement: 'validation of what is sent: form checks (lengths, times, URLs, file type and size, image bytes) help the user;
+    the server and Storage decide'
+  conditions: 'spa, qr-and-print. Basis: stated'
+  tier: security-critical
+  false_friend: true
+  provenance:
+    kind: documented
+    source: 'app/components/BrandingImageUpload.vue header: "checked here before the upload and again by Storage"'
+- id: D-SESSION-IN-BROWSER
+  components:
+  - staff-sign-in
+  statement: 'protection of the session from script in the Office origin: access and refresh tokens are in localStorage, readable
+    by any script the page runs'
+  conditions: 'staff-sign-in; P-CSP-SCRIPTS and P-NO-RAW-HTML keep foreign script out. Basis: stated'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'nuxt.config.ts comment: "Static SPA: the session lives in the browser only"'
+- id: D-TOKEN-AFTER-SIGN-OUT
+  components:
+  - staff-sign-in
+  statement: 'revocation of a copied access token: sign-out ends the session in this browser, and an access token copied before
+    keeps working until it expires, against the Data API and the Engine alike'
+  conditions: 'staff-sign-in; the token lifetime and refresh-token rotation are Supabase Auth settings (server model). Basis:
+    proposed, Q5'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: inferred
+    question_id: Q5
+- id: D-SINGLE-FACTOR-SIGN-IN
+  components:
+  - staff-sign-in
+  statement: 'a second factor: whoever reads a staff member''s mailbox can sign in as them; passkeys are planned (buspilot-org/office#12)'
+  conditions: 'staff-sign-in. Basis: proposed, Q5'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: inferred
+    question_id: Q5
+- id: D-AUTH-API-ACCOUNT-HINT
+  components:
+  - staff-sign-in
+  statement: 'hiding from Supabase Auth''s own API whether an address has an account: a visitor can ask Auth directly, without
+    Office'
+  conditions: 'staff-sign-in; Supabase Auth''s behaviour. Basis: proposed, Q5'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: inferred
+    question_id: Q5
+- id: D-BUS-PHONE-QR-IS-CREDENTIAL
+  components:
+  - qr-and-print
+  statement: 'a bus phone QR code that is safe to share: it holds the vehicle''s phone ID, the credential for that bus''s
+    positions; owners and editors can show it, "replace code" makes a new ID and the old phone stops'
+  conditions: 'qr-and-print; server D-POSITION-ID-IS-CREDENTIAL. Basis: stated'
+  tier: security-critical
+  false_friend: true
+  provenance:
+    kind: documented
+    source: 'app/utils/busPhone.ts header: "holds the vehicle''s phone ID, which is the credential for that bus''s location:
+      only owners and editors see it"'
+- id: D-SETUP-QR-SHAREABLE
+  components:
+  - qr-and-print
+  statement: 'secrecy of the phone setup QR: it may be printed and pinned; whoever reads it learns the Supabase URL and publishable
+    key, the positions URL, the operator''s ID and name'
+  conditions: 'qr-and-print; it lets nobody send positions without a staff sign-in. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'app/utils/phoneSetup.ts header: "can be printed and pinned in the depot"'
+- id: D-MAP-REQUESTS
+  components:
+  - spa
+  statement: 'keeping the map hosts from learning where staff look: loading a map sends the viewer''s IP address, the map
+    area and the screen language and theme to the style host and the tile hosts it names'
+  conditions: 'spa; the CSP limits the hosts to those the build found. Basis: proposed, Q7'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: inferred
+    question_id: Q7
+- id: D-STYLE-INLINE
+  components:
+  - edge-assets
+  statement: 'a CSP without ''unsafe-inline'' for styles: Vuetify sets its theme with a <style> element and style attributes'
+  conditions: 'edge-assets. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'scripts/write-headers.mjs header: "Inline styles stay allowed"'
+- id: D-CSP-FIXED-AT-BUILD
+  components:
+  - edge-assets
+  - build-deploy
+  statement: 'a policy that follows the map style: a new tile host behind the style is blocked until Office is built again;
+    an old chunk is answered with index.html after a newer deploy'
+  conditions: 'edge-assets, build-deploy. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'README "Security headers": "When the style moves to another tile host, Office needs a new build"'
+- id: D-PREVIEWS-PUBLIC
+  components:
+  - edge-assets
+  - build-deploy
+  statement: 'private previews: every branch gets a public workers.dev URL built with the production variables, so it talks
+    to the production Supabase project with whatever code the branch holds'
+  conditions: 'edge-assets, build-deploy; a staff member must sign in on the preview''s own origin, and whoever does hands
+    that session to the branch''s code (R-PREVIEW-ACCESS). Basis: stated'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'README "Build variables": "preview URLs are public; put them behind Cloudflare Access if that matters"'
+- id: D-MERGE-IS-DEPLOY
+  components:
+  - build-deploy
+  statement: 'a gate between a push to main and production: Workers Builds builds and deploys it to office.buspilot.org, and
+    dependencies'' allowed build scripts (esbuild, workerd, per pnpm-workspace.yaml allowBuilds) run in the build; that main
+    has no branch protection or ruleset and the repository runs no checks of its own before a merge is read from GitHub''s
+    settings, not stated'
+  conditions: 'build-deploy. Basis: proposed, Q6'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: inferred
+    question_id: Q6
+- id: D-EXPORTED-FILES
+  components:
+  - spa
+  - qr-and-print
+  statement: 'protection of files and paper once made: shift-log and checklist CSVs (names, alcohol-check results), invite
+    sheets and bus phone codes are as sensitive as their content after the browser saves or prints them'
+  conditions: 'spa, qr-and-print. Basis: proposed, Q3'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: inferred
+    question_id: Q3
+- id: D-HTTP-SERVED
+  components:
+  - edge-assets
+  statement: 'HTTPS only: the production host answered http:// with the app, without a redirect and without HSTS, when read
+    on 2026-12-02'
+  conditions: 'edge-assets; Cloudflare zone settings outside the repository. Basis: observed, proposed for decision in Q4'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: inferred
+    question_id: Q4
+downstream_responsibilities:
+- id: R-BUILD-WITH-GENERATE
+  component: build-deploy
+  statement: deploy only the output of pnpm generate, which writes _headers; after a change to hosting, check that curl -I
+    https://office.buspilot.org/routes shows the content-security-policy header .
+  enforces: []
+  provenance:
+    kind: documented
+    source: "README \"Scripts\"; \"After the\n  first deploy\""
+- id: R-BUILD-VARIABLES
+  component: build-deploy
+  statement: set SUPABASE_URL and the publishable SUPABASE_KEY of the hosted project as build variables, never a secret key;
+    set NUXT_PUBLIC_POSITIONS_URL and NUXT_PUBLIC_ENGINE_URL to the Engine's HTTPS URLs .
+  enforces: []
+  provenance:
+    kind: documented
+    source: README "Build variables", "Configuration"
+- id: R-MAIN-IS-PRODUCTION
+  component: build-deploy
+  statement: treat a push to main as a deployment of the console to every staff browser; who may push to main and change the
+    Worker's build settings is operator configuration .
+  enforces: []
+  provenance:
+    kind: documented
+    source: "README\n  \"Deploys\""
+- id: R-HTTPS-ONLY
+  component: edge-assets
+  statement: keep the site HTTPS-only at the edge (redirect http to https, HSTS) .
+  enforces: []
+  provenance:
+    kind: inferred
+    question_id: Q4
+- id: R-PREVIEW-ACCESS
+  component: edge-assets
+  statement: put preview URLs behind Cloudflare Access when a branch must not be public .
+  enforces: []
+  provenance:
+    kind: documented
+    source: README "Build variables"
+- id: R-REBUILD-ON-STYLE-HOST
+  component: build-deploy
+  statement: build Office again when the map style moves to another tile host .
+  enforces: []
+  provenance:
+    kind: documented
+    source: README "Security headers"
+- id: R-BUS-PHONE-QR
+  component: qr-and-print
+  statement: 'treat a bus phone''s QR code as the bus''s credential: show it only to the person setting up that phone, and
+    use "replace code" when it leaked .'
+  enforces: []
+  provenance:
+    kind: documented
+    source: "app/utils/busPhone.ts\n  header; server model R-DEVICE-ID-SECRET"
+- id: R-VISIBILITY-CHOICE
+  component: qr-and-print
+  statement: set public only on routes whose stops may be public; a public route's printed sheet shows it to anyone .
+  enforces: []
+  provenance:
+    kind: documented
+    source: "server model R-VISIBILITY-CHOICE; i18n/locales/en.json\n  visibilityHint.public: \"Anyone with the link sees\
+      \ the map, stops and bus\n  position.\""
+- id: R-EXPORTED-FILES
+  component: spa
+  statement: keep exported shift logs and checklist records, and printed invite and bus phone codes, as the operator keeps
+    other staff records; delete them when no longer needed .
+  enforces: []
+  provenance:
+    kind: inferred
+    question_id: Q3
+- id: R-STAFF-MAILBOXES
+  component: staff-sign-in
+  statement: give staff roles only to addresses whose mailbox the person alone reads, and remove the role when someone leaves
+    .
+  enforces: []
+  provenance:
+    kind: inferred
+    question_id: Q5
+known_misuses:
+- id: mu-build-without-headers
+  components:
+  - build-deploy
+  - edge-assets
+  pattern: building with pnpm build or deploying without _headers
+  safer_alternative: deploy only the output of pnpm generate
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Scripts", "Build variables"; app/utils/busPhone.ts header
+- id: mu-secret-key-in-build
+  components:
+  - build-deploy
+  - spa
+  pattern: a secret key in SUPABASE_KEY
+  safer_alternative: set the publishable key only
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Scripts", "Build variables"; app/utils/busPhone.ts header
+- id: mu-share-bus-phone-qr
+  components:
+  - qr-and-print
+  pattern: sharing a bus phone's QR code
+  safer_alternative: show it only to the person setting up that phone; replace the code if it leaked
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Scripts", "Build variables"; app/utils/busPhone.ts header
+- id: mu-school-route-public
+  components:
+  - qr-and-print
+  pattern: making a school route public to print a sheet
+  safer_alternative: keep school routes at invited_eta or invited_map
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Scripts", "Build variables"; app/utils/busPhone.ts header
+- id: mu-csv-forced-formulas
+  components:
+  - spa
+  pattern: opening a CSV with formula evaluation of quoted values forced on
+  safer_alternative: open exports as text
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Scripts", "Build variables"; app/utils/busPhone.ts header
+- id: mu-sign-in-on-preview
+  components:
+  - edge-assets
+  pattern: signing in to an unreviewed branch preview with a production account
+  safer_alternative: use production or a reviewed preview
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Scripts", "Build variables"; app/utils/busPhone.ts header
+known_non_findings:
+- id: KNF-PUBLISHABLE-KEY
+  components:
+  - spa
+  symptom: info-leak
+  tool_pattern: the Supabase URL and key are in the JavaScript (for the setup QR code see D-SETUP-QR-SHAREABLE)
+  conditions: the key is the project's publishable key and the report shows no read or write beyond what the server allows
+    that key
+  discharged_by:
+  - P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: 'README "Build variables": "Both are public by design; row-level security protects the data"'
+- id: KNF-ROLE-HIDDEN-NOT-ENFORCED
+  components:
+  - spa
+  symptom: integrity-bypass
+  tool_pattern: a lower role can open an owner's page or see a hidden button by changing the browser
+  conditions: the server refuses the change or the read for that role
+  discharged_by:
+  - D-UI-NOT-A-CONTROL
+  - P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: app/middleware/access.global.ts comment
+- id: KNF-BUILD-SCRIPT-TAG-FILTER
+  components:
+  - build-deploy
+  symptom: x-script-injection
+  tool_pattern: a static analyzer flags the <script> regular expression in scripts/write-headers.mjs as an incomplete HTML
+    filter
+  conditions: the expression reads the build's own output at build time to hash inline scripts; it sanitizes nothing and no
+    user input reaches it
+  discharged_by:
+  - P-CSP-SCRIPTS
+  provenance:
+    kind: documented
+    source: 'scripts/write-headers.mjs comment: "Inline scripts that CSP checks: no src attribute"'
+- id: KNF-QR-V-HTML
+  components:
+  - qr-and-print
+  symptom: x-script-injection
+  tool_pattern: v-html in QrCode.vue
+  conditions: the bound value is the SVG string Office builds from the QR encoder's modules, not text from the database
+  discharged_by:
+  - P-NO-RAW-HTML
+  provenance:
+    kind: documented
+    source: app/components/QrCode.vue comment
+dispositions:
+- VALID
+- VALID-HARDENING
+- 'OUT-OF-MODEL: trusted-input'
+- 'OUT-OF-MODEL: adversary-not-in-scope'
+- 'OUT-OF-MODEL: unsupported-component'
+- 'OUT-OF-MODEL: non-default-build'
+- 'OUT-OF-MODEL: dependency-contract'
+- 'BY-DESIGN: property-disclaimed'
+- KNOWN-NON-FINDING
+- MODEL-GAP
+disposition_precedence:
+- KNOWN-NON-FINDING
+- 'OUT-OF-MODEL: unsupported-component'
+- 'OUT-OF-MODEL: non-default-build'
+- 'OUT-OF-MODEL: dependency-contract'
+- 'OUT-OF-MODEL: trusted-input'
+- 'OUT-OF-MODEL: adversary-not-in-scope'
+- 'BY-DESIGN: property-disclaimed'
+- VALID
+- VALID-HARDENING
+- MODEL-GAP

@@ -37,3 +37,6 @@ playwright/.auth
 # Cloudflare Wrangler
 .wrangler/
 .dev.vars*
+
+# Threat model producer-side scratch (backtest routing table)
+.threat-model/
