@@ -1,6 +1,6 @@
 // Stops on their own (office#50): distances, nearby stops, a stop's
-// position as text for the database, and the plan for saving the stop list
-// of a route pattern.
+// position as text for the database, and saving the stop list of a route
+// pattern (server RPC save_pattern_stops, office#57).
 import type { LngLat } from './wkb'
 
 /** Existing stops closer than this are named when a new stop is placed. */
@@ -71,49 +71,46 @@ export interface EditedPatternStop {
   departure_offset: number
 }
 
-export interface PatternSavePlan {
-  /** stop_sequence values to delete first. */
-  remove: number[]
-  /** Kept rows whose stop_sequence changes: move out of the way (to `parked`), then to `to`. */
-  moves: { from: number, parked: number, to: number }[]
-  /** Every row of the new list with its final stop_sequence (upserted last). */
-  rows: SavedPatternStop[]
+/** The stop list as `save_pattern_stops` takes it (server#75): in order, numbers as loaded. */
+export function patternStopsPayload(edited: readonly EditedPatternStop[]) {
+  return edited.map(e => ({
+    stop_sequence: e.from,
+    stop_id: e.stop_id,
+    arrival_offset: e.arrival_offset,
+    departure_offset: e.departure_offset,
+  }))
 }
 
 /**
- * How to turn the saved rows into the edited list without dropping what
- * hangs on a kept row: rider follows point to (pattern, stop_sequence) and
- * move with it (on update cascade, server#73 makes them stop-based). Kept
- * rows are renumbered through parked numbers above every used one, as the
- * primary key does not allow two rows on one number at any moment.
- * New numbering is 1, 2, 3 … in list order.
+ * What a failed save means for staff (server#77 error codes), as an i18n key
+ * under `patterns.saveError`; null: show the error as it is.
+ * - changed: someone else saved the pattern since it was loaded (reload);
+ * - gone: the pattern was deleted meanwhile;
+ * - routeGone: the route of a new pattern was deleted meanwhile;
+ * - stopGone: one of the chosen stops was deleted meanwhile;
+ * - tripRunning: a trip of the pattern is running (times and stops added at
+ *   the end are fine);
+ * - notAllowed: only owners and editors change patterns;
+ * - timeOrder: a time before the one of the stop before.
  */
-export function planPatternSave(saved: readonly SavedPatternStop[], edited: readonly EditedPatternStop[]): PatternSavePlan {
-  const bySeq = new Map(saved.map(r => [r.stop_sequence, r]))
-  const kept = new Set<number>()
-  for (const e of edited) {
-    if (e.from === null) continue
-    if (!bySeq.has(e.from)) throw new Error(`unknown stop_sequence ${e.from}`)
-    if (kept.has(e.from)) throw new Error(`stop_sequence ${e.from} listed twice`)
-    kept.add(e.from)
+export type PatternSaveError = 'changed' | 'gone' | 'routeGone' | 'stopGone' | 'tripRunning' | 'notAllowed' | 'timeOrder'
+
+export function patternSaveError(err: unknown): PatternSaveError | null {
+  if (!err || typeof err !== 'object') return null
+  const { code, message } = err as { code?: unknown, message?: unknown }
+  const text = typeof message === 'string' ? message : ''
+  switch (code) {
+    case '40001': return 'changed'
+    case '22023': return /changed since it was loaded/.test(text) ? 'changed' : null
+    case 'P0002':
+      if (/^stop not found/.test(text)) return 'stopGone'
+      if (/^route not found/.test(text)) return 'routeGone'
+      return /^pattern not found/.test(text) ? 'gone' : null
+    case '55006': return 'tripRunning'
+    case '42501': return 'notAllowed'
+    case '23514': return 'timeOrder'
+    default: return null
   }
-  const remove = saved.map(r => r.stop_sequence).filter(s => !kept.has(s)).sort((a, b) => a - b)
-  const top = Math.max(0, edited.length, ...saved.map(r => r.stop_sequence))
-  const moves: PatternSavePlan['moves'] = []
-  const rows = edited.map((e, i): SavedPatternStop => {
-    const to = i + 1
-    const old = e.from === null ? null : bySeq.get(e.from)!
-    if (old && old.stop_sequence !== to) moves.push({ from: old.stop_sequence, parked: top + 1 + moves.length, to })
-    return {
-      stop_sequence: to,
-      stop_id: e.stop_id,
-      arrival_offset: e.arrival_offset,
-      departure_offset: e.departure_offset,
-      // Metres along the line stay right for the same stop; unknown for a new one.
-      dist_along_shape: old && old.stop_id === e.stop_id ? old.dist_along_shape : null,
-    }
-  })
-  return { remove, moves, rows }
 }
 
 /** Problems with an edited list, as i18n keys (none: ready to save). */

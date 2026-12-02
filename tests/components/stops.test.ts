@@ -1,14 +1,16 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import StopDialog from '~/components/StopDialog.vue'
 import PatternStopsDialog from '~/components/PatternStopsDialog.vue'
 import PatternDelete from '~/components/PatternDelete.vue'
+import PatternArchive from '~/components/PatternArchive.vue'
 import type { StopItem } from '~/utils/stopList'
 import { fakeSupabase } from './fakeSupabase'
 
-// office#50: a stop placed next to an existing one names it; saving a
-// pattern keeps the rows that stay (renumbered, not deleted and re-added).
+// office#50: a stop placed next to an existing one names it. office#57:
+// saving a pattern is one RPC call; kept rows send their loaded numbers.
+// office#55: a pattern no longer used is archived, not deleted.
 
 let fake = fakeSupabase()
 mockNuxtImport('useSupabaseClient', () => () => fake.client)
@@ -78,6 +80,8 @@ describe('PatternStopsDialog', () => {
   const pattern = {
     id: 'p1',
     name: 'Morning loop',
+    updated_at: '2026-12-01T00:00:00+00:00',
+    archived_at: null,
     pattern_stop: [
       { stop_sequence: 1, stop_id: 's1', arrival_offset: 0, departure_offset: 0, dist_along_shape: null },
       { stop_sequence: 2, stop_id: 's2', arrival_offset: 120, departure_offset: 180, dist_along_shape: null },
@@ -86,9 +90,27 @@ describe('PatternStopsDialog', () => {
   }
   const stopRows = [school, gate, far].map(s => ({ id: s.id, name: s.name, notes: null, gtfs_id: null, pattern_stop: [] }))
 
-  it('takes a stop off: deletes that row, renumbers the next one, keeps times', async () => {
+  /** The RPC answers with this (data, or an error with code and message). */
+  const rpcAnswers = (answer: { data?: unknown, error?: { code: string, message: string } }) => {
+    const rpc = vi.fn(async (..._args: unknown[]) => ({ data: answer.data ?? null, error: answer.error ?? null }))
+    fake.client.rpc = rpc as unknown as typeof fake.client.rpc
+    return rpc
+  }
+  const removeSecond = async () => {
+    const rows = byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')
+    const remove = [...rows[1]!.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Remove from this pattern')!
+    remove.click()
+    await flushPromises()
+  }
+  const save = async () => {
+    (byTestId('pattern-save')[0] as HTMLButtonElement).click()
+    await flushPromises()
+  }
+
+  it('takes a stop off: one call with the list as loaded, numbers of kept rows and times', async () => {
     operatorState()
-    fake = fakeSupabase(table => (table === 'stop' ? stopRows : table === 'pattern_stop' ? [] : []))
+    fake = fakeSupabase(table => (table === 'stop' ? stopRows : []))
+    const rpc = rpcAnswers({ data: 'p1' })
     const wrapper = await mountSuspended(PatternStopsDialog, {
       props: { modelValue: true, routeId: 'r1', pattern, defaultName: 'Pattern 2' },
       global,
@@ -97,24 +119,40 @@ describe('PatternStopsDialog', () => {
     const rows = byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')
     expect(rows).toHaveLength(3)
     expect(rows[1]!.textContent).toContain('校門')
-    const remove = [...rows[1]!.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Remove from this pattern')!
-    remove.click()
-    await flushPromises();
-    (byTestId('pattern-save')[0] as HTMLButtonElement).click()
-    await flushPromises()
+    await removeSecond()
+    await save()
 
-    const ps = fake.calls.filter(c => c.table === 'pattern_stop')
-    expect(ps.find(c => c.op === 'in')!.args).toEqual(['stop_sequence', [2]])
-    const updates = ps.filter(c => c.op === 'update').map(c => c.args[0])
-    // 3 → parked above every number in use → 2: the row (and what hangs on it) stays.
-    expect(updates).toEqual([{ stop_sequence: 4 }, { stop_sequence: 2 }])
-    const upsert = ps.find(c => c.op === 'upsert')!
-    expect(upsert.args[0]).toEqual([
-      { stop_sequence: 1, stop_id: 's1', arrival_offset: 0, departure_offset: 0, dist_along_shape: null, operator_id: 'op1', pattern_id: 'p1' },
-      { stop_sequence: 2, stop_id: 's3', arrival_offset: 600, departure_offset: 600, dist_along_shape: null, operator_id: 'op1', pattern_id: 'p1' },
-    ])
-    expect(fake.calls.some(c => c.table === 'trip_pattern')).toBe(false)
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(rpc).toHaveBeenCalledWith('save_pattern_stops', {
+      p_pattern_id: 'p1',
+      p_route_id: 'r1',
+      p_name: 'Morning loop',
+      p_stops: [
+        { stop_sequence: 1, stop_id: 's1', arrival_offset: 0, departure_offset: 0 },
+        { stop_sequence: 3, stop_id: 's3', arrival_offset: 600, departure_offset: 600 },
+      ],
+      p_loaded_updated_at: '2026-12-01T00:00:00+00:00',
+    })
+    // Nothing written table by table any more.
+    expect(fake.calls.some(c => c.table === 'pattern_stop' || c.table === 'trip_pattern')).toBe(false)
     expect(wrapper.emitted('saved')).toEqual([['p1']])
+  })
+
+  it('reorders: kept rows keep their loaded numbers, in the new order', async () => {
+    operatorState()
+    fake = fakeSupabase(table => (table === 'stop' ? stopRows : []))
+    const rpc = rpcAnswers({ data: 'p1' })
+    await mountSuspended(PatternStopsDialog, {
+      props: { modelValue: true, routeId: 'r1', pattern: { ...pattern, pattern_stop: pattern.pattern_stop.map(ps => ({ ...ps, arrival_offset: 0, departure_offset: 0 })) }, defaultName: 'Pattern 2' },
+      global,
+    })
+    await flushPromises()
+    const rows = byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr');
+    [...rows[2]!.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Move up')!.click()
+    await flushPromises()
+    await save()
+    const args = (rpc.mock.calls[0] as unknown as [string, { p_stops: { stop_sequence: number }[] }])[1]
+    expect(args.p_stops.map(r => r.stop_sequence)).toEqual([1, 3, 2])
   })
 
   it('does not save one stop alone', async () => {
@@ -129,28 +167,82 @@ describe('PatternStopsDialog', () => {
     expect((byTestId('pattern-save')[0] as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('waits while a trip of the pattern runs before renumbering', async () => {
+  it('keeps the list when a trip of the pattern runs, and says what can be saved now', async () => {
     operatorState()
-    fake = fakeSupabase(table => (table === 'stop' ? stopRows : table === 'trip_instance' ? { __count: 1 } : []))
+    fake = fakeSupabase(table => (table === 'stop' ? stopRows : []))
+    rpcAnswers({ error: { code: '55006', message: 'a trip of this pattern is running: its stops cannot be removed, renumbered or replaced until it ends' } })
     const wrapper = await mountSuspended(PatternStopsDialog, {
       props: { modelValue: true, routeId: 'r1', pattern, defaultName: 'Pattern 2' },
       global,
     })
     await flushPromises()
-    const rows = byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr');
-    [...rows[1]!.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Remove from this pattern')!.click()
-    await flushPromises();
-    (byTestId('pattern-save')[0] as HTMLButtonElement).click()
-    await flushPromises()
-    expect(fake.calls.some(c => c.table === 'pattern_stop')).toBe(false)
+    await removeSecond()
+    await save()
+    // No client-side check of running trips any more: the server decides.
+    expect(fake.calls.some(c => c.table === 'trip_instance')).toBe(false)
     expect(wrapper.emitted('saved')).toBeUndefined()
     expect(byTestId('pattern-dialog')).toHaveLength(1)
+    expect(byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(byTestId('pattern-save-problem')[0]!.textContent).toContain('you can only change times and add stops after the last one')
   })
 
-  it('a new pattern: made first, then its stops; a failure keeps the list and drops the empty pattern', async () => {
+  it('someone else saved first: says so and shows the page as it is now', async () => {
     operatorState()
-    const ok = (table: string) => (table === 'stop' ? stopRows : table === 'trip_pattern' ? { id: 'new' } : [])
-    fake = fakeSupabase(ok, { pattern_stop: { message: 'network' } })
+    fake = fakeSupabase(table => (table === 'stop' ? stopRows : []))
+    rpcAnswers({ error: { code: '40001', message: 'the pattern changed since it was loaded' } })
+    const wrapper = await mountSuspended(PatternStopsDialog, {
+      props: { modelValue: true, routeId: 'r1', pattern, defaultName: 'Pattern 2' },
+      global,
+    })
+    await flushPromises()
+    await removeSecond()
+    await save()
+    expect(wrapper.emitted('saved')).toEqual([['p1']])
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+    expect(useState<{ text: string }[]>('notices').value.at(-1)?.text).toContain('Someone else changed this pattern first')
+  })
+
+  it('the pattern was deleted meanwhile: says so and closes', async () => {
+    operatorState()
+    fake = fakeSupabase(table => (table === 'stop' ? stopRows : []))
+    rpcAnswers({ error: { code: 'P0002', message: 'pattern not found' } })
+    const wrapper = await mountSuspended(PatternStopsDialog, {
+      props: { modelValue: true, routeId: 'r1', pattern, defaultName: 'Pattern 2' },
+      global,
+    })
+    await flushPromises()
+    await save()
+    expect(wrapper.emitted('deleted')).toHaveLength(1)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+    expect(useState<{ text: string }[]>('notices').value.at(-1)?.text).toBe('Someone else deleted this pattern.')
+  })
+
+  it('a stop deleted meanwhile: the list stays, the stop shows as — and must come off before saving', async () => {
+    operatorState()
+    let rowsNow = stopRows
+    fake = fakeSupabase(table => (table === 'stop' ? rowsNow : []))
+    const rpc = rpcAnswers({ error: { code: 'P0002', message: 'stop not found' } })
+    const wrapper = await mountSuspended(PatternStopsDialog, {
+      props: { modelValue: true, routeId: 'r1', pattern, defaultName: 'Pattern 2' },
+      global,
+    })
+    await flushPromises()
+    rowsNow = stopRows.filter(r => r.id !== 's2')
+    await save()
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    const list = byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')
+    expect(list).toHaveLength(3)
+    expect(list[1]!.textContent).toContain('—')
+    expect(byTestId('pattern-save-problem')[0]!.textContent).toContain('One of the chosen stops was deleted')
+    expect(byTestId('pattern-problems')[0]!.textContent).toContain('A deleted stop')
+    expect((byTestId('pattern-save')[0] as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('a new pattern: one call without a pattern id; a failed save keeps the list', async () => {
+    operatorState()
+    fake = fakeSupabase(table => (table === 'stop' ? stopRows : []))
+    const rpc = rpcAnswers({ error: { code: '42501', message: 'not allowed to edit this pattern' } })
     const wrapper = await mountSuspended(PatternStopsDialog, {
       props: { modelValue: true, routeId: 'r1', pattern: null, defaultName: 'Pattern 2' },
       global,
@@ -161,17 +253,22 @@ describe('PatternStopsDialog', () => {
       item.click()
       await flushPromises()
     }
-    expect(byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')).toHaveLength(2);
-    (byTestId('pattern-save')[0] as HTMLButtonElement).click()
-    await flushPromises()
-    const tp = fake.calls.filter(c => c.table === 'trip_pattern')
-    expect(tp.find(c => c.op === 'insert')!.args[0]).toEqual({ operator_id: 'op1', route_id: 'r1', name: 'Pattern 2' })
-    // The upsert (one statement) failed: the empty pattern goes, the dialog
-    // and its list stay for another try.
-    expect(tp.some(c => c.op === 'delete')).toBe(true)
-    expect(fake.calls).toContainEqual({ table: 'trip_pattern', op: 'eq', args: ['id', 'new'] })
+    expect(byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')).toHaveLength(2)
+    await save()
+    expect(rpc).toHaveBeenCalledWith('save_pattern_stops', {
+      p_pattern_id: null,
+      p_route_id: 'r1',
+      p_name: 'Pattern 2',
+      p_stops: [
+        { stop_sequence: null, stop_id: 's1', arrival_offset: 0, departure_offset: 0 },
+        { stop_sequence: null, stop_id: 's3', arrival_offset: 0, departure_offset: 0 },
+      ],
+    })
+    // Nothing was saved (one transaction): no empty pattern to clean up.
+    expect(fake.calls.some(c => c.table === 'trip_pattern')).toBe(false)
     expect(wrapper.emitted('saved')).toBeUndefined()
     expect(byTestId('pattern-edit-stops')[0]!.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(byTestId('pattern-save-problem')[0]!.textContent).toContain('Only owners and editors can change patterns')
   })
 })
 
@@ -233,6 +330,8 @@ describe('PatternDelete', () => {
     expect(box.textContent).toContain('1 run (such as an extra trip) is recorded on this pattern')
     expect(box.textContent).toContain('made from a recorded drive')
     expect(box.textContent).not.toContain('Open the schedule')
+    // office#55: stop using it instead.
+    expect(box.querySelector('[data-testid="pattern-archive"]')).not.toBeNull()
     expect(fake.calls.some(c => c.table === 'trip_pattern')).toBe(false)
   })
 
@@ -264,5 +363,53 @@ describe('PatternDelete', () => {
     await confirmDelete()
     expect(lastNotice()).toBe('This pattern had already been deleted.')
     expect(wrapper.emitted('deleted')).toHaveLength(1)
+  })
+})
+
+describe('PatternArchive', () => {
+  const pattern = { id: 'p1', name: 'Morning loop' }
+  const mount = () => mountSuspended(PatternArchive, { props: { pattern }, attachTo: document.body })
+  const lastNotice = () => useState<{ text: string }[]>('notices').value.at(-1)?.text
+  const archiveAndConfirm = async () => {
+    (byTestId('pattern-archive')[0] as HTMLButtonElement).click()
+    await flushPromises()
+    expect(body().textContent).toContain('Stop using the pattern "Morning loop"?')
+    expect(body().textContent).toContain('the record of its runs are kept');
+    [...body().querySelectorAll('button')].find(b => b.textContent?.trim() === 'Stop using it')!.click()
+    await flushPromises()
+  }
+
+  it('sets archived_at after asking', async () => {
+    operatorState()
+    fake = fakeSupabase(table => (table === 'trip_pattern' ? [{ id: 'p1' }] : []))
+    const wrapper = await mount()
+    await archiveAndConfirm()
+    const update = fake.calls.find(c => c.table === 'trip_pattern' && c.op === 'update')!
+    expect(Object.keys(update.args[0] as object)).toEqual(['archived_at'])
+    expect(fake.calls).toContainEqual({ table: 'trip_pattern', op: 'eq', args: ['id', 'p1'] })
+    expect(fake.calls).toContainEqual({ table: 'trip_pattern', op: 'is', args: ['archived_at', null] })
+    expect(wrapper.emitted('archived')).toHaveLength(1)
+    expect(lastNotice()).toBe('This pattern is no longer used.')
+  })
+
+  it('refused while timetable trips use it: links to the schedule', async () => {
+    operatorState()
+    fake = fakeSupabase([], { trip_pattern: { code: '55006', message: 'pattern in use by timetable trips' } as never })
+    const wrapper = await mount()
+    await archiveAndConfirm()
+    const box = byTestId('pattern-archive-refused')[0]!
+    expect(box.textContent).toContain('Timetable trips use this pattern')
+    expect(box.textContent).toContain('Open the schedule')
+    expect(wrapper.emitted('archived')).toBeUndefined()
+  })
+
+  it('refused while a trip runs or is planned: try again later', async () => {
+    operatorState()
+    fake = fakeSupabase([], { trip_pattern: { code: '55006', message: 'pattern has planned or running trips' } as never })
+    await mount()
+    await archiveAndConfirm()
+    const box = byTestId('pattern-archive-refused')[0]!
+    expect(box.textContent).toContain('running or planned')
+    expect(box.textContent).not.toContain('Open the schedule')
   })
 })

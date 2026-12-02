@@ -1185,14 +1185,14 @@ isOneToOne: false
                   ]
                 },"trip_pattern": {
                   Row: {
-                    "created_at": string,"direction": number | null,"id": string,"name": string,"operator_id": string,"route_id": string,"shape_id": string | null,"updated_at": string
+                    "archived_at": string | null,"created_at": string,"direction": number | null,"id": string,"name": string,"operator_id": string,"route_id": string,"shape_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"direction"?: number | null,"id"?: string,"name": string,"operator_id": string,"route_id": string,"shape_id"?: string | null,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"direction"?: number | null,"id"?: string,"name": string,"operator_id": string,"route_id": string,"shape_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"direction"?: number | null,"id"?: string,"name"?: string,"operator_id"?: string,"route_id"?: string,"shape_id"?: string | null,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"direction"?: number | null,"id"?: string,"name"?: string,"operator_id"?: string,"route_id"?: string,"shape_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1490,6 +1490,9 @@ isOneToOne: false
                            },
 "save_live_trip":
 { Args: { "p_audiences"?: Json,"p_operator_id"?: string,"p_route_id"?: string,"p_service_date"?: string,"p_stops"?: Json,"p_title"?: Json,"p_trip_id"?: string,"p_vehicle_id"?: string,"p_visible_until"?: string }; Returns: Json
+                           },
+"save_pattern_stops":
+{ Args: { "p_loaded_updated_at"?: string,"p_name": string,"p_pattern_id": string,"p_route_id": string,"p_stops": Json }; Returns: string
                            },
 "service_days":
 { Args: { "p_from": string,"p_operator_id"?: string,"p_to": string }; Returns: {

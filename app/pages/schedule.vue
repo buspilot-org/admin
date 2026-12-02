@@ -17,6 +17,8 @@ const { holidays, loadHolidays, holidayOn } = useNationalHolidays()
 
 const tab = ref<'trips' | 'calendars' | 'preview'>('trips')
 const patterns = shallowRef<PatternRow[]>([])
+// Archived patterns (office#55) have no trips and get none: not offered.
+const pickable = computed(() => patterns.value.filter(p => !p.archived_at))
 const trips = shallowRef<TripRow[]>([])
 const calendars = shallowRef<CalendarRow[]>([])
 // ?pattern= from a link (e.g. "this pattern can't be deleted" on a route page).
@@ -34,11 +36,11 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
   trips.value = data.trips
   calendars.value = data.calendars
   for (const c of data.calendars) exceptionForm.value[c.id] ??= emptyException()
-  if (!patterns.value.some(p => p.id === patternId.value)) patternId.value = patterns.value[0]?.id ?? null
+  if (!pickable.value.some(p => p.id === patternId.value)) patternId.value = pickable.value[0]?.id ?? null
   await loadPreview()
 })
 
-const patternItems = computed(() => patterns.value.map(p => ({
+const patternItems = computed(() => pickable.value.map(p => ({
   value: p.id,
   title: `${p.route ? text(p.route.name) : ''} · ${p.name}`,
 })))
@@ -166,7 +168,7 @@ const rangeLabel = (start: string, end: string) => (start === end ? start : `${s
 
     <v-window v-model="tab">
       <v-window-item value="trips">
-        <EmptyState v-if="!loading && patterns.length === 0" icon="mdi-timetable" :title="t('schedule.noPatterns')" :text="t('schedule.noPatternsText')" />
+        <EmptyState v-if="!loading && pickable.length === 0" icon="mdi-timetable" :title="t('schedule.noPatterns')" :text="t('schedule.noPatternsText')" />
         <template v-else>
           <div class="d-flex flex-wrap ga-3 align-center mb-2">
             <v-select v-model="patternId" :items="patternItems" :label="t('schedule.pattern')" style="max-width: 480px" hide-details />

@@ -4,7 +4,8 @@ import {
   distanceMetres,
   formatDistance,
   patternProblems,
-  planPatternSave,
+  patternSaveError,
+  patternStopsPayload,
   pointText,
   validLngLat,
   type EditedPatternStop,
@@ -64,7 +65,7 @@ describe('pointText and validLngLat', () => {
   })
 })
 
-describe('planPatternSave', () => {
+describe('patternStopsPayload', () => {
   const saved: SavedPatternStop[] = [
     { stop_sequence: 1, stop_id: 'a', arrival_offset: 0, departure_offset: 0, dist_along_shape: 0 },
     { stop_sequence: 2, stop_id: 'b', arrival_offset: 60, departure_offset: 60, dist_along_shape: 100 },
@@ -72,56 +73,38 @@ describe('planPatternSave', () => {
   ]
   const keep = (r: SavedPatternStop): EditedPatternStop => ({ from: r.stop_sequence, stop_id: r.stop_id, arrival_offset: r.arrival_offset, departure_offset: r.departure_offset })
 
-  it('changes nothing but times when the list is unchanged', () => {
-    const plan = planPatternSave(saved, saved.map(keep))
-    expect(plan.remove).toEqual([])
-    expect(plan.moves).toEqual([])
-    expect(plan.rows).toEqual(saved)
+  it('sends the list in order, kept rows with the number they had when loaded', () => {
+    // Reordered (c first), b removed, a stop added at the end.
+    const edited = [keep(saved[2]!), keep(saved[0]!), { from: null, stop_id: 'n', arrival_offset: 180, departure_offset: 200 }]
+    expect(patternStopsPayload(edited)).toEqual([
+      { stop_sequence: 3, stop_id: 'c', arrival_offset: 120, departure_offset: 120 },
+      { stop_sequence: 1, stop_id: 'a', arrival_offset: 0, departure_offset: 0 },
+      { stop_sequence: null, stop_id: 'n', arrival_offset: 180, departure_offset: 200 },
+    ])
   })
 
-  it('moves kept rows through parked numbers when a stop is inserted', () => {
-    const edited = [keep(saved[0]!), { from: null, stop_id: 'n', arrival_offset: 30, departure_offset: 30 }, keep(saved[1]!), keep(saved[2]!)]
-    const plan = planPatternSave(saved, edited)
-    expect(plan.remove).toEqual([])
-    // Parked numbers are above every number in use, old or new.
-    expect(plan.moves).toEqual([{ from: 2, parked: 5, to: 3 }, { from: 3, parked: 6, to: 4 }])
-    expect(plan.rows.map(r => [r.stop_sequence, r.stop_id, r.dist_along_shape])).toEqual([[1, 'a', 0], [2, 'n', null], [3, 'b', 100], [4, 'c', 200]])
+  it('sends only new stops (no numbers) for a new pattern', () => {
+    const edited = [{ from: null, stop_id: 'a', arrival_offset: 0, departure_offset: 0 }, { from: null, stop_id: 'b', arrival_offset: 60, departure_offset: 60 }]
+    expect(patternStopsPayload(edited).map(r => r.stop_sequence)).toEqual([null, null])
+  })
+})
+
+describe('patternSaveError', () => {
+  it('reads the server\'s refusals (server#77)', () => {
+    expect(patternSaveError({ code: '40001', message: 'the pattern changed since it was loaded' })).toBe('changed')
+    expect(patternSaveError({ code: '22023', message: 'a stop_sequence is not on the pattern (it changed since it was loaded)' })).toBe('changed')
+    expect(patternSaveError({ code: 'P0002', message: 'pattern not found' })).toBe('gone')
+    expect(patternSaveError({ code: 'P0002', message: 'stop not found' })).toBe('stopGone')
+    expect(patternSaveError({ code: 'P0002', message: 'route not found' })).toBe('routeGone')
+    expect(patternSaveError({ code: '55006', message: 'a trip of this pattern is running: …' })).toBe('tripRunning')
+    expect(patternSaveError({ code: '42501', message: 'not allowed to edit this pattern' })).toBe('notAllowed')
+    expect(patternSaveError({ code: '23514', message: 'new row violates check constraint' })).toBe('timeOrder')
   })
 
-  it('removes dropped rows first and renumbers the rest', () => {
-    const plan = planPatternSave(saved, [keep(saved[0]!), keep(saved[2]!)])
-    expect(plan.remove).toEqual([2])
-    expect(plan.moves).toEqual([{ from: 3, parked: 4, to: 2 }])
-    expect(plan.rows.map(r => r.stop_sequence)).toEqual([1, 2])
-  })
-
-  it('handles a reorder and keeps a row starting at 0', () => {
-    const zero = saved.map(r => ({ ...r, stop_sequence: r.stop_sequence - 1 }))
-    const plan = planPatternSave(zero, [keep(zero[2]!), keep(zero[0]!), keep(zero[1]!)])
-    expect(plan.moves).toEqual([{ from: 2, parked: 4, to: 1 }, { from: 0, parked: 5, to: 2 }, { from: 1, parked: 6, to: 3 }])
-  })
-
-  it('parks above the new list length too, so a parked row never meets a new one', () => {
-    const one: SavedPatternStop[] = [{ stop_sequence: 1, stop_id: 'a', arrival_offset: 0, departure_offset: 0, dist_along_shape: null }]
-    const edited = [
-      { from: null, stop_id: 'n1', arrival_offset: 0, departure_offset: 0 },
-      { from: null, stop_id: 'n2', arrival_offset: 0, departure_offset: 0 },
-      { from: 1, stop_id: 'a', arrival_offset: 60, departure_offset: 60 },
-    ]
-    expect(planPatternSave(one, edited).moves).toEqual([{ from: 1, parked: 4, to: 3 }])
-  })
-
-  it('refuses a row listed twice or one that was never saved', () => {
-    expect(() => planPatternSave(saved, [keep(saved[0]!), keep(saved[0]!)])).toThrow()
-    expect(() => planPatternSave(saved, [{ from: 9, stop_id: 'x', arrival_offset: 0, departure_offset: 0 }])).toThrow()
-  })
-
-  it('works for a new pattern', () => {
-    const plan = planPatternSave([], [{ from: null, stop_id: 'a', arrival_offset: 0, departure_offset: 0 }, { from: null, stop_id: 'b', arrival_offset: 60, departure_offset: 60 }])
-    expect(plan).toEqual({ remove: [], moves: [], rows: [
-      { stop_sequence: 1, stop_id: 'a', arrival_offset: 0, departure_offset: 0, dist_along_shape: null },
-      { stop_sequence: 2, stop_id: 'b', arrival_offset: 60, departure_offset: 60, dist_along_shape: null },
-    ] })
+  it('leaves other errors as they are', () => {
+    expect(patternSaveError({ code: '22023', message: 'a stop_sequence is listed twice' })).toBeNull()
+    expect(patternSaveError(new TypeError('Failed to fetch'))).toBeNull()
+    expect(patternSaveError(null)).toBeNull()
   })
 })
 

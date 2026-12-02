@@ -8,11 +8,13 @@
 //   kept as a record, so the pattern stays;
 // - a recording that was turned into this pattern: the schema requires its
 //   pattern (route_recording check), so the pattern stays.
-// Its stop list goes with it; the stops themselves stay.
+// Its stop list goes with it; the stops themselves stay. When runs or a
+// recording keep the pattern, staff can stop using it instead (archive,
+// office#55, PatternArchive).
 import type { Database } from '~/types/database.types'
 
-const props = defineProps<{ pattern: { id: string, name: string }, disabled?: boolean }>()
-const emit = defineEmits<{ deleted: [] }>()
+const props = defineProps<{ pattern: { id: string, name: string, archived_at?: string | null }, disabled?: boolean }>()
+const emit = defineEmits<{ deleted: [], archived: [] }>()
 
 const { t } = useI18n()
 const supabase = useSupabaseClient<Database>()
@@ -23,6 +25,7 @@ const busy = ref(false)
 const confirm = ref(false)
 const blocked = ref(false)
 const use = ref({ timetable: 0, runs: 0, recordings: 0 })
+const archived = computed(() => !!props.pattern.archived_at)
 const inUse = (u: typeof use.value) => u.timetable > 0 || u.runs > 0 || u.recordings > 0
 
 /** What a delete would take with it or cannot do without. */
@@ -99,9 +102,11 @@ async function remove() {
         <p v-if="use.timetable > 0" class="mb-3">{{ t('patterns.usedByTimetable', { n: use.timetable }, use.timetable) }}</p>
         <p v-else-if="use.runs > 0" class="mb-3">{{ t('patterns.usedByRuns', { n: use.runs }, use.runs) }}</p>
         <p v-if="use.recordings > 0">{{ t('patterns.madeFromRecording') }}</p>
+        <p v-if="use.timetable === 0 && !archived" class="mt-3">{{ t('patterns.archiveInstead') }}</p>
       </v-card-text>
       <v-card-actions>
         <v-btn v-if="use.timetable > 0" variant="text" prepend-icon="mdi-timetable" :to="`/schedule?pattern=${pattern.id}`">{{ t('patterns.openSchedule') }}</v-btn>
+        <PatternArchive v-else-if="!archived" :pattern="pattern" variant="tonal" @archived="blocked = false; emit('archived')" />
         <v-spacer />
         <v-btn color="primary" variant="flat" @click="blocked = false">{{ t('common.close') }}</v-btn>
       </v-card-actions>

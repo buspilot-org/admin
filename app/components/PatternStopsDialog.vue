@@ -5,17 +5,23 @@
 // A new stop can be made here too; StopDialog names existing stops close by
 // and offers to take one of them instead.
 //
-// Saving keeps the rows that stay on the list (PostgREST has no transaction
-// across requests): dropped rows are deleted, kept rows renumbered in place,
-// new rows inserted (utils/stops.ts, planPatternSave). If a step fails the
-// dialog says so and the page shows what was saved.
+// Saving sends the name and the whole list in one call (server RPC
+// save_pattern_stops, office#57): one transaction, so a failed save changes
+// nothing and the dialog keeps the list. Kept rows send the number they had
+// when loaded; the server renumbers 1, 2, 3 … and refuses what a running
+// trip cannot take (utils/stops.ts, patternSaveError).
 import type { Database } from '~/types/database.types'
 import type { StopItem } from '~/utils/stopList'
-import type { EditedPatternStop, SavedPatternStop } from '~/utils/stops'
+import type { EditedPatternStop, PatternSaveError, SavedPatternStop } from '~/utils/stops'
+
+type SaveArgs = Database['public']['Functions']['save_pattern_stops']['Args']
 
 export interface EditablePattern {
   id: string
   name: string
+  /** As loaded: a save after someone else's is refused (server 40001). */
+  updated_at: string
+  archived_at: string | null
   pattern_stop: SavedPatternStop[]
 }
 
@@ -35,7 +41,7 @@ const props = defineProps<{
   defaultName: string
 }>()
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ saved: [patternId: string], deleted: [] }>()
+const emit = defineEmits<{ saved: [patternId: string], deleted: [], archived: [] }>()
 
 const { t } = useI18n()
 const supabase = useSupabaseClient<Database>()
@@ -50,6 +56,8 @@ const loadError = ref<string | null>(null)
 const candidate = ref<string | null>(null)
 const center = ref<LngLat | null>(null)
 const busy = ref(false)
+/** Why the last save was refused (nothing was saved); shown above the buttons. */
+const saveProblem = ref<PatternSaveError | null>(null)
 const stopDialog = ref(false)
 const map = ref<{ resize: () => void, fitAll: () => void } | null>(null)
 let nextKey = 0
@@ -78,6 +86,7 @@ watch(open, (isOpen) => {
     loadedMinutes: Math.round(ps.arrival_offset / 6) / 10,
   }))
   candidate.value = null
+  saveProblem.value = null
   loadAll()
 }, { immediate: true })
 
@@ -95,7 +104,11 @@ const edited = computed<EditedPatternStop[]>(() => rows.value.map((r) => {
   const dwell = Math.max(0, r.departure_offset - r.arrival_offset)
   return { from: r.from, stop_id: r.stop_id, arrival_offset: arrival, departure_offset: arrival + dwell }
 }))
-const problems = computed(() => patternProblems(edited.value))
+// A stop deleted meanwhile (shown as —) cannot be saved: the server refuses it.
+const problems = computed(() => [
+  ...patternProblems(edited.value),
+  ...(stops.value.length > 0 && rows.value.some(r => !byId.value.has(r.stop_id)) ? ['stopGone' as const] : []),
+])
 const valid = computed(() => !!name.value.trim() && problems.value.length === 0 && !loadError.value)
 
 /** Nearest first: to the last stop on the list, else to where the map looks. */
@@ -139,78 +152,48 @@ function opened() {
 
 async function save() {
   if (!valid.value || !op.currentId.value) return
-  const operatorId = op.currentId.value
-  const plan = planPatternSave(props.pattern?.pattern_stop ?? [], edited.value)
   busy.value = true
-  let patternId = props.pattern?.id
-  let createdPattern = false
-  let wroteStops = false
+  saveProblem.value = null
   try {
-    // Stop events of a running trip and its sent alerts count stops by their
-    // number: no renumbering while one runs (the times alone are fine).
-    if (patternId && (plan.remove.length > 0 || plan.moves.length > 0)) {
-      const { count, error } = await supabase.from('trip_instance')
-        .select('id', { count: 'exact', head: true })
-        .eq('pattern_id', patternId)
-        .eq('status', 'active')
-      if (error) throw error
-      if ((count ?? 0) > 0) {
-        notify.info(t('patterns.tripRunning'))
-        return
-      }
-    }
-    if (!patternId) {
-      const { data, error } = await supabase.from('trip_pattern')
-        .insert({ operator_id: operatorId, route_id: props.routeId, name: name.value.trim() })
-        .select('id')
-        .single()
-      if (error) throw error
-      patternId = data.id
-      createdPattern = true
-    }
-    else if (name.value.trim() !== props.pattern!.name) {
-      const { error } = await supabase.from('trip_pattern').update({ name: name.value.trim() }).eq('id', patternId)
-      if (error) throw error
-    }
-    if (plan.remove.length > 0) {
-      const { error } = await supabase.from('pattern_stop').delete().eq('pattern_id', patternId).in('stop_sequence', plan.remove)
-      if (error) throw error
-      wroteStops = true
-    }
-    // Out of the way first, then to the new number: never two rows on one
-    // number. Parallel updates may fail halfway, so count them as written.
-    if (plan.moves.length > 0) wroteStops = true
-    for (const step of ['parked', 'to'] as const) {
-      const results = await Promise.all(plan.moves.map(m => supabase.from('pattern_stop')
-        .update({ stop_sequence: m[step] })
-        .eq('pattern_id', patternId!)
-        .eq('stop_sequence', step === 'parked' ? m.from : m.parked)))
-      const failed = results.find(r => r.error)
-      if (failed) throw failed.error
-    }
-    const { error } = await supabase.from('pattern_stop')
-      .upsert(plan.rows.map(r => ({ ...r, operator_id: operatorId, pattern_id: patternId! })), { onConflict: 'pattern_id,stop_sequence' })
+    // The generated types do not know that p_pattern_id may be null (a new pattern).
+    const args = {
+      p_pattern_id: props.pattern?.id ?? null,
+      p_route_id: props.routeId,
+      p_name: name.value.trim(),
+      p_stops: patternStopsPayload(edited.value),
+      ...(props.pattern ? { p_loaded_updated_at: props.pattern.updated_at } : {}),
+    } as SaveArgs
+    const { data, error } = await supabase.rpc('save_pattern_stops', args)
     if (error) throw error
     notify.success(t('common.saved'))
     open.value = false
-    emit('saved', patternId)
+    emit('saved', data as string)
   }
   catch (err) {
-    notify.error(err)
-    if (!wroteStops) {
-      // Nothing of the list was written: keep the dialog and its list for
-      // another try, without the empty pattern made just now.
-      if (createdPattern && patternId) await supabase.from('trip_pattern').delete().eq('id', patternId)
+    const why = patternSaveError(err)
+    if (!why) {
+      notify.error(err)
       return
     }
-    // Some steps went through, so this list no longer matches the saved one:
-    // close and show the page as it is saved now.
-    open.value = false
-    emit('saved', patternId!)
+    if (why === 'changed' || why === 'gone' || why === 'routeGone') {
+      // This list no longer matches the saved one: show the page as it is now.
+      notify.info(t(`patterns.saveError.${why}`))
+      open.value = false
+      if (why !== 'changed') emit('deleted')
+      else emit('saved', props.pattern!.id)
+      return
+    }
+    // Nothing was saved: keep the dialog and the list for another try.
+    saveProblem.value = why
+    if (why === 'stopGone') await loadAll()
   }
   finally {
     busy.value = false
   }
+}
+function archived() {
+  open.value = false
+  emit('archived')
 }
 </script>
 
@@ -277,8 +260,15 @@ async function save() {
           </v-col>
         </v-row>
       </v-card-text>
+      <!-- Outside the scrolling part: always in view next to the buttons. -->
+      <v-alert v-if="saveProblem" type="warning" variant="tonal" class="mx-4 mt-2 flex-grow-0" closable data-testid="pattern-save-problem" @click:close="saveProblem = null">
+        {{ t(`patterns.saveError.${saveProblem}`) }}
+      </v-alert>
       <v-card-actions>
-        <PatternDelete v-if="pattern" :pattern="pattern" :disabled="busy" @deleted="deleted" />
+        <template v-if="pattern">
+          <PatternDelete :pattern="pattern" :disabled="busy" @deleted="deleted" @archived="archived" />
+          <PatternArchive v-if="!pattern.archived_at" :pattern="pattern" :disabled="busy" @archived="archived" />
+        </template>
         <v-spacer />
         <v-btn variant="text" @click="open = false">{{ t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :loading="busy" :disabled="!valid" data-testid="pattern-save" @click="save">{{ t('common.save') }}</v-btn>
