@@ -57,11 +57,11 @@
   bullet under "Hosting"; "Routes and stops" is that row of "What it does").
 - **Glossary**: a short plain-language glossary is at the end of this
   document (Appendix A).
-- **Confidence**: 155 documented / 53 maintainer / 0 inferred / 0
+- **Confidence**: 155 documented / 52 maintainer / 0 inferred / 0
   assumption. Counted as the plugin's validator counts, over §1.2 to §1.19:
   one count per parenthesised tag, by its first kind; the tags in this header
   and its legend are not counted.
-- **Backtest note**: no historical corpus was available; the backtest routed N synthesized cases only (N = 19). The repository has no advisories, no issues labelled security and no issues closed as "by design"; its one open code-scanning alert (a tag filter in the build script) is one of the synthesized cases. The 19 cases cover all 6 in-scope families, the out-of-scope seed (the server), and both project-specific dimensions, in 18 clusters. Dispositions: 4 `VALID`, 0 `VALID-HARDENING`, 2 `KNOWN-NON-FINDING`, 6 `BY-DESIGN: property-disclaimed`, 2 `OUT-OF-MODEL: adversary-not-in-scope`, 2 `OUT-OF-MODEL: trusted-input`, 1 `OUT-OF-MODEL: non-default-build`, 1 `OUT-OF-MODEL: dependency-contract`, 1 `OUT-OF-MODEL: unsupported-component`, 0 `MODEL-GAP`. Fail-safe figure: 0 of 0 historically-fixed items route to a closing disposition (there are none). 15 of 19 close outright, each licensed by a **documented** or **maintainer** claim; none escalates. The four that escalated in the draft (a deployment built with `pnpm build`, plain HTTP, a staff mailbox, a fork pull request) close since the maintainer's answers to wave 1; the cases were routed again after the wave. No contradictions, because there is no historical call to contradict. The routing table is producer-side (`.threat-model/backtest.md`, ignored by git); the figures here are its only published part.
+- **Backtest note**: no historical corpus was available; the backtest routed N synthesized cases only (N = 19). The repository has no advisories, no issues labelled security and no issues closed as "by design"; its one open code-scanning alert (a tag filter in the build script) is one of the synthesized cases. The 19 cases cover all 6 in-scope families, the out-of-scope seed (the server), and both project-specific dimensions, in 18 clusters. Dispositions: 4 `VALID`, 0 `VALID-HARDENING`, 2 `KNOWN-NON-FINDING`, 5 `BY-DESIGN: property-disclaimed`, 3 `OUT-OF-MODEL: adversary-not-in-scope`, 2 `OUT-OF-MODEL: trusted-input`, 1 `OUT-OF-MODEL: non-default-build`, 1 `OUT-OF-MODEL: dependency-contract`, 1 `OUT-OF-MODEL: unsupported-component`, 0 `MODEL-GAP`. Fail-safe figure: 0 of 0 historically-fixed items route to a closing disposition (there are none). 15 of 19 close outright, each licensed by a **documented** or **maintainer** claim; none escalates. The four that escalated in the draft (a deployment built with `pnpm build`, plain HTTP, a staff mailbox, a fork pull request) close since the maintainer's answers to wave 1; the cases were routed again after the wave. On 2026-12-02 the site became HTTPS-only (buspilot-org/office#64): the plain-HTTP case was routed again, from `BY-DESIGN: property-disclaimed` against the retired `D-HTTP-SERVED` to `OUT-OF-MODEL: adversary-not-in-scope` (§1.10). No contradictions, because there is no historical call to contradict. The routing table is producer-side (`.threat-model/backtest.md`, ignored by git); the figures here are its only published part.
 - **Sibling models**: the server model in buspilot-org/server
   (`threat-model.md`, accepted 2026-12-02 in buspilot-org/server#83) covers
   everything Office reaches on the server: row-level security, the RPCs, the
@@ -312,10 +312,12 @@ Reachability preconditions:
 - **Transport**: HTTPS to Supabase, the Engine and the map hosts; the phone
   setup and bus phone codes refuse non-HTTPS URLs except `http` on this
   computer *(documented, `app/utils/phoneSetup.ts` `checkUrl`: "'ok' for
-  https, 'http' for http on this computer")*. The production host itself
-  answered a plain `http://` request with the app (`200`, no redirect) and
-  sent no `Strict-Transport-Security` header when read on 2026-12-02; both
-  are Cloudflare zone settings outside this repository *(maintainer, 2026-12)*.
+  https, 'http' for http on this computer")*. The production host itself is
+  HTTPS-only when read on 2026-12-02: it answers a plain `http://` request
+  with a `301` to the same `https://` URL, and its HTTPS responses carry
+  `Strict-Transport-Security: max-age=2592000` (one month, without
+  `includeSubDomains` or preload); both are Cloudflare zone settings outside
+  this repository *(maintainer, 2026-12)*.
 - **Session**: `@nuxtjs/supabase` with `useSsrCookies: false`: "the session
   lives in the browser only", which with `supabase-js` means `localStorage`
   of the site's origin *(documented, `nuxt.config.ts` comment on
@@ -390,7 +392,7 @@ configuration is in-model even when the configuration is not the default.
 | `workers_dev` | `wrangler.jsonc` | `false` | production only on the custom domain | supported as committed | *(documented, `wrangler.jsonc` comment: "Production only on the custom domain, not also on workers.dev")* |
 | `preview_urls`, preview command | `wrangler.jsonc`; Workers Builds | on | each branch gets a public `workers.dev` preview built with the production build variables | supported; Cloudflare Access in front of previews is optional | *(documented, README "Deploys", "Build variables": "preview URLs are public; put them behind Cloudflare Access if that matters")* |
 | `not_found_handling`, `html_handling` | `wrangler.jsonc` | `single-page-application`, `none` | unknown paths get `index.html` with the same headers | supported as committed | *(documented, `wrangler.jsonc` comments)* |
-| zone settings: HTTP to HTTPS redirect, HSTS | Cloudflare dashboard, outside the repository | not set when read (2026-12-02) | without them a `http://` request is served the app in clear text | discouraged: setting both is the operator's duty (`R-HTTPS-ONLY`); until then plain HTTP is a stated limit (`D-HTTP-SERVED`) | *(maintainer, 2026-12)* |
+| zone settings: HTTP to HTTPS redirect, HSTS | Cloudflare dashboard, outside the repository | set when read (2026-12-02): `301` redirect, HSTS `max-age` one month | a `http://` request gets only the redirect, never the app; a browser that has seen the HSTS header sends no plain HTTP to the host while it lasts | supported as set; keeping both on is the operator's duty (`R-HTTPS-ONLY`) | *(maintainer, 2026-12)* |
 | local development (`pnpm dev`, `wrangler dev`) | developer machine | — | no `_headers` with `pnpm dev`; the local stack's Storage is `http` | dev-only | *(documented, README "Development", "Try it locally like production")* |
 
 ## 1.7 Assumptions about inputs
@@ -522,7 +524,7 @@ a §1.11 ID.
 
 | Output channel | Component | Taint | Downstream must not assume | Provenance |
 | --- | --- | --- | --- | --- |
-| the HTML, JavaScript and `_headers` served at `office.buspilot.org` | edge-assets | the build of `main`; CSP, `nosniff`, referrer policy, permissions policy, `noindex` | that it is served only over HTTPS (`D-HTTP-SERVED`) | *(documented, README "Security headers")* |
+| the HTML, JavaScript and `_headers` served at `office.buspilot.org` | edge-assets | the build of `main`; CSP, `nosniff`, referrer policy, permissions policy, `noindex` | that a browser's first `http://` request, before it has seen the HSTS header, is protected (a platform and browser matter, §1.10) | *(documented, README "Security headers")* |
 | invite QR code and sheet | qr-and-print | the join link with the code in the URL fragment; a ja/en sheet with the code in plain text | that a printed sheet is secret once handed out (revoke or reissue it) | *(documented, README "Configuration", `NUXT_PUBLIC_RIDER_JOIN_URL`; README "Audiences and invite codes")* |
 | public stop or route sheet (PDF, PNG) | qr-and-print | the short-code link `…/r/<code>?src=<sheet id>` or `…/s/<code>?src=<sheet id>`, route or stop names, fixed text; never the operator's name in the link | that scan counts per sheet are trustworthy (server `D-SCAN-COUNTS`) | *(documented, `app/utils/printSheet.ts` header: "Never the operator's name, never a readable path")* |
 | phone setup QR (`buspilot-setup`, v1) | qr-and-print | Supabase URL, publishable key, positions URL, operator ID, operator name (≤ 100), phone kind; no secret | that it is private: it may be printed and pinned in the depot | *(documented, `app/utils/phoneSetup.ts` header)* |
@@ -575,7 +577,7 @@ operator *(documented, README "Hosting", "Build variables")*.
 | **Link sender** (phishing) | yes | send a staff member a link to the site with any path | the staff member's mailbox or code | send the staff member to another site after sign-in (also through the return-path cookie, which another host of the domain could set; `safeTarget` checks it either way); open a page with chosen parameters | *(documented, `app/pages/login.vue` `safeTarget`)* |
 | **Visitor without a session** | yes | load the static files; request sign-in codes for any address | a valid code | learn whether an address is staff; flood a staff address with sign-in emails (bounded by Supabase Auth's limits, server model) | *(documented, `app/pages/login.vue` comment: "Do not tell whether an account exists")* |
 | **Holder of a QR code** (a pinned setup code, a public sheet, an invite sheet, a bus phone's code) | yes | read the payload | anything the payload does not carry | track a bus, join an audience, learn more about the operator | *(documented, `app/utils/phoneSetup.ts` and `app/utils/busPhone.ts` headers)* |
-| **Network attacker between a browser and Cloudflare** | for `http://` requests a report closes as `BY-DESIGN: property-disclaimed` against `D-HTTP-SERVED` until the site is HTTPS-only; no for HTTPS | read and change plain-HTTP traffic | breaking TLS | serve changed script to a staff member | *(maintainer, 2026-12)* |
+| **Network attacker between a browser and Cloudflare** | no — the site is HTTPS-only: for `http://` the edge answers only with a redirect, and browsers that have seen HSTS send no plain HTTP; a first plain-HTTP request before HSTS is the platform's and the browser's matter (HSTS is not preloaded), so a report that needs it closes as `OUT-OF-MODEL: adversary-not-in-scope` | read and change plain-HTTP traffic, which carries only the redirect | breaking TLS; rewriting a browser's first plain-HTTP request before it has seen HSTS | serve changed script to a staff member | *(maintainer, 2026-12)* |
 | **Holder of a staff member's mailbox** | no — owns that account's sign-in | receive the sign-in codes | — | — | *(maintainer, 2026-12)* |
 | **Script running in the Office origin** (an injected script, a malicious extension) | no — has already won the session (`D-SESSION-IN-BROWSER`); Office's job is to keep such script out (`P-CSP-SCRIPTS`, `P-NO-RAW-HTML`) | read `localStorage`, call the API as the user | — | — | *(documented, `nuxt.config.ts` comment on the session)* |
 | **Collaborator with write access who pushes a branch** | no — trusted; a branch gets a public preview with the production build variables | deploy a preview | changing production without `main` | — | *(documented, README "Deploys")* |
@@ -636,7 +638,6 @@ statement. A disclaimer on absence never closes a security-critical report.
 | `D-PREVIEWS-PUBLIC` | private previews: every branch gets a public `workers.dev` URL built with the production variables, so it talks to the production Supabase project with whatever code the branch holds | `edge-assets`, `build-deploy`; a staff member must sign in on the preview's own origin, and whoever does hands that session to the branch's code (`R-PREVIEW-ACCESS`). Basis: stated | security-critical | no | *(documented, README "Build variables": "preview URLs are public; put them behind Cloudflare Access if that matters")* |
 | `D-MERGE-IS-DEPLOY` | a gate between a push to `main` and production: Workers Builds builds and deploys it to `office.buspilot.org`, and dependencies' allowed build scripts (`esbuild`, `workerd`, per `pnpm-workspace.yaml` `allowBuilds`) run in the build; that `main` has no branch protection or ruleset and the repository runs no checks of its own before a merge is read from GitHub's settings, not stated | `build-deploy`. Basis: a maintainer ruling: a stated limit | security-critical | no | *(maintainer, 2026-12)*; the deploy itself *(documented, README "Deploys")* |
 | `D-EXPORTED-FILES` | protection of files and paper once made: shift-log and checklist CSVs (names, alcohol-check results), invite sheets and bus phone codes are as sensitive as their content after the browser saves or prints them | `spa`, `qr-and-print`. Basis: a maintainer ruling: a stated limit | security-critical | no | *(maintainer, 2026-12)* |
-| `D-HTTP-SERVED` | HTTPS only: the production host answered `http://` with the app, without a redirect and without HSTS, when read on 2026-12-02 | `edge-assets`; Cloudflare zone settings outside the repository. Basis: observed, and a maintainer ruling: a stated limit until the zone is HTTPS-only (`R-HTTPS-ONLY`) | security-critical | no | *(maintainer, 2026-12)* |
 
 Well-known attack classes the project leaves to others: denial of service
 (Cloudflare and Supabase), credential stuffing against Supabase Auth (its
@@ -661,7 +662,8 @@ alike) must do for §1.5–§1.11 to hold.
   Worker's build settings is operator configuration *(documented, README
   "Deploys")*.
 - **`R-HTTPS-ONLY`** — keep the site HTTPS-only at the edge (redirect `http`
-  to `https`, HSTS) *(maintainer, 2026-12)*.
+  to `https`, HSTS); the HSTS `max-age` is deliberately short (one month) and
+  may be raised *(maintainer, 2026-12)*.
 - **`R-PREVIEW-ACCESS`** — put preview URLs behind Cloudflare Access when a
   branch must not be public *(documented, README "Build variables")*.
 - **`R-REBUILD-ON-STYLE-HOST`** — build Office again when the map style
@@ -730,8 +732,8 @@ Revise the model when any of these happens:
 - A change to the release path: branch protection, a workflow, another
   hosting platform, a second production deployment, Cloudflare Access on the
   site.
-- A change to the CSP or the headers, or the zone's HTTPS settings (an
-  HTTPS-only site retires `D-HTTP-SERVED`).
+- A change to the CSP or the headers, or to the zone's HTTPS settings (the
+  redirect, HSTS and its `max-age`, `includeSubDomains` or preload).
 - A change in the server model that moves a check between the server and
   Office.
 - The first release tag (bind the model to it).

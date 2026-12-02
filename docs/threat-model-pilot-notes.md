@@ -171,7 +171,7 @@ supply-chain questions are Q2 and Q6.
 The model describes Office as it is at `6881d18`. These came up while writing
 it and are for the maintainer to file or drop; none is filed yet.
 
-1. **HTTPS-only for office.buspilot.org** (Cloudflare, needs the maintainer's
+1. **Done 2026-12-02 (#64).** **HTTPS-only for office.buspilot.org** (Cloudflare, needs the maintainer's
    OK): turn on the redirect from `http` to `https` and HSTS for the site, or
    add `Strict-Transport-Security` to `_headers`; then remove `D-HTTP-SERVED`.
    On 2026-12-02 `http://office.buspilot.org/` answered `200` with the app.
@@ -195,3 +195,21 @@ it and are for the maintainer to file or drop; none is filed yet.
 8. **Tighten the return-path check** in `app/pages/login.vue` `safeTarget` to
    also refuse a tab or newline after the first `/`; harmless today because
    the router resolves the path inside the app.
+
+## Follow-up 2026-12-02 (#64)
+
+Later on 2026-12-02 the maintainer turned on the redirect from `http` to
+`https` and HSTS for the site in the zone settings (candidate issue 1 above).
+Read from outside the same day: `http://office.buspilot.org/` answers `301`
+to the same `https://` URL, and HTTPS responses carry
+`Strict-Transport-Security: max-age=2592000` (one month, without
+`includeSubDomains` or preload). The model now records that as observed
+(§1.5, §1.6), `D-HTTP-SERVED` is retired, `R-HTTPS-ONLY` stays as the duty to
+keep it so (the short `max-age` is deliberate and may be raised), and the
+network attacker's plain-HTTP case routes to
+`OUT-OF-MODEL: adversary-not-in-scope` (§1.10): a first plain-HTTP request
+before the browser has seen HSTS is the platform's and the browser's matter.
+The synthesized backtest case for plain HTTP moved accordingly (5
+`BY-DESIGN`, 3 `adversary-not-in-scope`). The companions were regenerated
+with the same scripts and hand completion as before; the validator still
+reports 90 passed, 0 errors and the one length warning.
