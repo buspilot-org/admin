@@ -18,8 +18,10 @@ export function useScheduleData() {
         .select('id, name, route_id, direction, archived_at, route(id, name, short_name, color, text_color)')
         .eq('operator_id', operatorId)
         .order('name'),
+      // The usual vehicle of a trip is for staff only: read through the staff
+      // view (buspilot-org/server#87), never `select *` on trip.
       supabase
-        .from('trip')
+        .from('staff_trip')
         .select('*')
         .eq('operator_id', operatorId)
         .order('start_time'),

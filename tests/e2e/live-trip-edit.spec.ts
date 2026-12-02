@@ -173,8 +173,9 @@ test.describe('what RLS refuses', () => {
     try {
       const tripId = await ownerTrip(`${E2E_LABEL_PREFIX}他の車両 ${Date.now()}`, other!.id)
       const driver = await tokenOf(DRIVER_STATE)
-      // Not visible, so the update touches nothing.
-      const update = await asUser(driver, `/rest/v1/trip_instance?id=eq.${tripId}`, {
+      // Not visible, so the update touches nothing. Only the id comes back:
+      // the API roles cannot read the vehicle of a trip (buspilot-org/server#87).
+      const update = await asUser(driver, `/rest/v1/trip_instance?id=eq.${tripId}&select=id`, {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
         body: JSON.stringify({ title: { ja: `${E2E_LABEL_PREFIX}乗っ取り` } }),
@@ -191,7 +192,7 @@ test.describe('what RLS refuses', () => {
       })
       expect(audience.status).toBe(403)
       // Moving it onto the driver's own vehicle is refused as well.
-      const takeOver = await asUser(driver, `/rest/v1/trip_instance?id=eq.${tripId}`, {
+      const takeOver = await asUser(driver, `/rest/v1/trip_instance?id=eq.${tripId}&select=id`, {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
         body: JSON.stringify({ vehicle_id: VEHICLE_ID }),

@@ -22,6 +22,9 @@ type PatternStopRow = Pick<T['pattern_stop']['Row'], 'pattern_id' | 'stop_sequen
 type PlannedStopRow = PlannedStop & { trip_instance_id: string }
 
 // A plain string keeps the type checker from expanding the nested select.
+// Read through the staff view: riders may not read a trip's vehicle or
+// progress, so the API roles cannot select them on trip_instance
+// (buspilot-org/server#87). The view has the same columns, for staff only.
 const INSTANCE_SELECT: string = '*, trip(start_time, headsign), route(name, short_name, color, text_color), stop_events:stop_event(stop_sequence, state, eta)'
 
 const { t } = useI18n()
@@ -60,14 +63,14 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
   const driver = isDriver.value
   const [inst, upc, veh, st, schedule, running, rt, sp, au, dv] = await Promise.all([
     supabase
-      .from('trip_instance')
+      .from('staff_trip_instance')
       .select(INSTANCE_SELECT)
       .eq('operator_id', operatorId)
       // Trips past midnight belong to yesterday's service date; keep those
       // still running.
       .or(`service_date.eq.${today.value},and(service_date.eq.${yesterday},status.eq.active)`),
     supabase
-      .from('trip_instance')
+      .from('staff_trip_instance')
       .select(INSTANCE_SELECT)
       .eq('operator_id', operatorId)
       .eq('kind', 'live')
