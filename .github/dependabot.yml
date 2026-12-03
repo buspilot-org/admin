@@ -16,6 +16,10 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # vue-tsc can't load TypeScript 7 yet (#74). Remove this once it can.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   # Actions stay pinned to full commit SHAs with a version comment.
   - package-ecosystem: github-actions
