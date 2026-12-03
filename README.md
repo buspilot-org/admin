@@ -22,7 +22,7 @@ Every request runs with the signed-in staff member's own Supabase session, so th
 
 ## Development
 
-You need Node.js 24+, pnpm, and a running local Supabase from a clone of [buspilot-org/server](https://github.com/buspilot-org/server) (`npx supabase start` there; it loads the demo school seed).
+You need Node.js 24.15+ (CI uses 26), pnpm, and a running local Supabase from a clone of [buspilot-org/server](https://github.com/buspilot-org/server) (`npx supabase start` there; it loads the demo school seed).
 
 ```bash
 pnpm install
