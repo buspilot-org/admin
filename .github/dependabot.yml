@@ -1,0 +1,32 @@
+# Weekly dependency updates. Minor and patch updates come grouped in one pull
+# request per ecosystem; major updates get their own. New releases wait a week
+# (cooldown) before Dependabot proposes them.
+version: 2
+updates:
+  # npm covers package.json and pnpm-lock.yaml.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  # Actions stay pinned to full commit SHAs with a version comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
