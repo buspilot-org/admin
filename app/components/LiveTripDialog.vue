@@ -43,6 +43,8 @@ const routeId = ref<string | null>(null)
 const visibleUntil = ref('')
 // Earliest start, as typed ("15:00", "25:10" after midnight on the service date).
 const notBefore = ref<string | null>('')
+// Whether the saved earliest start could be shown, so clearing it removes it.
+const notBeforeShown = ref(false)
 const stopRows = ref<StopForm[]>([])
 const audienceForm = ref<Record<string, AudienceForm>>({})
 const savedStops = shallowRef<PlannedStop[]>([])
@@ -81,6 +83,7 @@ watch(open, async (isOpen) => {
   // New trips: empty = until a while after the last stop (see save).
   visibleUntil.value = tr ? toLocalInput(tr.visible_until, tz.value) : ''
   notBefore.value = tr ? plannedInput(tr.not_before, serviceDate.value, tz.value) : ''
+  notBeforeShown.value = !!notBefore.value
   stopRows.value = []
   confirmLoss.value = false
   audienceForm.value = emptyAudiences()
@@ -249,7 +252,7 @@ async function save(confirmed = false) {
     p_visible_until: visibleUntilIso.value ?? undefined,
     p_service_date: tripId.value ? undefined : serviceDate.value,
     // Empty: removes a saved earliest start ('-infinity'), else none.
-    p_not_before: notBeforeParam(notBeforeIso.value ?? null, props.trip?.not_before),
+    p_not_before: notBeforeParam(notBeforeIso.value ?? null, props.trip?.not_before, notBeforeShown.value),
     p_stops: stopPlan.value.stops as unknown as Json,
     p_audiences: props.audiences
       ? Object.entries(audienceForm.value)
@@ -262,7 +265,7 @@ async function save(confirmed = false) {
   // keeps what was typed, so saving again retries the same change.
   if (error) {
     const known = liveTripSaveError(error)
-    return notify.error(known ? { message: t(`live.errors.${known}`) } : error)
+    return known ? notify.problem(t(`live.errors.${known}`)) : notify.error(error)
   }
   notify.success(t('common.saved'))
   open.value = false

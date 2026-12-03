@@ -183,7 +183,8 @@ export function liveDelayMinutes(
  * timestamp. Empty input is null; unreadable input is undefined.
  */
 export function plannedInstant(input: string, serviceDate: string, timeZone: string): string | null | undefined {
-  const text = input.trim()
+  // Full-width digits and colon (Japanese input) read as ASCII.
+  const text = input.normalize('NFKC').trim()
   if (!text) return null
   const m = /^(\d{1,2}:\d{2})(?::(\d{2}))?$/.exec(text)
   const seconds = m ? parseTimeOfDay(m[1]!) : null
@@ -292,19 +293,20 @@ export function notBeforeError(notBefore: string | null | undefined, end: string
 
 /**
  * The p_not_before argument of save_live_trip: the time, '-infinity' to
- * remove a saved earliest start, or undefined (null: keep) when there is
- * none and none was saved.
+ * remove a saved earliest start that the form showed (`shown`), or
+ * undefined (null: keep) otherwise, also for a saved value the form cannot
+ * show (before the service date).
  */
-export function notBeforeParam(notBefore: string | null, saved: string | null | undefined): string | undefined {
+export function notBeforeParam(notBefore: string | null, saved: string | null | undefined, shown: boolean): string | undefined {
   if (notBefore) return notBefore
-  return saved ? '-infinity' : undefined
+  return saved && shown ? '-infinity' : undefined
 }
 
 /** A save_live_trip refusal staff can act on, as a key under `live.errors`; null: show it as it is. */
-export function liveTripSaveError(err: unknown): 'not_before_after_end' | null {
+export function liveTripSaveError(err: unknown): 'not_before_refused' | null {
   if (!err || typeof err !== 'object') return null
   const { code, message } = err as { code?: unknown, message?: unknown }
   return code === '22023' && typeof message === 'string' && /earliest start is after the end of the trip/.test(message)
-    ? 'not_before_after_end'
+    ? 'not_before_refused'
     : null
 }

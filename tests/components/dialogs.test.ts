@@ -203,7 +203,7 @@ describe('LiveTripDialog earliest start', () => {
   it('shows the saved earliest start on the service date and keeps it on save', async () => {
     await open('2026-11-26T00:30:00+00:00')
     expect(field().value).toBe('09:30')
-    expect(body().textContent).toContain('so it doesn\'t start in the morning')
+    expect(body().textContent).toContain('so the morning run doesn\'t start it')
     await save()
     expect(sent()).toBe('2026-11-26T00:30:00.000Z')
   })
@@ -242,13 +242,31 @@ describe('LiveTripDialog earliest start', () => {
   })
 
   it('explains the server refusal in plain words', async () => {
-    // Someone moved the stops earlier meanwhile; the server judges the saved result.
+    // Someone else saved a later earliest start meanwhile (an empty field keeps it).
     const wrapper = await open(null)
     fake.client.rpc.mockResolvedValueOnce({ data: null, error: { message: 'the earliest start is after the end of the trip', code: '22023' } } as never)
-    await type('10:30')
     await save()
+    expect(sent()).toBeUndefined()
     expect(wrapper.emitted('saved')).toBeUndefined()
-    expect(useState<{ text: string }[]>('notices').value.at(-1)?.text).toContain('Must not be after the trip ends')
+    const notice = useState<{ text: string }[]>('notices').value.at(-1)?.text
+    expect(notice).toContain('the earliest start is after the trip ends')
+    expect(notice).not.toContain('try again')
+  })
+
+  it('removes it when cleared with the clear button (null)', async () => {
+    await open('2026-11-26T00:30:00+00:00')
+    ;(byTestId('live-not-before')[0]!.querySelector('.v-field__clearable [role="button"], .v-field__clearable i') as HTMLElement).click()
+    await flushPromises()
+    expect(field().value).toBe('')
+    await save()
+    expect(sent()).toBe('-infinity')
+  })
+
+  it('keeps a saved earliest start it cannot show (before the service date)', async () => {
+    await open('2026-11-25T10:00:00+00:00')
+    expect(field().value).toBe('')
+    await save()
+    expect(sent()).toBeUndefined()
   })
 })
 

@@ -178,6 +178,8 @@ describe('planned times', () => {
     expect(plannedInstant('10.30', '2026-11-26', 'Asia/Tokyo')).toBeUndefined()
     expect(plannedInstant('10:30:15', '2026-11-26', 'Asia/Tokyo')).toBe('2026-11-26T01:30:15.000Z')
     expect(plannedInstant('10:30:75', '2026-11-26', 'Asia/Tokyo')).toBeUndefined()
+    // Full-width input (Japanese IME).
+    expect(plannedInstant('１０：３０', '2026-11-26', 'Asia/Tokyo')).toBe('2026-11-26T01:30:00.000Z')
   })
 
   it('writes them back the same way', () => {
@@ -284,14 +286,16 @@ describe('earliest start', () => {
   })
 
   it('sends the time, -infinity to remove a saved one, or nothing', () => {
-    expect(notBeforeParam(at('06:00'), null)).toBe(at('06:00'))
-    expect(notBeforeParam(null, at('06:00'))).toBe('-infinity')
-    expect(notBeforeParam(null, null)).toBeUndefined()
-    expect(notBeforeParam(null, undefined)).toBeUndefined()
+    expect(notBeforeParam(at('06:00'), null, false)).toBe(at('06:00'))
+    expect(notBeforeParam(null, at('06:00'), true)).toBe('-infinity')
+    // A saved value the form could not show is kept.
+    expect(notBeforeParam(null, at('06:00'), false)).toBeUndefined()
+    expect(notBeforeParam(null, null, false)).toBeUndefined()
+    expect(notBeforeParam(null, undefined, false)).toBeUndefined()
   })
 
   it('recognises the server refusal', () => {
-    expect(liveTripSaveError({ code: '22023', message: 'the earliest start is after the end of the trip' })).toBe('not_before_after_end')
+    expect(liveTripSaveError({ code: '22023', message: 'the earliest start is after the end of the trip' })).toBe('not_before_refused')
     expect(liveTripSaveError({ code: '22023', message: 'something else' })).toBeNull()
     expect(liveTripSaveError({ code: '42501', message: 'the earliest start is after the end of the trip' })).toBeNull()
     expect(liveTripSaveError(null)).toBeNull()

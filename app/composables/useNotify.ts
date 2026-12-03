@@ -18,6 +18,8 @@ export function useNotify() {
     notices,
     success: (text: string) => push(text, 'success'),
     info: (text: string) => push(text, 'info'),
+    /** A refusal explained in plain words (no "try again"). */
+    problem: (text: string) => push(text, 'error'),
     error: (err: unknown) => {
       const message = err && typeof err === 'object' && 'message' in err ? String((err as { message: unknown }).message) : String(err)
       push(t('common.error', { message }), 'error')

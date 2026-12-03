@@ -132,7 +132,7 @@ test.describe('editing a live trip', () => {
     const dialog = page.getByTestId('live-trip-dialog')
     const field = dialog.getByTestId('live-not-before')
     await row.getByTestId('edit-live-trip').click()
-    await expect(field).toContainText('朝から始まらない')
+    await expect(field).toContainText('朝の運行で始まらない')
     await field.locator('input').fill('08:30')
     await dialog.getByTestId('live-save').click()
     await expect(dialog).toBeHidden()
