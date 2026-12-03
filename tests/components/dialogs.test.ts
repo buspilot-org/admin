@@ -58,7 +58,7 @@ describe('LiveTripDialog', () => {
   })
 
   it('caps map permission at arrival times on an arrival-time-only route', async () => {
-    const trip = { id: 't1', service_date: '2026-11-26', title: { ja: '遠足' }, vehicle_id: 'v1', route_id: 'r-eta', visible_until: null, status: 'planned' as const }
+    const trip = { id: 't1', service_date: '2026-11-26', title: { ja: '遠足' }, vehicle_id: 'v1', route_id: 'r-eta', visible_until: null, not_before: null, status: 'planned' as const }
     await mountSuspended(LiveTripDialog, {
       props: { modelValue: true, trip, vehicles, routes, stops, audiences, ownVehicleIds: null },
     })
@@ -73,7 +73,7 @@ describe('LiveTripDialog', () => {
 })
 
 describe('LiveTripDialog save', () => {
-  const trip = { id: 't1', service_date: '2026-11-26', title: { ja: '遠足' }, vehicle_id: 'v1', route_id: 'r-map', visible_until: null, status: 'planned' as const }
+  const trip = { id: 't1', service_date: '2026-11-26', title: { ja: '遠足' }, vehicle_id: 'v1', route_id: 'r-map', visible_until: null, not_before: null, status: 'planned' as const }
   const savedStops = [
     { stop_sequence: 10, stop_id: 's1', planned_arrival: '2026-11-26T01:00:00+00:00', planned_departure: null },
     { stop_sequence: 20, stop_id: 's2', planned_arrival: '2026-11-26T02:00:00+00:00', planned_departure: null },
@@ -107,6 +107,8 @@ describe('LiveTripDialog save', () => {
       p_visible_until: '2026-11-26T04:00:00.000Z',
       // The date of a saved trip does not change.
       p_service_date: undefined,
+      // No earliest start, none saved: nothing to send.
+      p_not_before: undefined,
       // Unchanged stops keep their sequence (and their followers).
       p_stops: savedStops.map(s => ({ ...s, planned_arrival: new Date(s.planned_arrival).toISOString() })),
       p_audiences: [{ audience_id: 'a1', can_see_map: true }],
@@ -166,6 +168,105 @@ describe('LiveTripDialog save', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     expect(useState<{ text: string }[]>('notices').value.at(-1)?.text).toContain('not allowed')
     expect(byTestId('live-stop-row')).toHaveLength(2)
+  })
+})
+
+describe('LiveTripDialog earliest start', () => {
+  // Stops at 10:00 and 11:00 JST.
+  const savedStops = [
+    { stop_sequence: 10, stop_id: 's1', planned_arrival: '2026-11-26T01:00:00+00:00', planned_departure: null },
+    { stop_sequence: 20, stop_id: 's2', planned_arrival: '2026-11-26T02:00:00+00:00', planned_departure: null },
+  ]
+  const base = { id: 't1', service_date: '2026-11-26', title: { ja: '帰り' }, vehicle_id: 'v1', route_id: null, visible_until: null, status: 'planned' as const }
+
+  async function open(notBefore: string | null, stopRows: unknown[] = savedStops) {
+    operatorState(['ja'])
+    fake = fakeSupabase(table => ({ trip_instance_stop: stopRows } as Record<string, unknown>)[table] ?? [])
+    const wrapper = await mountSuspended(LiveTripDialog, {
+      props: { modelValue: true, trip: { ...base, not_before: notBefore }, vehicles, routes, stops, audiences, ownVehicleIds: null },
+    })
+    await flushPromises()
+    return wrapper
+  }
+  const field = () => byTestId('live-not-before')[0]!.querySelector('input') as HTMLInputElement
+  async function type(value: string) {
+    field().value = value
+    field().dispatchEvent(new Event('input'))
+    await flushPromises()
+  }
+  async function save() {
+    ;(byTestId('live-save')[0] as HTMLButtonElement).click()
+    await flushPromises()
+  }
+  const sent = () => (fake.client.rpc.mock.calls[0]!.at(1) as { p_not_before?: string }).p_not_before
+
+  it('shows the saved earliest start on the service date and keeps it on save', async () => {
+    await open('2026-11-26T00:30:00+00:00')
+    expect(field().value).toBe('09:30')
+    expect(body().textContent).toContain('so the morning run doesn\'t start it')
+    await save()
+    expect(sent()).toBe('2026-11-26T00:30:00.000Z')
+  })
+
+  it('sets a typed time in the operator time zone', async () => {
+    await open(null)
+    await type('10:15')
+    await save()
+    expect(sent()).toBe('2026-11-26T01:15:00.000Z')
+  })
+
+  it('removes a saved earliest start when the field is cleared', async () => {
+    await open('2026-11-26T00:30:00+00:00')
+    await type('')
+    await save()
+    expect(sent()).toBe('-infinity')
+  })
+
+  it('does not save an earliest start after the last stop', async () => {
+    await open(null)
+    await type('11:30')
+    expect(byTestId('live-not-before')[0]!.textContent).toContain('Must not be after the trip ends')
+    expect((byTestId('live-save')[0] as HTMLButtonElement).disabled).toBe(true)
+    await type('10.30')
+    expect(byTestId('live-not-before')[0]!.textContent).toContain('Use HH:MM')
+    expect((byTestId('live-save')[0] as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('allows an evening start for a return trip without times, until the end of the day', async () => {
+    const untimed = savedStops.map(s => ({ ...s, planned_arrival: null }))
+    await open(null, untimed)
+    await type('16:00')
+    expect((byTestId('live-save')[0] as HTMLButtonElement).disabled).toBe(false)
+    await type('24:30')
+    expect((byTestId('live-save')[0] as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('explains the server refusal in plain words', async () => {
+    // Someone else saved a later earliest start meanwhile (an empty field keeps it).
+    const wrapper = await open(null)
+    fake.client.rpc.mockResolvedValueOnce({ data: null, error: { message: 'the earliest start is after the end of the trip', code: '22023' } } as never)
+    await save()
+    expect(sent()).toBeUndefined()
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    const notice = useState<{ text: string }[]>('notices').value.at(-1)?.text
+    expect(notice).toContain('the earliest start is after the trip ends')
+    expect(notice).not.toContain('try again')
+  })
+
+  it('removes it when cleared with the clear button (null)', async () => {
+    await open('2026-11-26T00:30:00+00:00')
+    ;(byTestId('live-not-before')[0]!.querySelector('.v-field__clearable [role="button"], .v-field__clearable i') as HTMLElement).click()
+    await flushPromises()
+    expect(field().value).toBe('')
+    await save()
+    expect(sent()).toBe('-infinity')
+  })
+
+  it('keeps a saved earliest start it cannot show (before the service date)', async () => {
+    await open('2026-11-25T10:00:00+00:00')
+    expect(field().value).toBe('')
+    await save()
+    expect(sent()).toBeUndefined()
   })
 })
 

@@ -122,6 +122,47 @@ test.describe('editing a live trip', () => {
     }
   })
 
+  test('an earliest start is set, shown, checked against the last stop and removed', async ({ page }) => {
+    const title = `${E2E_LABEL_PREFIX}出発時刻 ${Date.now()}`
+    const tripId = await ownerTrip(title, VEHICLE_ID)
+    const notBefore = async () => (await select<{ not_before: string | null }>('trip_instance', `id=eq.${tripId}&select=not_before`))[0]!.not_before
+
+    await page.goto('/')
+    const row = page.getByTestId('live-trips').locator('tbody tr').filter({ hasText: title })
+    const dialog = page.getByTestId('live-trip-dialog')
+    const field = dialog.getByTestId('live-not-before')
+    await row.getByTestId('edit-live-trip').click()
+    await expect(field).toContainText('朝の運行で始まらない')
+    await field.locator('input').fill('08:30')
+    await dialog.getByTestId('live-save').click()
+    await expect(dialog).toBeHidden()
+    expect(new Date((await notBefore())!).toISOString()).toBe(jst('08:30'))
+
+    // Shown again; after the last stop (09:40) it cannot be saved.
+    await row.getByTestId('edit-live-trip').click()
+    await expect(field.locator('input')).toHaveValue('08:30')
+    await field.locator('input').fill('10:00')
+    await expect(field).toContainText('便の終わり')
+    await expect(dialog.getByTestId('live-save')).toBeDisabled()
+
+    // Cleared: removed.
+    await field.locator('input').fill('')
+    await dialog.getByTestId('live-save').click()
+    await expect(dialog).toBeHidden()
+    expect(await notBefore()).toBeNull()
+
+    // The server's own check, which the dialog explains in plain words.
+    const save = await asUser(await tokenOf(OWNER_STATE), '/rest/v1/rpc/save_live_trip', {
+      method: 'POST',
+      body: JSON.stringify({ p_trip_id: tripId, p_title: { ja: title }, p_vehicle_id: VEHICLE_ID, p_not_before: jst('10:00') }),
+    })
+    expect(save.status).toBe(400)
+    const body = await save.json()
+    expect(body.code).toBe('22023')
+    expect(body.message).toBe('the earliest start is after the end of the trip')
+    expect(await notBefore()).toBeNull()
+  })
+
   test('the server refuses to remove a stop the bus has reached', async () => {
     // The dialog locks reached stops; the trigger is the real guard.
     const title = `${E2E_LABEL_PREFIX}到着済み ${Date.now()}`
