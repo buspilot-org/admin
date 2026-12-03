@@ -1,6 +1,6 @@
 // Live (one-off) trips: planned stops, audiences and their checks.
 
-import { daysInRange } from './calendar'
+import { addDays, daysInRange } from './calendar'
 import { dateInTimeZone, formatClock, formatTimeOfDay, parseTimeOfDay, zonedInstant } from './time'
 
 export interface PlannedStop {
@@ -261,4 +261,50 @@ export function liveRowSummary(
     from: clock(first?.planned_arrival ?? first?.planned_departure),
     to: clock(last?.planned_arrival ?? last?.planned_departure),
   }
+}
+
+/**
+ * When a live trip ends, as save_live_trip judges the earliest start
+ * (server#121): the arrival (else departure) of its last planned stop, or
+ * without one the end of its service day; never after visible_until.
+ */
+export function liveTripEnd(
+  rows: readonly { planned_arrival: string | null, planned_departure: string | null }[],
+  serviceDate: string,
+  timeZone: string,
+  visibleUntil: string | null,
+): string | null {
+  if (!serviceDate) return null
+  const last = rows.at(-1)
+  const end = last?.planned_arrival ?? last?.planned_departure ?? zonedInstant(addDays(serviceDate, 1), 0, timeZone).toISOString()
+  if (visibleUntil && new Date(visibleUntil).getTime() < new Date(end).getTime()) return visibleUntil
+  return end
+}
+
+export type NotBeforeError = 'invalid_time' | 'not_before_after_end'
+
+/** Checks the earliest start (as read by plannedInstant) against the trip's end. */
+export function notBeforeError(notBefore: string | null | undefined, end: string | null): NotBeforeError | null {
+  if (notBefore === undefined) return 'invalid_time'
+  if (notBefore && end && new Date(notBefore).getTime() > new Date(end).getTime()) return 'not_before_after_end'
+  return null
+}
+
+/**
+ * The p_not_before argument of save_live_trip: the time, '-infinity' to
+ * remove a saved earliest start, or undefined (null: keep) when there is
+ * none and none was saved.
+ */
+export function notBeforeParam(notBefore: string | null, saved: string | null | undefined): string | undefined {
+  if (notBefore) return notBefore
+  return saved ? '-infinity' : undefined
+}
+
+/** A save_live_trip refusal staff can act on, as a key under `live.errors`; null: show it as it is. */
+export function liveTripSaveError(err: unknown): 'not_before_after_end' | null {
+  if (!err || typeof err !== 'object') return null
+  const { code, message } = err as { code?: unknown, message?: unknown }
+  return code === '22023' && typeof message === 'string' && /earliest start is after the end of the trip/.test(message)
+    ? 'not_before_after_end'
+    : null
 }

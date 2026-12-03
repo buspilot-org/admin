@@ -477,6 +477,8 @@
     "canSeeMap": "Map too",
     "noAudiences": "No audiences yet.",
     "driverAudiences": "Drivers cannot choose audiences. With a route, the route's riders see the trip; ask an editor to add audiences.",
+    "notBefore": "Earliest start (optional)",
+    "notBeforeHint": "The trip starts no earlier than this (e.g. 15:00). Use it for a return trip without times, so it doesn't start in the morning.",
     "visibleUntil": "Visible until",
     "visibleUntilHint": "Riders no longer see the trip after this time. Empty: 2 hours after the last stop.",
     "times": "Times",
@@ -495,7 +497,8 @@
       "before_previous_stop": "Earlier than the previous stop",
       "invalid_time": "Use HH:MM",
       "visible_until_too_early": "Must be after the last stop, or riders lose the trip on the way",
-      "date_past": "The date cannot be in the past"
+      "date_past": "The date cannot be in the past",
+      "not_before_after_end": "Must not be after the trip ends (the last stop's time, or Visible until)"
     },
     "today": "Today",
     "visibleUntilAuto": "Automatic (2 hours after the last stop)",

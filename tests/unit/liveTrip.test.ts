@@ -3,6 +3,10 @@ import {
   effectiveMapPermission,
   longestIncreasing,
   liveDelayMinutes,
+  liveTripEnd,
+  liveTripSaveError,
+  notBeforeError,
+  notBeforeParam,
   liveRowSummary,
   plannedInput,
   plannedInstant,
@@ -251,5 +255,45 @@ describe('liveRowSummary', () => {
     const planned = [{ planned_arrival: null, planned_departure: null }]
     expect(liveRowSummary({ ...base, pattern_id: null, status: 'planned' }, planned, 0, tz))
       .toEqual({ followsRoute: false, stops: 1, from: null, to: null })
+  })
+})
+
+describe('earliest start', () => {
+  const tz = 'Asia/Tokyo'
+  const row = (planned_arrival: string | null, planned_departure: string | null = null) => ({ planned_arrival, planned_departure })
+
+  it('ends a trip at its last planned stop, else at the end of the service day', () => {
+    expect(liveTripEnd([row(at('01:00')), row(at('03:00'))], '2026-11-26', tz, null)).toBe(at('03:00'))
+    expect(liveTripEnd([row(null, at('02:30'))], '2026-11-26', tz, null)).toBe(at('02:30'))
+    // Only the last stop counts, as on the server.
+    expect(liveTripEnd([row(at('01:00')), row(null)], '2026-11-26', tz, null)).toBe('2026-11-26T15:00:00.000Z')
+    expect(liveTripEnd([], '2026-11-26', tz, null)).toBe('2026-11-26T15:00:00.000Z')
+    expect(liveTripEnd([], '', tz, null)).toBeNull()
+  })
+
+  it('ends it at visible_until when that comes first', () => {
+    expect(liveTripEnd([], '2026-11-26', tz, at('05:00'))).toBe(at('05:00'))
+    expect(liveTripEnd([row(at('03:00'))], '2026-11-26', tz, at('05:00'))).toBe(at('03:00'))
+  })
+
+  it('refuses an earliest start after the end and unreadable input', () => {
+    expect(notBeforeError(at('03:00'), at('03:00'))).toBeNull()
+    expect(notBeforeError(at('03:01'), at('03:00'))).toBe('not_before_after_end')
+    expect(notBeforeError(null, at('03:00'))).toBeNull()
+    expect(notBeforeError(undefined, at('03:00'))).toBe('invalid_time')
+  })
+
+  it('sends the time, -infinity to remove a saved one, or nothing', () => {
+    expect(notBeforeParam(at('06:00'), null)).toBe(at('06:00'))
+    expect(notBeforeParam(null, at('06:00'))).toBe('-infinity')
+    expect(notBeforeParam(null, null)).toBeUndefined()
+    expect(notBeforeParam(null, undefined)).toBeUndefined()
+  })
+
+  it('recognises the server refusal', () => {
+    expect(liveTripSaveError({ code: '22023', message: 'the earliest start is after the end of the trip' })).toBe('not_before_after_end')
+    expect(liveTripSaveError({ code: '22023', message: 'something else' })).toBeNull()
+    expect(liveTripSaveError({ code: '42501', message: 'the earliest start is after the end of the trip' })).toBeNull()
+    expect(liveTripSaveError(null)).toBeNull()
   })
 })

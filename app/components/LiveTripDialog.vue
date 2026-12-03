@@ -8,10 +8,10 @@
 // audiences in one transaction, with the caller's rights). If it fails,
 // nothing is saved and the dialog stays open with what was typed.
 import type { Database, Json } from '~/types/database.types'
-import type { PlannedStop, StopTimeError } from '~/utils/liveTrip'
+import type { NotBeforeError, PlannedStop, StopTimeError } from '~/utils/liveTrip'
 
 type T = Database['public']['Tables']
-export type LiveTripRow = Pick<T['trip_instance']['Row'], 'id' | 'service_date' | 'title' | 'vehicle_id' | 'route_id' | 'visible_until' | 'status'>
+export type LiveTripRow = Pick<T['trip_instance']['Row'], 'id' | 'service_date' | 'title' | 'vehicle_id' | 'route_id' | 'visible_until' | 'not_before' | 'status'>
 
 const props = defineProps<{
   trip: LiveTripRow | null
@@ -41,6 +41,8 @@ const title = ref<I18nText>({})
 const vehicleId = ref<string | null>(null)
 const routeId = ref<string | null>(null)
 const visibleUntil = ref('')
+// Earliest start, as typed ("15:00", "25:10" after midnight on the service date).
+const notBefore = ref<string | null>('')
 const stopRows = ref<StopForm[]>([])
 const audienceForm = ref<Record<string, AudienceForm>>({})
 const savedStops = shallowRef<PlannedStop[]>([])
@@ -78,6 +80,7 @@ watch(open, async (isOpen) => {
   savedRouteId.value = routeId.value
   // New trips: empty = until a while after the last stop (see save).
   visibleUntil.value = tr ? toLocalInput(tr.visible_until, tz.value) : ''
+  notBefore.value = tr ? plannedInput(tr.not_before, serviceDate.value, tz.value) : ''
   stopRows.value = []
   confirmLoss.value = false
   audienceForm.value = emptyAudiences()
@@ -190,6 +193,12 @@ const visibleUntilError = computed(() => {
   return visibleUntil.value && visibleUntilIso.value && last && visibleUntilIso.value <= last ? t('live.errors.visible_until_too_early') : null
 })
 
+// Earliest start: the trip starts no earlier (server#121). It must leave the
+// trip time to run, so not after its end (as save_live_trip checks it).
+const notBeforeIso = computed(() => plannedInstant(notBefore.value ?? '', serviceDate.value, tz.value))
+const notBeforeErr = computed<NotBeforeError | null>(() =>
+  notBeforeError(notBeforeIso.value, liveTripEnd(plannedRows.value, serviceDate.value, tz.value, visibleUntilIso.value)))
+
 const valid = computed(() =>
   !!cleanI18nText(title.value)
   && !!serviceDate.value
@@ -198,6 +207,7 @@ const valid = computed(() =>
   && stopRows.value.every(r => !!r.stopId)
   && timeErrors.value.every(e => e === null)
   && !visibleUntilError.value
+  && !notBeforeErr.value
   && (tripId.value ? planLoaded.value : serviceDate.value >= today.value),
 )
 
@@ -238,6 +248,8 @@ async function save(confirmed = false) {
     p_route_id: routeId.value ?? undefined,
     p_visible_until: visibleUntilIso.value ?? undefined,
     p_service_date: tripId.value ? undefined : serviceDate.value,
+    // Empty: removes a saved earliest start ('-infinity'), else none.
+    p_not_before: notBeforeParam(notBeforeIso.value ?? null, props.trip?.not_before),
     p_stops: stopPlan.value.stops as unknown as Json,
     p_audiences: props.audiences
       ? Object.entries(audienceForm.value)
@@ -248,7 +260,10 @@ async function save(confirmed = false) {
   busy.value = false
   // All or nothing: after an error the saved state is unchanged and the form
   // keeps what was typed, so saving again retries the same change.
-  if (error) return notify.error(error)
+  if (error) {
+    const known = liveTripSaveError(error)
+    return notify.error(known ? { message: t(`live.errors.${known}`) } : error)
+  }
   notify.success(t('common.saved'))
   open.value = false
   emit('saved')
@@ -350,20 +365,36 @@ const timeErrorText = (e: StopTimeError | null | undefined) => (e ? t(`live.erro
         </template>
         <v-alert v-else type="info" variant="tonal" density="compact">{{ t('live.driverAudiences') }}</v-alert>
 
-        <v-text-field
-          v-model="visibleUntil"
-          type="datetime-local"
-          :label="t('live.visibleUntil')"
-          :hint="t('live.visibleUntilHint')"
-          :placeholder="visibleUntil ? undefined : t('live.visibleUntilAuto')"
-          :error-messages="visibleUntilError ? [visibleUntilError] : []"
-          persistent-hint
-          persistent-placeholder
-          clearable
-          class="mt-4"
-          style="max-width: 320px"
-          data-testid="live-visible-until"
-        />
+        <v-row dense class="mt-4">
+          <v-col cols="12" sm="6">
+            <v-text-field
+              v-model="notBefore"
+              :label="t('live.notBefore')"
+              :hint="t('live.notBeforeHint')"
+              placeholder="15:00"
+              :error-messages="notBeforeErr ? [t(`live.errors.${notBeforeErr}`)] : []"
+              persistent-hint
+              clearable
+              style="max-width: 320px"
+              data-testid="live-not-before"
+            />
+          </v-col>
+          <v-col cols="12" sm="6">
+            <v-text-field
+              v-model="visibleUntil"
+              type="datetime-local"
+              :label="t('live.visibleUntil')"
+              :hint="t('live.visibleUntilHint')"
+              :placeholder="visibleUntil ? undefined : t('live.visibleUntilAuto')"
+              :error-messages="visibleUntilError ? [visibleUntilError] : []"
+              persistent-hint
+              persistent-placeholder
+              clearable
+              style="max-width: 320px"
+              data-testid="live-visible-until"
+            />
+          </v-col>
+        </v-row>
       </v-card-text>
       <v-alert v-if="confirmLoss" type="warning" variant="tonal" density="compact" class="mx-4" data-testid="live-confirm-loss">
         <template v-if="lostStops > 0">{{ t('live.lossWarning', { n: lostStops }) }}</template>
