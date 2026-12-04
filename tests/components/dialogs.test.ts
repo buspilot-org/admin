@@ -388,4 +388,53 @@ describe('PostDialog', () => {
     expect(values).toContain('오늘 버스 없음')
     expect(byTestId('post-category')[0]!.textContent).toContain('Cancellation')
   })
+
+  const post = { id: 'p1', operator_id: 'op1', title: { en: 'Snow' }, body: { en: 'No bus' }, audience_id: null, route_id: null, published_at: '2026-12-01T00:00:00Z', expires_at: null, send_push: true, category: 'general' } as never
+
+  it('says how many phones got the notification and locks the switch off once sent', async () => {
+    operatorState(['en'])
+    fake = fakeSupabase(table => (table === 'post_push' ? { recipients: 12 } : []))
+    await mountSuspended(PostDialog, { props: { modelValue: true, post: { ...(post as object), send_push: false } as never, audiences: [], routes: [] } })
+    await flushPromises()
+    expect(fake.calls.some(c => c.table === 'post_push' && c.op === 'eq' && c.args[1] === 'p1')).toBe(true)
+    expect(body().textContent).toContain('Sent to 12 phones. It won\'t be sent again.')
+    expect((byTestId('post-send-push')[0]!.querySelector('input') as HTMLInputElement).disabled).toBe(true)
+  })
+
+  it('explains the notification and keeps the switch while the post is not sent', async () => {
+    operatorState(['en'])
+    fake = fakeSupabase(table => (table === 'post_push' ? null : []))
+    await mountSuspended(PostDialog, { props: { modelValue: true, post, audiences: [], routes: [] } })
+    await flushPromises()
+    expect(body().textContent).toContain('Everyone who can see this post and allows notifications gets one notification')
+    expect((byTestId('post-send-push')[0]!.querySelector('input') as HTMLInputElement).disabled).toBe(false)
+  })
+
+  it('names one phone, and posts published before pushes existed', async () => {
+    operatorState(['en'])
+    fake = fakeSupabase(table => (table === 'post_push' ? { recipients: 1 } : []))
+    await mountSuspended(PostDialog, { props: { modelValue: true, post, audiences: [], routes: [] } })
+    await flushPromises()
+    expect(body().textContent).toContain('Sent to 1 phone.')
+    document.body.innerHTML = ''
+    fake = fakeSupabase(table => (table === 'post_push' ? { recipients: null } : []))
+    await mountSuspended(PostDialog, { props: { modelValue: true, post, audiences: [], routes: [] } })
+    await flushPromises()
+    expect(body().textContent).toContain('published before news could send notifications')
+  })
+
+  it('lets staff turn off a pushed post\'s switch but not turn it on again', async () => {
+    operatorState(['en'])
+    fake = fakeSupabase(table => (table === 'post_push' ? { recipients: 3 } : []))
+    await mountSuspended(PostDialog, { props: { modelValue: true, post: { ...(post as object), send_push: true } as never, audiences: [], routes: [] } })
+    await flushPromises()
+    expect((byTestId('post-send-push')[0]!.querySelector('input') as HTMLInputElement).disabled).toBe(false)
+  })
+
+  it('reads no push for a new post', async () => {
+    operatorState(['en'])
+    await mountSuspended(PostDialog, { props: { modelValue: true, post: null, audiences: [], routes: [] } })
+    await flushPromises()
+    expect(fake.calls.some(c => c.table === 'post_push')).toBe(false)
+  })
 })

@@ -69,7 +69,7 @@ async function save() {
   <v-dialog v-model="open" max-width="560">
     <v-card :title="calendar ? t('schedule.calendars.edit') : t('schedule.calendars.new')">
       <v-card-text>
-        <v-text-field v-model="name" :label="t('schedule.calendars.name')" />
+        <v-text-field v-model="name" :label="t('schedule.calendars.name')" :maxlength="TEXT_MAX.name" :counter="TEXT_MAX.name" />
         <div class="text-body-2 mb-1">{{ t('schedule.calendars.weekdays') }}</div>
         <v-btn-toggle v-model="weekdays" multiple divided variant="outlined" density="comfortable" class="mb-4">
           <v-btn v-for="i in 7" :key="i" :value="i - 1">{{ t(`weekday.short.${i - 1}`) }}</v-btn>

@@ -81,8 +81,8 @@ function useExisting(id: string) {
   <v-dialog v-model="open" max-width="720" @after-enter="start">
     <v-card :title="stop ? t('stops.edit') : t('stops.new')" data-testid="stop-dialog">
       <v-card-text>
-        <I18nTextField v-model="name" :languages="op.languages.value" :label="t('stops.name')" required />
-        <I18nTextField v-model="notes" :languages="op.languages.value" :label="t('stops.notes')" textarea />
+        <I18nTextField v-model="name" :languages="op.languages.value" :label="t('stops.name')" :maxlength="TEXT_MAX.longName" required />
+        <I18nTextField v-model="notes" :languages="op.languages.value" :label="t('stops.notes')" :maxlength="TEXT_MAX.note" textarea />
         <div class="text-body-2 mb-2">{{ point ? t('stops.placeMoved') : t('stops.placeHint') }}</div>
         <StopMap ref="map" v-model:point="point" :stops="mapStops" placing height="320px" />
         <v-alert v-if="nearby.length > 0" type="warning" variant="tonal" class="mt-3" data-testid="nearby-warning">

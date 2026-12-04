@@ -9,6 +9,7 @@
 // nothing is saved and the dialog stays open with what was typed.
 import type { Database, Json } from '~/types/database.types'
 import type { NotBeforeError, PlannedStop, StopTimeError } from '~/utils/liveTrip'
+import type { PerParentKey } from '~/utils/limits'
 
 type T = Database['public']['Tables']
 export type LiveTripRow = Pick<T['trip_instance']['Row'], 'id' | 'service_date' | 'title' | 'vehicle_id' | 'route_id' | 'visible_until' | 'not_before' | 'status'>
@@ -202,11 +203,22 @@ const notBeforeIso = computed(() => plannedInstant(notBefore.value ?? '', servic
 const notBeforeErr = computed<NotBeforeError | null>(() =>
   notBeforeError(notBeforeIso.value, liveTripEnd(plannedRows.value, serviceDate.value, tz.value, visibleUntilIso.value)))
 
+// The server takes at most 200 stops and 50 audiences per live trip.
+const chosenAudiences = computed(() => Object.values(audienceForm.value).filter(a => a.on).length)
+const tooManyStops = computed(() => stopRows.value.length > LIST_MAX.stopsPerLiveTrip)
+const tooManyAudiences = computed(() => chosenAudiences.value > LIST_MAX.audiencesPerLiveTrip)
+function capText(key: PerParentKey, n: number, over: boolean) {
+  const limit = t(`limits.perParent.${key}`, { n })
+  return over ? t('limits.reduce', { limit }) : limit
+}
+
 const valid = computed(() =>
   !!cleanI18nText(title.value)
   && !!serviceDate.value
   && (!isDriver.value || !!vehicleId.value || driverKeepsAnyVehicle.value)
   && stopRows.value.length > 0
+  && !tooManyStops.value
+  && !tooManyAudiences.value
   && stopRows.value.every(r => !!r.stopId)
   && timeErrors.value.every(e => e === null)
   && !visibleUntilError.value
@@ -279,7 +291,7 @@ const timeErrorText = (e: StopTimeError | null | undefined) => (e ? t(`live.erro
   <v-dialog v-model="open" max-width="860" scrollable>
     <v-card :title="tripId ? t('live.edit') : t('live.new')" data-testid="live-trip-dialog">
       <v-card-text>
-        <I18nTextField v-model="title" :languages="op.languages.value" :label="t('live.tripTitle')" :hint="t('live.tripTitleHint')" required />
+        <I18nTextField v-model="title" :languages="op.languages.value" :label="t('live.tripTitle')" :hint="t('live.tripTitleHint')" :maxlength="TEXT_MAX.name" required />
         <v-row dense>
           <v-col cols="12" sm="4">
             <v-text-field
@@ -345,7 +357,8 @@ const timeErrorText = (e: StopTimeError | null | undefined) => (e ? t(`live.erro
           </div>
           <span v-if="row.locked" class="text-caption text-medium-emphasis w-100 ml-8">{{ t('live.reached') }}</span>
         </div>
-        <v-btn size="small" variant="tonal" prepend-icon="mdi-plus" data-testid="live-add-stop" @click="stopRows.push(newRow())">{{ t('live.addStop') }}</v-btn>
+        <v-btn size="small" variant="tonal" prepend-icon="mdi-plus" :disabled="stopRows.length >= LIST_MAX.stopsPerLiveTrip" data-testid="live-add-stop" @click="stopRows.push(newRow())">{{ t('live.addStop') }}</v-btn>
+        <p v-if="stopRows.length >= LIST_MAX.stopsPerLiveTrip" class="text-caption mt-2" :class="tooManyStops ? 'text-error' : 'text-medium-emphasis'" data-testid="live-stops-cap">{{ capText('stops_per_live_trip', LIST_MAX.stopsPerLiveTrip, tooManyStops) }}</p>
         <p class="text-caption text-medium-emphasis mt-2">{{ t('live.newStopsLater') }}</p>
 
         <h3 class="text-subtitle-1 mt-4 mb-1">{{ t('live.audiences') }}</h3>
@@ -353,7 +366,7 @@ const timeErrorText = (e: StopTimeError | null | undefined) => (e ? t(`live.erro
           <p class="text-caption text-medium-emphasis mb-2">{{ routeId ? t('live.audiencesWithRoute') : t('live.audiencesHint') }}</p>
           <v-alert v-if="mapCapped" type="info" variant="tonal" density="compact" class="mb-2">{{ t('live.mapCapped') }}</v-alert>
           <div v-for="a in audiences.filter(x => audienceForm[x.id])" :key="a.id" class="d-flex flex-wrap align-center ga-4" data-testid="live-audience">
-            <v-checkbox v-model="audienceForm[a.id]!.on" :label="text(a.name)" density="compact" hide-details style="min-width: 220px" />
+            <v-checkbox v-model="audienceForm[a.id]!.on" :label="text(a.name)" :disabled="!audienceForm[a.id]!.on && chosenAudiences >= LIST_MAX.audiencesPerLiveTrip" density="compact" hide-details style="min-width: 220px" />
             <v-switch
               :model-value="audienceForm[a.id]!.map && !mapCapped"
               :label="t('live.canSeeMap')"
@@ -364,6 +377,7 @@ const timeErrorText = (e: StopTimeError | null | undefined) => (e ? t(`live.erro
               @update:model-value="v => (audienceForm[a.id]!.map = !!v)"
             />
           </div>
+          <p v-if="chosenAudiences >= LIST_MAX.audiencesPerLiveTrip" class="text-caption" :class="tooManyAudiences ? 'text-error' : 'text-medium-emphasis'" data-testid="live-audiences-cap">{{ capText('audiences_per_live_trip', LIST_MAX.audiencesPerLiveTrip, tooManyAudiences) }}</p>
           <p v-if="audiences.length === 0" class="text-body-2 text-medium-emphasis">{{ t('live.noAudiences') }}</p>
         </template>
         <v-alert v-else type="info" variant="tonal" density="compact">{{ t('live.driverAudiences') }}</v-alert>

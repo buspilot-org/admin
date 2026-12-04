@@ -151,7 +151,7 @@ async function deleteAudience() {
         <v-col cols="12" lg="5">
           <v-card border flat :title="t('audiences.nameCard')" class="mb-4">
             <v-card-text>
-              <I18nTextField v-model="name" :languages="op.languages.value" :label="t('audiences.name')" required />
+              <I18nTextField v-model="name" :languages="op.languages.value" :label="t('audiences.name')" :maxlength="TEXT_MAX.name" required />
             </v-card-text>
             <v-card-actions>
               <v-spacer />
