@@ -81,10 +81,49 @@ describe('sign-in page', () => {
       email: 'staff@example.com',
       options: { shouldCreateUser: false, captchaToken: 'token-1' },
     })
-    expect(turnstile.reset).toHaveBeenCalledWith('w1')
-    // On to the code step; the box is gone.
+    // On to the code step; the box is gone, no new check started for nothing.
     expect(wrapper.text()).toContain('ワンタイムコード')
     expect(turnstile.remove).toHaveBeenCalledWith('w1')
+    expect(turnstile.reset).not.toHaveBeenCalled()
+  })
+
+  it('a second press while sending does not send the same token again', async () => {
+    setSiteKey('1x00000000000000000000AA')
+    let answer: (v: unknown) => void = () => {}
+    signInWithOtp.mockReturnValue(new Promise((resolve) => {
+      answer = resolve
+    }))
+    const wrapper = await mountWithEmail()
+    options!.callback('token-1')
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await wrapper.find('form').trigger('submit')
+    expect(signInWithOtp).toHaveBeenCalledOnce()
+    answer({ data: {}, error: null })
+    await flushPromises()
+    expect(wrapper.text()).toContain('ワンタイムコード')
+  })
+
+  it('captcha on for the project but no site key in this build: tells staff to ask an administrator', async () => {
+    signInWithOtp.mockResolvedValue({ data: {}, error: { status: 400, code: 'captcha_failed', message: 'x' } })
+    const wrapper = await mountWithEmail()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('ログインの設定が完了していません')
+    expect(wrapper.find('input[name="email"]').exists()).toBe(true)
+  })
+
+  it('a check that fails shows a plain message until it passes', async () => {
+    setSiteKey('1x00000000000000000000AA')
+    const wrapper = await mountWithEmail()
+    options!['error-callback']()
+    await flushPromises()
+    expect(wrapper.text()).toContain('ページを再読み込みしてください')
+    expect(sendButton(wrapper).attributes('disabled')).toBeDefined()
+    options!.callback('token-2')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('ページを再読み込みしてください')
+    expect(sendButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 
   it('an expired token disables sending again', async () => {

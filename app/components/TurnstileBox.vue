@@ -23,12 +23,22 @@ onMounted(async () => {
     if (unmounted || !box.value) return
     widgetId = turnstile.render(box.value, {
       'sitekey': props.siteKey,
-      'callback': token => emit('token', token),
+      'callback': (token) => {
+        failed.value = false
+        emit('token', token)
+      },
       'expired-callback': () => emit('token', null),
-      'error-callback': () => emit('token', null),
+      // Cloudflare retries on its own; until then, say what to do in plain
+      // words rather than leave only Cloudflare's error code.
+      'error-callback': () => {
+        failed.value = true
+        emit('token', null)
+      },
       'theme': theme.global.current.value.dark ? 'dark' : 'light',
       'language': locale.value,
       'size': 'flexible',
+      // The form is never posted; the page passes the token itself.
+      'response-field': false,
     })
   }
   catch {

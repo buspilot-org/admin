@@ -23,22 +23,31 @@ const captchaToken = ref<string | null>(null)
 const canSend = computed(() => emailValid.value && (!siteKey || !!captchaToken.value))
 
 async function sendCode() {
-  if (!canSend.value) return
+  if (!canSend.value || busy.value) return
   busy.value = true
   error.value = null
+  // A token works only once: take it now, so a second press (Enter while
+  // busy) cannot send it again.
+  const token = captchaToken.value ?? undefined
+  captchaToken.value = null
   const { error: err } = await supabase.auth.signInWithOtp({
     email: email.value.trim(),
-    options: { shouldCreateUser: false, captchaToken: captchaToken.value ?? undefined },
+    options: { shouldCreateUser: false, captchaToken: token },
   })
   busy.value = false
-  // A token works only once: start a new check for the next request.
-  captcha.value?.reset()
+  // Staying on this step: start a new check for the next request.
+  if (err) captcha.value?.reset()
+  // Supabase checks the captcha before it looks up the address, so this
+  // message does not tell whether an account exists. Without a site key,
+  // captcha is on for the project but this build has none: staff cannot fix
+  // that themselves.
   if (isCaptchaError(err)) {
-    error.value = t('auth.captchaFailed')
+    error.value = t(siteKey ? 'auth.captchaFailed' : 'auth.captchaNotSetUp')
     return
   }
   // Do not tell whether an account exists: the same message either way,
-  // except for rate limits, which the user can act on.
+  // except for rate limits and the captcha (above), which do not depend on
+  // the address and which the user can act on.
   if (err && err.status === 429) {
     error.value = t('auth.rateLimited')
     return

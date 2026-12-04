@@ -16,6 +16,7 @@ export interface TurnstileApi {
     'theme': 'light' | 'dark'
     'language': string
     'size': 'flexible'
+    'response-field': boolean
   }) => string | undefined
   reset: (widgetId: string) => void
   remove: (widgetId: string) => void

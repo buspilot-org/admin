@@ -164,7 +164,7 @@
       "component": "staff-sign-in",
       "caller_must_enforce": "none — P-REDIRECT-SAME-SITE",
       "provenance": "documented",
-      "source": "nuxt.config.ts redirectOptions; app/pages/login.vue:51 safeTarget"
+      "source": "nuxt.config.ts redirectOptions; app/pages/login.vue:72 safeTarget"
     },
     {
       "entry_point": "any page",
@@ -447,7 +447,7 @@
     {
       "name": "NUXT_PUBLIC_TURNSTILE_SITE_KEY",
       "default": "empty",
-      "effect": "no effect on claimed properties",
+      "effect": "narrows P-CSP-SCRIPTS",
       "discouraged": false,
       "provenance": "documented",
       "source": "README \"Configuration\""
@@ -581,9 +581,9 @@
       "property": "P-NO-ACCOUNT-HINT-IN-UI",
       "violation_symptom": "info-leak",
       "severity_tier": "correctness",
-      "conditions": "same next step for every address except rate limits",
+      "conditions": "same next step for every address except rate limits and a refused captcha",
       "provenance": "documented",
-      "source": "app/pages/login.vue comment: \"Do not tell whether an account exists: the same message either way, except for rate limits\""
+      "source": "app/pages/login.vue comment: \"Do not tell whether an account exists: the same message either way, except for rate limits and the captcha\""
     },
     {
       "property": "P-TOKEN-ONLY-TO-BUILD-ORIGINS",

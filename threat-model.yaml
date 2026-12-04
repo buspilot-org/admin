@@ -157,7 +157,7 @@ entry_points:
     caller_must_enforce: none — P-REDIRECT-SAME-SITE
     provenance:
       kind: documented
-      source: nuxt.config.ts redirectOptions; app/pages/login.vue:51 safeTarget
+      source: nuxt.config.ts redirectOptions; app/pages/login.vue:72 safeTarget
 - id: any page
   component: spa
   parameters:
@@ -559,7 +559,7 @@ contract_dimensions:
   property_id: P-REDIRECT-SAME-SITE
   provenance:
     kind: documented
-    source: app/pages/login.vue:51
+    source: app/pages/login.vue:72
 - component: staff-sign-in
   dimension: reference-lifecycle
   status: disclaimed
@@ -1270,11 +1270,11 @@ build_flags:
     source: 'README "Configuration": "Deprecated old name"'
 - name: NUXT_PUBLIC_TURNSTILE_SITE_KEY
   default: empty
-  security_relevant: false
+  security_relevant: true
   maintainer_stance: supported
   affects_properties:
   - property_id: P-CSP-SCRIPTS
-    effect: preserves
+    effect: narrows
   provenance:
     kind: documented
     source: README "Configuration"
@@ -1425,13 +1425,13 @@ properties_claimed:
   components:
   - staff-sign-in
   tier: correctness-only
-  conditions: same next step for every address except rate limits
+  conditions: same next step for every address except rate limits and a refused captcha
   violation_symptoms:
   - info-leak
   provenance:
     kind: documented
     source: 'app/pages/login.vue comment: "Do not tell whether an account exists: the same message either way, except for
-      rate limits"'
+      rate limits and the captcha"'
 - id: P-TOKEN-ONLY-TO-BUILD-ORIGINS
   kind: confidentiality
   components:
