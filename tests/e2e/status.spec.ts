@@ -4,6 +4,7 @@
 // database. Vehicles are labelled "e2e …" and removed afterwards.
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import type { EngineStatus } from '../../app/utils/systemStatus'
 import { api, E2E_LABEL_PREFIX, OPERATOR_ID, select } from './local-supabase'
 import { DRIVER_STATE, EDITOR_STATE } from './global-setup'
 
@@ -55,7 +56,7 @@ test.beforeAll(async () => {
 
 test.afterAll(cleanUp)
 
-function engineAnswer() {
+function engineAnswer(): EngineStatus {
   const visible = { status: 'visible', reason: null, public: false, audiences: 1, members: 12, followers: 3 }
   const trip = { status: 'due', reason: null, forVehicle: 'own', tripInstanceId: 't', kind: 'scheduled', routeName: { ja: '朝便A', en: 'Morning A' }, routeShortName: null, title: null, startsAt: new Date(Date.now() + 10 * 60_000).toISOString() }
   return {
