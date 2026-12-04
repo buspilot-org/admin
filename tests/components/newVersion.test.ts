@@ -1,10 +1,10 @@
 // office#80: the bar that offers a reload once a newer build is deployed.
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { VLayout } from 'vuetify/components'
 import NewVersionBar from '~/components/NewVersionBar.vue'
-import newVersionPlugin from '~/plugins/new-version.client'
+import { watchForNewVersion } from '~/plugins/new-version.client'
 
 const { reload } = vi.hoisted(() => ({ reload: vi.fn() }))
 mockNuxtImport('reloadNuxtApp', () => reload)
@@ -16,7 +16,8 @@ afterEach(() => {
 })
 
 // The plugin with its own hook registry, so the test app's Nuxt hooks (and
-// Nuxt's reload-on-navigation) are untouched.
+// Nuxt's reload-on-navigation) are untouched. Fake timers drive its checks.
+const started: Array<Record<string, (arg?: unknown) => unknown>> = []
 async function startPlugin() {
   const nuxtApp = useNuxtApp()
   const hooks: Record<string, (arg?: unknown) => unknown> = {}
@@ -29,43 +30,91 @@ async function startPlugin() {
       await hooks[name]?.(arg)
     },
   }
-  await newVersionPlugin(fake as never)
+  watchForNewVersion(fake as never)
+  started.push(hooks)
   return { hooks, called }
 }
 
-function latestJson(body: unknown, ok = true) {
-  const fetch = vi.fn(async () => ({ ok, json: async () => body }))
+function latestJson(body: unknown) {
+  const fetch = vi.fn(async () => ({ ok: true, json: async () => body }))
   vi.stubGlobal('fetch', fetch)
   return fetch
 }
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0))
+const current = () => useRuntimeConfig().app.buildId
+const TEN_MINUTES = 600_000
 
 describe('new-version plugin', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(async () => {
+    // The hook ends each plugin's interval and listener.
+    for (const hooks of started.splice(0)) await hooks['app:manifest:update']?.()
+    useNewVersion().value = false
+    vi.useRealTimers()
+  })
+
   it('marks a new version when Nuxt finds a newer build', async () => {
+    latestJson({ id: current() })
     const { hooks } = await startPlugin()
     expect(useNewVersion().value).toBe(false)
     await hooks['app:manifest:update']?.({ id: 'next', timestamp: 1 })
     expect(useNewVersion().value).toBe(true)
   })
 
+  it('checks latest.json every 10 minutes and stops once a newer build is there', async () => {
+    const fetch = latestJson({ id: current(), timestamp: 1 })
+    const { called } = await startPlugin()
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES - 1)
+    expect(fetch).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toMatch(/\/_nuxt\/builds\/latest\.json\?\d+$/)
+    expect(useNewVersion().value).toBe(false)
+
+    // A deploy: no builds/meta file needed, only the id.
+    fetch.mockImplementation(async () => ({ ok: true, json: async () => ({ id: 'next-build', timestamp: 5 }) }))
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES)
+    expect(called).toEqual([{ id: 'next-build', timestamp: 5 }])
+    expect(useNewVersion().value).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(3 * TEN_MINUTES)
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('checks when the tab comes back into view, at most once a minute', async () => {
+    const fetch = latestJson({ id: current() })
+    await startPlugin()
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(fetch).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(61_000)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+
   it('checks latest.json at once after a chunk fails to load', async () => {
     const fetch = latestJson({ id: 'next-build', timestamp: 5 })
     const { hooks, called } = await startPlugin()
     hooks['app:chunkError']?.({ error: new TypeError('Failed to fetch dynamically imported module') })
-    await flush()
+    await vi.advanceTimersByTimeAsync(0)
     expect(fetch).toHaveBeenCalledOnce()
-    expect(String((fetch.mock.calls[0] as unknown[])[0])).toMatch(/\/_nuxt\/builds\/latest\.json\?\d+$/)
     expect(called).toEqual([{ id: 'next-build', timestamp: 5 }])
     expect(useNewVersion().value).toBe(true)
+
+    // Already showing: no more requests.
+    hooks['app:chunkError']?.({ error: new Error('again') })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetch).toHaveBeenCalledOnce()
   })
 
   it('does not claim a new version when the chunk failed for another reason', async () => {
     // Same build still deployed (a network hiccup).
-    latestJson({ id: useRuntimeConfig().app.buildId, timestamp: 5 })
+    latestJson({ id: current(), timestamp: 5 })
     let { hooks } = await startPlugin()
     hooks['app:chunkError']?.({ error: new Error('x') })
-    await flush()
+    await vi.advanceTimersByTimeAsync(0)
     expect(useNewVersion().value).toBe(false)
 
     // Offline.
@@ -74,7 +123,7 @@ describe('new-version plugin', () => {
     }))
     ;({ hooks } = await startPlugin())
     hooks['app:chunkError']?.({ error: new Error('x') })
-    await flush()
+    await vi.advanceTimersByTimeAsync(0)
     expect(useNewVersion().value).toBe(false)
 
     // The single-page fallback's index.html instead of JSON.
@@ -83,7 +132,7 @@ describe('new-version plugin', () => {
     } })))
     ;({ hooks } = await startPlugin())
     hooks['app:chunkError']?.({ error: new Error('x') })
-    await flush()
+    await vi.advanceTimersByTimeAsync(0)
     expect(useNewVersion().value).toBe(false)
   })
 })
@@ -103,7 +152,7 @@ describe('NewVersionBar', () => {
     await nextTick()
     const bar = wrapper.find('[data-testid="new-version-bar"]')
     expect(bar.exists()).toBe(true)
-    expect(bar.attributes('role')).toBe('status')
+    expect(wrapper.find('[role="status"] [data-testid="new-version-bar"]').exists()).toBe(true)
     expect(bar.text()).toContain('A new version of Office is available.')
     expect(reload).not.toHaveBeenCalled()
     await wrapper.find('[data-testid="new-version-reload"]').trigger('click')

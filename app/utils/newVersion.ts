@@ -1,10 +1,6 @@
-// A newer Office build is deployed (office#80). Nuxt compares the running
-// build with builds/latest.json every few minutes and calls the
-// app:manifest:update hook when they differ; plugins/new-version.client.ts
-// then shows the bar (components/NewVersionBar.vue).
-
-/** Minutes between Nuxt's checks for a newer build (experimental.checkOutdatedBuildInterval in nuxt.config.ts). */
-export const BUILD_CHECK_MINUTES = 10
+// A newer Office build is deployed (office#80): plugins/new-version.client.ts
+// compares the running build with builds/latest.json and then shows the bar
+// (components/NewVersionBar.vue).
 
 /** Where Nuxt publishes the id of the latest build, with a query that skips every cache. */
 export function latestBuildUrl(baseURL: string, buildAssetsDir: string, now = Date.now()): string {
