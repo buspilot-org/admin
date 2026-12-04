@@ -623,6 +623,26 @@ isOneToOne: false
       referencedColumns: ["operator_id","id"]
     }
                   ]
+                },"post_push": {
+                  Row: {
+                    "claimed_at": string,"post_id": string,"recipients": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "claimed_at"?: string,"post_id": string,"recipients"?: number | null
+                  }
+                  Update: {
+                    "claimed_at"?: string,"post_id"?: string,"recipients"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "post_push_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: true
+      referencedRelation: "post"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"print_sheet": {
                   Row: {
                     "code": string,"created_at": string,"created_by": string | null,"id": string,"label": string | null,"operator_id": string,"route_id": string | null,"stop_id": string | null

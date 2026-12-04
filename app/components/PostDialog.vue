@@ -31,6 +31,11 @@ const sendPush = ref(false)
 const category = ref<PostCategory>('general')
 const delayMinutes = ref('10')
 const busy = ref(false)
+// The engine pushes a post once (server#136): once it took the post, the
+// switch changes nothing. Recipients is null for posts published before
+// pushes existed (none sent).
+const pushed = ref<{ recipients: number | null } | null>(null)
+let pushLoad = 0
 
 watch(open, (isOpen) => {
   if (!isOpen) return
@@ -45,7 +50,21 @@ watch(open, (isOpen) => {
   expiresAt.value = toLocalInput(p?.expires_at ?? null, tz)
   sendPush.value = p?.send_push ?? false
   category.value = p?.category ?? 'general'
+  pushed.value = null
+  if (p) void loadPush(p.id)
 }, { immediate: true })
+
+async function loadPush(postId: string) {
+  const load = ++pushLoad
+  const { data } = await supabase.from('post_push').select('recipients').eq('post_id', postId).maybeSingle()
+  // Without the row (or if it cannot be read) the switch works as before.
+  if (load === pushLoad && open.value && props.post?.id === postId) pushed.value = data
+}
+const pushHint = computed(() => {
+  if (!pushed.value) return t('news.sendPushHint')
+  const n = pushed.value.recipients
+  return n === null ? t('news.pushBeforeFeature') : t('news.pushSent', { n }, n)
+})
 
 const categoryItems = computed(() => POST_CATEGORIES.map(c => ({ value: c, title: t(`news.categories.${c}`), props: { prependIcon: POST_CATEGORY_ICON[c] } })))
 
@@ -165,7 +184,7 @@ async function save() {
             <v-text-field v-model="expiresAt" type="datetime-local" :label="t('news.expires')" :error-messages="expiryError ? [expiryError] : []" clearable />
           </v-col>
         </v-row>
-        <v-switch v-model="sendPush" color="primary" :label="t('news.sendPush')" :hint="t('news.sendPushHint')" persistent-hint />
+        <v-switch v-model="sendPush" color="primary" :label="t('news.sendPush')" :hint="pushHint" :disabled="!!pushed" persistent-hint data-testid="post-send-push" />
       </v-card-text>
       <v-card-actions>
         <v-spacer />
