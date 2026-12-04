@@ -1087,14 +1087,14 @@ isOneToOne: false
                   ]
                 },"staff_role": {
                   Row: {
-                    "created_at": string,"display_name": string | null,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"seen_at": string | null,"user_id": string
+                    "can_book": boolean,"created_at": string,"display_name": string | null,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"seen_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"seen_at"?: string | null,"user_id": string
+                    "can_book"?: boolean,"created_at"?: string,"display_name"?: string | null,"operator_id": string,"role": Database["public"]['Enums']["staff_role_kind"],"seen_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string | null,"operator_id"?: string,"role"?: Database["public"]['Enums']["staff_role_kind"],"seen_at"?: string | null,"user_id"?: string
+                    "can_book"?: boolean,"created_at"?: string,"display_name"?: string | null,"operator_id"?: string,"role"?: Database["public"]['Enums']["staff_role_kind"],"seen_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1565,6 +1565,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"vehicle_booking": {
+                  Row: {
+                    "cancelled_at": string | null,"cancelled_by": string | null,"contact": string | null,"created_at": string,"created_by": string | null,"driver_id": string | null,"during": unknown,"ends_at": string,"id": string,"kind": Database["public"]['Enums']["vehicle_booking_kind"],"log_fuel_litres": number | null,"log_km": number | null,"log_notes": string | null,"logged_at": string | null,"logged_by": string | null,"operator_id": string,"purpose": string,"starts_at": string,"updated_at": string,"vehicle_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"contact"?: string | null,"created_at"?: string,"created_by"?: string | null,"driver_id"?: string | null,"during"?: never,"ends_at": string,"id"?: string,"kind"?: Database["public"]['Enums']["vehicle_booking_kind"],"log_fuel_litres"?: number | null,"log_km"?: number | null,"log_notes"?: string | null,"logged_at"?: string | null,"logged_by"?: string | null,"operator_id": string,"purpose": string,"starts_at": string,"updated_at"?: string,"vehicle_id": string
+                  }
+                  Update: {
+                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"contact"?: string | null,"created_at"?: string,"created_by"?: string | null,"driver_id"?: string | null,"during"?: never,"ends_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["vehicle_booking_kind"],"log_fuel_litres"?: number | null,"log_km"?: number | null,"log_notes"?: string | null,"logged_at"?: string | null,"logged_by"?: string | null,"operator_id"?: string,"purpose"?: string,"starts_at"?: string,"updated_at"?: string,"vehicle_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vehicle_booking_operator_id_driver_id_fkey"
+      columns: ["operator_id","driver_id"]
+isOneToOne: false
+      referencedRelation: "staff_role"
+      referencedColumns: ["operator_id","user_id"]
+    },{
+      foreignKeyName: "vehicle_booking_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vehicle_booking_operator_id_vehicle_id_fkey"
+      columns: ["operator_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicle"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
                 },"vehicle_credential": {
                   Row: {
                     "created_at": string,"id": string,"label": string | null,"last_used_at": string | null,"operator_id": string,"revoked_at": string | null,"token_hash": string,"vehicle_id": string
@@ -1843,6 +1875,9 @@ isOneToOne: false
 "join_shift":
 { Args: { "p_shift_id": string }; Returns: Json
                            },
+"log_vehicle_booking":
+{ Args: { "p_booking_id": string,"p_fuel_litres": number,"p_km": number,"p_notes": string }; Returns: undefined
+                           },
 "list_staff":
 { Args: { "p_operator_id": string }; Returns: {
               "added_at": string,"can_rename": boolean | null,"display_name": string | null,"email": string | null,"is_me": boolean,"role": Database["public"]['Enums']["staff_role_kind"],"signed_in": boolean | null,"user_id": string
@@ -1931,7 +1966,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "alert_kind": "approaching"|"passed"|"delayed"|"cancelled","alert_trigger": "minutes"|"stops","boarding_event_kind": "boarded"|"alighted"|"on_board_at_trip_end","calendar_exception_type": "added"|"removed","checklist_item_kind": "yes_no"|"number"|"text"|"choice"|"photo","checklist_moment": "shift_start"|"shift_end"|"before_trip","crew_role": "driver"|"assistant","device_platform": "ios"|"android"|"web","follow_notice_kind": "ended"|"narrowed","follow_notice_reason": "stop_removed"|"trip_removed"|"trip_skips_stop"|"routes_gone"|"route_removed"|"no_access","follow_schedule": "service_days"|"weekdays"|"once","follow_scope": "stop"|"routes"|"trip"|"live_trip"|"audience","gtfs_source_status": "new"|"ok"|"failed"|"held"|"gone"|"excluded","gtfs_version_status": "received"|"rejected"|"duplicate"|"staged"|"active"|"superseded"|"withdrawn","post_category": "cancellation"|"delay"|"general"|"event","route_recording_status": "recording"|"review"|"converted"|"discarded","route_visibility": "public"|"invited_map"|"invited_eta","shape_source": "recording"|"drawn"|"import","shift_ended_how": "by_hand"|"automatic"|"takeover","staff_role_kind": "owner"|"editor"|"driver","stop_event_state": "upcoming"|"approaching"|"arrived"|"departed"|"passed","trip_instance_kind": "scheduled"|"live","trip_instance_status": "planned"|"active"|"completed"|"cancelled","trip_started_by": "schedule"|"driver","vehicle_event_type": "tag_seen"|"tag_gone"|"tags_on_board"|"device_health"
+            "alert_kind": "approaching"|"passed"|"delayed"|"cancelled","alert_trigger": "minutes"|"stops","boarding_event_kind": "boarded"|"alighted"|"on_board_at_trip_end","calendar_exception_type": "added"|"removed","checklist_item_kind": "yes_no"|"number"|"text"|"choice"|"photo","checklist_moment": "shift_start"|"shift_end"|"before_trip","crew_role": "driver"|"assistant","device_platform": "ios"|"android"|"web","follow_notice_kind": "ended"|"narrowed","follow_notice_reason": "stop_removed"|"trip_removed"|"trip_skips_stop"|"routes_gone"|"route_removed"|"no_access","follow_schedule": "service_days"|"weekdays"|"once","follow_scope": "stop"|"routes"|"trip"|"live_trip"|"audience","gtfs_source_status": "new"|"ok"|"failed"|"held"|"gone"|"excluded","gtfs_version_status": "received"|"rejected"|"duplicate"|"staged"|"active"|"superseded"|"withdrawn","post_category": "cancellation"|"delay"|"general"|"event","route_recording_status": "recording"|"review"|"converted"|"discarded","route_visibility": "public"|"invited_map"|"invited_eta","shape_source": "recording"|"drawn"|"import","shift_ended_how": "by_hand"|"automatic"|"takeover","staff_role_kind": "owner"|"editor"|"driver","stop_event_state": "upcoming"|"approaching"|"arrived"|"departed"|"passed","trip_instance_kind": "scheduled"|"live","trip_instance_status": "planned"|"active"|"completed"|"cancelled","trip_started_by": "schedule"|"driver","vehicle_booking_kind": "booking"|"block","vehicle_event_type": "tag_seen"|"tag_gone"|"tags_on_board"|"device_health"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2047,7 +2082,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "alert_kind": ["approaching", "passed", "delayed", "cancelled"],"alert_trigger": ["minutes", "stops"],"boarding_event_kind": ["boarded", "alighted", "on_board_at_trip_end"],"calendar_exception_type": ["added", "removed"],"checklist_item_kind": ["yes_no", "number", "text", "choice", "photo"],"checklist_moment": ["shift_start", "shift_end", "before_trip"],"crew_role": ["driver", "assistant"],"device_platform": ["ios", "android", "web"],"follow_notice_kind": ["ended", "narrowed"],"follow_notice_reason": ["stop_removed", "trip_removed", "trip_skips_stop", "routes_gone", "route_removed", "no_access"],"follow_schedule": ["service_days", "weekdays", "once"],"follow_scope": ["stop", "routes", "trip", "live_trip", "audience"],"gtfs_source_status": ["new", "ok", "failed", "held", "gone", "excluded"],"gtfs_version_status": ["received", "rejected", "duplicate", "staged", "active", "superseded", "withdrawn"],"post_category": ["cancellation", "delay", "general", "event"],"route_recording_status": ["recording", "review", "converted", "discarded"],"route_visibility": ["public", "invited_map", "invited_eta"],"shape_source": ["recording", "drawn", "import"],"shift_ended_how": ["by_hand", "automatic", "takeover"],"staff_role_kind": ["owner", "editor", "driver"],"stop_event_state": ["upcoming", "approaching", "arrived", "departed", "passed"],"trip_instance_kind": ["scheduled", "live"],"trip_instance_status": ["planned", "active", "completed", "cancelled"],"trip_started_by": ["schedule", "driver"],"vehicle_event_type": ["tag_seen", "tag_gone", "tags_on_board", "device_health"]
+            "alert_kind": ["approaching", "passed", "delayed", "cancelled"],"alert_trigger": ["minutes", "stops"],"boarding_event_kind": ["boarded", "alighted", "on_board_at_trip_end"],"calendar_exception_type": ["added", "removed"],"checklist_item_kind": ["yes_no", "number", "text", "choice", "photo"],"checklist_moment": ["shift_start", "shift_end", "before_trip"],"crew_role": ["driver", "assistant"],"device_platform": ["ios", "android", "web"],"follow_notice_kind": ["ended", "narrowed"],"follow_notice_reason": ["stop_removed", "trip_removed", "trip_skips_stop", "routes_gone", "route_removed", "no_access"],"follow_schedule": ["service_days", "weekdays", "once"],"follow_scope": ["stop", "routes", "trip", "live_trip", "audience"],"gtfs_source_status": ["new", "ok", "failed", "held", "gone", "excluded"],"gtfs_version_status": ["received", "rejected", "duplicate", "staged", "active", "superseded", "withdrawn"],"post_category": ["cancellation", "delay", "general", "event"],"route_recording_status": ["recording", "review", "converted", "discarded"],"route_visibility": ["public", "invited_map", "invited_eta"],"shape_source": ["recording", "drawn", "import"],"shift_ended_how": ["by_hand", "automatic", "takeover"],"staff_role_kind": ["owner", "editor", "driver"],"stop_event_state": ["upcoming", "approaching", "arrived", "departed", "passed"],"trip_instance_kind": ["scheduled", "live"],"trip_instance_status": ["planned", "active", "completed", "cancelled"],"trip_started_by": ["schedule", "driver"],"vehicle_booking_kind": ["booking", "block"],"vehicle_event_type": ["tag_seen", "tag_gone", "tags_on_board", "device_health"]
           }
         }
 } as const

@@ -214,3 +214,13 @@ export async function userIdOf(email: string): Promise<string | null> {
   const list = await api('/auth/v1/admin/users?per_page=1000')
   return (list.users as { id: string, email?: string }[]).find(u => u.email === email)?.id ?? null
 }
+
+/** Bookings and blocks whose purpose starts with the prefix (vehicle_booking, server#156). */
+export async function deleteTestBookings() {
+  await api(`/rest/v1/vehicle_booking?${like('purpose')}`, { method: 'DELETE' })
+}
+
+/** Sets the booking role of a test account (staff_role.can_book). */
+export async function setCanBook(userId: string, canBook: boolean) {
+  await api(`/rest/v1/staff_role?operator_id=eq.${OPERATOR_ID}&user_id=eq.${userId}`, { method: 'PATCH', body: JSON.stringify({ can_book: canBook }) })
+}

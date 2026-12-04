@@ -9,6 +9,8 @@ export type OperatorRow = Pick<
 
 export interface OperatorMembership {
   role: StaffRole
+  /** May book vehicles without being owner or editor (staff_role.can_book, server#156). */
+  canBook: boolean
   operator: OperatorRow
 }
 
@@ -47,6 +49,8 @@ export function useOperator() {
   const role = computed<StaffRole | null>(() => current.value?.role ?? null)
   const canEdit = computed(() => role.value === 'owner' || role.value === 'editor')
   const isOwner = computed(() => role.value === 'owner')
+  // Vehicle bookings: owners, editors and staff with can_book (private.can_book).
+  const canBook = computed(() => canEdit.value || !!current.value?.canBook)
   const languages = computed(() => operator.value?.languages ?? ['ja'])
   const timezone = computed(() => operator.value?.timezone ?? 'Asia/Tokyo')
 
@@ -54,12 +58,12 @@ export function useOperator() {
     if (!force && loadedFor.value === userId && memberships.value) return
     const { data, error } = await supabase
       .from('staff_role')
-      .select('role, operator:operator_id (id, slug, name, timezone, languages, branding, default_visibility, updated_at)')
+      .select('role, can_book, operator:operator_id (id, slug, name, timezone, languages, branding, default_visibility, updated_at)')
       .eq('user_id', userId)
     if (error) throw error
     memberships.value = (data ?? [])
       .filter(r => r.operator)
-      .map(r => ({ role: r.role, operator: r.operator as OperatorRow }))
+      .map(r => ({ role: r.role, canBook: r.can_book, operator: r.operator as OperatorRow }))
       .sort((a, b) => a.operator.slug.localeCompare(b.operator.slug))
     loadedFor.value = userId
     const stored = readStoredId()
@@ -93,6 +97,7 @@ export function useOperator() {
     role,
     canEdit,
     isOwner,
+    canBook,
     languages,
     timezone,
     load,

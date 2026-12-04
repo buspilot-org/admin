@@ -10,9 +10,13 @@ export interface NavItem {
 
 const EDITORS: StaffRole[] = ['owner', 'editor']
 
-// Drivers see today's trips only (admin-console.md, "Users and roles").
+// Drivers see today's trips and the vehicle bookings only (admin-console.md,
+// "Users and roles").
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', icon: 'mdi-calendar-today', label: 'nav.today', roles: ['owner', 'editor', 'driver'] },
+  // Who uses which vehicle when (office#86): every staff member reads the
+  // calendar; booking is checked on the page (canBook).
+  { to: '/bookings', icon: 'mdi-calendar-clock', label: 'nav.bookings', roles: ['owner', 'editor', 'driver'] },
   // Is every bus visible to riders today? (office#22)
   { to: '/status', icon: 'mdi-shield-check-outline', label: 'nav.status', roles: EDITORS },
   { to: '/routes', icon: 'mdi-map-marker-path', label: 'nav.routes', roles: EDITORS },
