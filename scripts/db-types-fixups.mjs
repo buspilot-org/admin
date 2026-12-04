@@ -1,0 +1,40 @@
+// Run by `pnpm db:types` after `supabase gen types`: corrects what the
+// generator cannot see in the schema. Each fix must apply exactly once, so a
+// schema or generator change that moves the text fails here instead of
+// silently dropping the fix.
+//
+// - Insert: route.slug, stop.slug and print_sheet.code are NOT NULL without a
+//   default, but a BEFORE INSERT trigger fills them, so Office leaves them out.
+// - Functions: set_staff_display_name takes and returns null (clears the
+//   name), and list_staff returns null for people without a name, an email
+//   or a sign-in yet. The generator types plain SQL function values as
+//   non-null.
+import { readFileSync, writeFileSync } from 'node:fs'
+
+const file = process.argv[2] ?? 'app/types/database.types.ts'
+let text = readFileSync(file, 'utf8')
+
+/** Replace `from` with `to` once, inside the block that starts at `anchor`. */
+function fix(anchor, from, to) {
+  const start = text.indexOf(anchor)
+  if (start < 0 || text.indexOf(anchor, start + 1) >= 0) throw new Error(`db-types-fixups: anchor not found once: ${anchor}`)
+  // The block ends at the next table or function.
+  const next = text.slice(start + anchor.length).search(/\n\s*(?:\},)?"[a-z_]+": ?\{|\n"[a-z_]+":\n/)
+  const end = next < 0 ? text.length : start + anchor.length + next
+  const block = text.slice(start, end)
+  const count = block.split(from).length - 1
+  if (count !== 1) throw new Error(`db-types-fixups: expected one "${from}" after ${anchor}, found ${count}`)
+  text = text.slice(0, start) + block.replace(from, to) + text.slice(end)
+}
+
+fix('"route": {', '"slug": string,"sort_order"?', '"slug"?: string,"sort_order"?')
+fix('"stop": {', '"slug": string,"updated_at"?', '"slug"?: string,"updated_at"?')
+fix('"print_sheet": {', 'Insert: {\n                    "code": string,', 'Insert: {\n                    "code"?: string,')
+fix('"set_staff_display_name":', '"p_display_name": string,', '"p_display_name": string | null,')
+fix('"set_staff_display_name":', 'Returns: string\n', 'Returns: string | null\n')
+fix('"list_staff":', '"can_rename": boolean,', '"can_rename": boolean | null,')
+fix('"list_staff":', '"display_name": string,', '"display_name": string | null,')
+fix('"list_staff":', '"email": string,', '"email": string | null,')
+fix('"list_staff":', '"signed_in": boolean,', '"signed_in": boolean | null,')
+
+writeFileSync(file, text)

@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "alert_delivery": {
                   Row: {
-                    "created_at": string,"id": string,"kind": Database["public"]['Enums']["alert_kind"],"operator_id": string,"result": string | null,"sent_at": string | null,"service_date": string | null,"stop_sequence": number,"subscription_id": string,"trip_id": string | null,"trip_instance_id": string | null
+                    "created_at": string,"id": string,"kind": Database["public"]['Enums']["alert_kind"],"operator_id": string,"result": string | null,"run": number,"sent_at": string | null,"service_date": string | null,"stop_sequence": number,"subscription_id": string,"trip_id": string | null,"trip_instance_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["alert_kind"],"operator_id": string,"result"?: string | null,"sent_at"?: string | null,"service_date"?: string | null,"stop_sequence": number,"subscription_id": string,"trip_id"?: string | null,"trip_instance_id"?: string | null
+                    "created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["alert_kind"],"operator_id": string,"result"?: string | null,"run"?: number,"sent_at"?: string | null,"service_date"?: string | null,"stop_sequence": number,"subscription_id": string,"trip_id"?: string | null,"trip_instance_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["alert_kind"],"operator_id"?: string,"result"?: string | null,"sent_at"?: string | null,"service_date"?: string | null,"stop_sequence"?: number,"subscription_id"?: string,"trip_id"?: string | null,"trip_instance_id"?: string | null
+                    "created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["alert_kind"],"operator_id"?: string,"result"?: string | null,"run"?: number,"sent_at"?: string | null,"service_date"?: string | null,"stop_sequence"?: number,"subscription_id"?: string,"trip_id"?: string | null,"trip_instance_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -48,6 +48,20 @@ isOneToOne: false
       referencedRelation: "trip"
       referencedColumns: ["operator_id","id"]
     }
+                  ]
+                },"app_version_policy": {
+                  Row: {
+                    "app": string,"latest_build": number,"min_build": number,"note": string | null,"platform": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app": string,"latest_build"?: number,"min_build": number,"note"?: string | null,"platform": string
+                  }
+                  Update: {
+                    "app"?: string,"latest_build"?: number,"min_build"?: number,"note"?: string | null,"platform"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"audience": {
                   Row: {
@@ -317,14 +331,14 @@ isOneToOne: false
                   ]
                 },"follow_notice": {
                   Row: {
-                    "created_at": string,"device_id": string,"id": string,"kind": Database["public"]['Enums']["follow_notice_kind"],"nearby_stop_id": string | null,"nearby_stop_name": Json | null,"operator_id": string,"pushed_at": string | null,"read_at": string | null,"reason": Database["public"]['Enums']["follow_notice_reason"],"route_ids": (string)[],"route_names": NonNullable<Json>,"scope": Database["public"]['Enums']["follow_scope"],"stop_id": string,"stop_name": Json | null,"subscription_id": string,"trip_id": string | null,"trip_instance_id": string | null,"trip_start_time": number | null,"trip_stop_time": number | null
+                    "audience_id": string | null,"audience_name": Json | null,"created_at": string,"device_id": string,"id": string,"kind": Database["public"]['Enums']["follow_notice_kind"],"nearby_stop_id": string | null,"nearby_stop_name": Json | null,"operator_id": string,"pushed_at": string | null,"read_at": string | null,"reason": Database["public"]['Enums']["follow_notice_reason"],"route_ids": (string)[],"route_names": NonNullable<Json>,"scope": Database["public"]['Enums']["follow_scope"],"stop_id": string,"stop_name": Json | null,"subscription_id": string,"trip_id": string | null,"trip_instance_id": string | null,"trip_start_time": number | null,"trip_stop_time": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"device_id": string,"id"?: string,"kind": Database["public"]['Enums']["follow_notice_kind"],"nearby_stop_id"?: string | null,"nearby_stop_name"?: Json | null,"operator_id": string,"pushed_at"?: string | null,"read_at"?: string | null,"reason": Database["public"]['Enums']["follow_notice_reason"],"route_ids"?: (string)[],"route_names"?: NonNullable<Json>,"scope": Database["public"]['Enums']["follow_scope"],"stop_id": string,"stop_name"?: Json | null,"subscription_id": string,"trip_id"?: string | null,"trip_instance_id"?: string | null,"trip_start_time"?: number | null,"trip_stop_time"?: number | null
+                    "audience_id"?: string | null,"audience_name"?: Json | null,"created_at"?: string,"device_id": string,"id"?: string,"kind": Database["public"]['Enums']["follow_notice_kind"],"nearby_stop_id"?: string | null,"nearby_stop_name"?: Json | null,"operator_id": string,"pushed_at"?: string | null,"read_at"?: string | null,"reason": Database["public"]['Enums']["follow_notice_reason"],"route_ids"?: (string)[],"route_names"?: NonNullable<Json>,"scope": Database["public"]['Enums']["follow_scope"],"stop_id": string,"stop_name"?: Json | null,"subscription_id": string,"trip_id"?: string | null,"trip_instance_id"?: string | null,"trip_start_time"?: number | null,"trip_stop_time"?: number | null
                   }
                   Update: {
-                    "created_at"?: string,"device_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["follow_notice_kind"],"nearby_stop_id"?: string | null,"nearby_stop_name"?: Json | null,"operator_id"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"reason"?: Database["public"]['Enums']["follow_notice_reason"],"route_ids"?: (string)[],"route_names"?: NonNullable<Json>,"scope"?: Database["public"]['Enums']["follow_scope"],"stop_id"?: string,"stop_name"?: Json | null,"subscription_id"?: string,"trip_id"?: string | null,"trip_instance_id"?: string | null,"trip_start_time"?: number | null,"trip_stop_time"?: number | null
+                    "audience_id"?: string | null,"audience_name"?: Json | null,"created_at"?: string,"device_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["follow_notice_kind"],"nearby_stop_id"?: string | null,"nearby_stop_name"?: Json | null,"operator_id"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"reason"?: Database["public"]['Enums']["follow_notice_reason"],"route_ids"?: (string)[],"route_names"?: NonNullable<Json>,"scope"?: Database["public"]['Enums']["follow_scope"],"stop_id"?: string,"stop_name"?: Json | null,"subscription_id"?: string,"trip_id"?: string | null,"trip_instance_id"?: string | null,"trip_start_time"?: number | null,"trip_stop_time"?: number | null
                   }
                   Relationships: [
                     {
@@ -621,6 +635,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "route"
       referencedColumns: ["operator_id","id"]
+    }
+                  ]
+                },"post_delivery": {
+                  Row: {
+                    "attempted_at": string | null,"created_at": string,"device_id": string,"not_before": string | null,"post_id": string,"result": string,"sent_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempted_at"?: string | null,"created_at"?: string,"device_id": string,"not_before"?: string | null,"post_id": string,"result"?: string,"sent_at"?: string | null
+                  }
+                  Update: {
+                    "attempted_at"?: string | null,"created_at"?: string,"device_id"?: string,"not_before"?: string | null,"post_id"?: string,"result"?: string,"sent_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "post_delivery_device_id_fkey"
+      columns: ["device_id"]
+isOneToOne: false
+      referencedRelation: "device"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "post_delivery_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "post"
+      referencedColumns: ["id"]
     }
                   ]
                 },"post_push": {
@@ -1139,17 +1179,23 @@ isOneToOne: false
                   ]
                 },"subscription": {
                   Row: {
-                    "created_at": string,"device_id": string,"id": string,"muted_until": string | null,"notify_passed": boolean,"on_date": string | null,"operator_id": string,"schedule": Database["public"]['Enums']["follow_schedule"],"scope": Database["public"]['Enums']["follow_scope"],"stop_id": string,"stop_sequence": number | null,"trigger": Database["public"]['Enums']["alert_trigger"],"trigger_value": number,"trip_id": string | null,"trip_instance_id": string | null,"weekdays": number | null
+                    "audience_id": string | null,"created_at": string,"device_id": string,"id": string,"muted_until": string | null,"notify_passed": boolean,"on_date": string | null,"operator_id": string,"schedule": Database["public"]['Enums']["follow_schedule"],"scope": Database["public"]['Enums']["follow_scope"],"stop_id": string,"stop_sequence": number | null,"trigger": Database["public"]['Enums']["alert_trigger"],"trigger_value": number,"trip_id": string | null,"trip_instance_id": string | null,"weekdays": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"device_id": string,"id"?: string,"muted_until"?: string | null,"notify_passed"?: boolean,"on_date"?: string | null,"operator_id": string,"schedule"?: Database["public"]['Enums']["follow_schedule"],"scope"?: Database["public"]['Enums']["follow_scope"],"stop_id": string,"stop_sequence"?: number | null,"trigger"?: Database["public"]['Enums']["alert_trigger"],"trigger_value"?: number,"trip_id"?: string | null,"trip_instance_id"?: string | null,"weekdays"?: number | null
+                    "audience_id"?: string | null,"created_at"?: string,"device_id": string,"id"?: string,"muted_until"?: string | null,"notify_passed"?: boolean,"on_date"?: string | null,"operator_id": string,"schedule"?: Database["public"]['Enums']["follow_schedule"],"scope"?: Database["public"]['Enums']["follow_scope"],"stop_id": string,"stop_sequence"?: number | null,"trigger"?: Database["public"]['Enums']["alert_trigger"],"trigger_value"?: number,"trip_id"?: string | null,"trip_instance_id"?: string | null,"weekdays"?: number | null
                   }
                   Update: {
-                    "created_at"?: string,"device_id"?: string,"id"?: string,"muted_until"?: string | null,"notify_passed"?: boolean,"on_date"?: string | null,"operator_id"?: string,"schedule"?: Database["public"]['Enums']["follow_schedule"],"scope"?: Database["public"]['Enums']["follow_scope"],"stop_id"?: string,"stop_sequence"?: number | null,"trigger"?: Database["public"]['Enums']["alert_trigger"],"trigger_value"?: number,"trip_id"?: string | null,"trip_instance_id"?: string | null,"weekdays"?: number | null
+                    "audience_id"?: string | null,"created_at"?: string,"device_id"?: string,"id"?: string,"muted_until"?: string | null,"notify_passed"?: boolean,"on_date"?: string | null,"operator_id"?: string,"schedule"?: Database["public"]['Enums']["follow_schedule"],"scope"?: Database["public"]['Enums']["follow_scope"],"stop_id"?: string,"stop_sequence"?: number | null,"trigger"?: Database["public"]['Enums']["alert_trigger"],"trigger_value"?: number,"trip_id"?: string | null,"trip_instance_id"?: string | null,"weekdays"?: number | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "subscription_audience_fkey"
+      columns: ["operator_id","audience_id"]
+isOneToOne: false
+      referencedRelation: "audience"
+      referencedColumns: ["operator_id","id"]
+    },{
       foreignKeyName: "subscription_device_id_fkey"
       columns: ["device_id"]
 isOneToOne: false
@@ -1293,14 +1339,14 @@ isOneToOne: false
                   ]
                 },"trip_instance": {
                   Row: {
-                    "created_at": string,"ended_at": string | null,"id": string,"kind": Database["public"]['Enums']["trip_instance_kind"],"last_confirmed_stop_sequence": number | null,"not_before": string | null,"off_route_since": string | null,"operator_id": string,"pattern_id": string | null,"progress_at": string | null,"progress_m": number,"route_id": string | null,"service_date": string,"started_at": string | null,"started_by": Database["public"]['Enums']["trip_started_by"],"status": Database["public"]['Enums']["trip_instance_status"],"title": Json | null,"trip_id": string | null,"updated_at": string,"vehicle_id": string | null,"visible_until": string | null
+                    "created_at": string,"ended_at": string | null,"id": string,"kind": Database["public"]['Enums']["trip_instance_kind"],"last_confirmed_stop_sequence": number | null,"not_before": string | null,"off_route_since": string | null,"operator_id": string,"pattern_id": string | null,"progress_at": string | null,"progress_m": number,"route_id": string | null,"run": number,"service_date": string,"started_at": string | null,"started_by": Database["public"]['Enums']["trip_started_by"],"status": Database["public"]['Enums']["trip_instance_status"],"title": Json | null,"trip_id": string | null,"updated_at": string,"vehicle_id": string | null,"visible_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"ended_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["trip_instance_kind"],"last_confirmed_stop_sequence"?: number | null,"not_before"?: string | null,"off_route_since"?: string | null,"operator_id": string,"pattern_id"?: string | null,"progress_at"?: string | null,"progress_m"?: number,"route_id"?: string | null,"service_date": string,"started_at"?: string | null,"started_by"?: Database["public"]['Enums']["trip_started_by"],"status"?: Database["public"]['Enums']["trip_instance_status"],"title"?: Json | null,"trip_id"?: string | null,"updated_at"?: string,"vehicle_id"?: string | null,"visible_until"?: string | null
+                    "created_at"?: string,"ended_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["trip_instance_kind"],"last_confirmed_stop_sequence"?: number | null,"not_before"?: string | null,"off_route_since"?: string | null,"operator_id": string,"pattern_id"?: string | null,"progress_at"?: string | null,"progress_m"?: number,"route_id"?: string | null,"run"?: number,"service_date": string,"started_at"?: string | null,"started_by"?: Database["public"]['Enums']["trip_started_by"],"status"?: Database["public"]['Enums']["trip_instance_status"],"title"?: Json | null,"trip_id"?: string | null,"updated_at"?: string,"vehicle_id"?: string | null,"visible_until"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"ended_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["trip_instance_kind"],"last_confirmed_stop_sequence"?: number | null,"not_before"?: string | null,"off_route_since"?: string | null,"operator_id"?: string,"pattern_id"?: string | null,"progress_at"?: string | null,"progress_m"?: number,"route_id"?: string | null,"service_date"?: string,"started_at"?: string | null,"started_by"?: Database["public"]['Enums']["trip_started_by"],"status"?: Database["public"]['Enums']["trip_instance_status"],"title"?: Json | null,"trip_id"?: string | null,"updated_at"?: string,"vehicle_id"?: string | null,"visible_until"?: string | null
+                    "created_at"?: string,"ended_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["trip_instance_kind"],"last_confirmed_stop_sequence"?: number | null,"not_before"?: string | null,"off_route_since"?: string | null,"operator_id"?: string,"pattern_id"?: string | null,"progress_at"?: string | null,"progress_m"?: number,"route_id"?: string | null,"run"?: number,"service_date"?: string,"started_at"?: string | null,"started_by"?: Database["public"]['Enums']["trip_started_by"],"status"?: Database["public"]['Enums']["trip_instance_status"],"title"?: Json | null,"trip_id"?: string | null,"updated_at"?: string,"vehicle_id"?: string | null,"visible_until"?: string | null
                   }
                   Relationships: [
                     {
@@ -1660,14 +1706,14 @@ isOneToOne: false
                   ]
                 },"staff_trip_instance": {
                   Row: {
-                    "created_at": string,"ended_at": string | null,"id": string,"kind": Database["public"]['Enums']["trip_instance_kind"],"last_confirmed_stop_sequence": number | null,"not_before": string | null,"off_route_since": string | null,"operator_id": string,"pattern_id": string | null,"progress_at": string | null,"progress_m": number,"route_id": string | null,"service_date": string,"started_at": string | null,"started_by": Database["public"]['Enums']["trip_started_by"],"status": Database["public"]['Enums']["trip_instance_status"],"title": Json | null,"trip_id": string | null,"updated_at": string,"vehicle_id": string | null,"visible_until": string | null
+                    "created_at": string,"ended_at": string | null,"id": string,"kind": Database["public"]['Enums']["trip_instance_kind"],"last_confirmed_stop_sequence": number | null,"not_before": string | null,"off_route_since": string | null,"operator_id": string,"pattern_id": string | null,"progress_at": string | null,"progress_m": number,"route_id": string | null,"run": number,"service_date": string,"started_at": string | null,"started_by": Database["public"]['Enums']["trip_started_by"],"status": Database["public"]['Enums']["trip_instance_status"],"title": Json | null,"trip_id": string | null,"updated_at": string,"vehicle_id": string | null,"visible_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "created_at"?: string | null,"ended_at"?: string | null,"id"?: string | null,"kind"?: Database["public"]['Enums']["trip_instance_kind"] | null,"last_confirmed_stop_sequence"?: number | null,"not_before"?: string | null,"off_route_since"?: string | null,"operator_id"?: string | null,"pattern_id"?: string | null,"progress_at"?: string | null,"progress_m"?: number | null,"route_id"?: string | null,"service_date"?: string | null,"started_at"?: string | null,"started_by"?: Database["public"]['Enums']["trip_started_by"] | null,"status"?: Database["public"]['Enums']["trip_instance_status"] | null,"title"?: Json | null,"trip_id"?: string | null,"updated_at"?: string | null,"vehicle_id"?: string | null,"visible_until"?: string | null
+                           "created_at"?: string | null,"ended_at"?: string | null,"id"?: string | null,"kind"?: Database["public"]['Enums']["trip_instance_kind"] | null,"last_confirmed_stop_sequence"?: number | null,"not_before"?: string | null,"off_route_since"?: string | null,"operator_id"?: string | null,"pattern_id"?: string | null,"progress_at"?: string | null,"progress_m"?: number | null,"route_id"?: string | null,"run"?: number | null,"service_date"?: string | null,"started_at"?: string | null,"started_by"?: Database["public"]['Enums']["trip_started_by"] | null,"status"?: Database["public"]['Enums']["trip_instance_status"] | null,"title"?: Json | null,"trip_id"?: string | null,"updated_at"?: string | null,"vehicle_id"?: string | null,"visible_until"?: string | null
                          }
                         Update: {
-                           "created_at"?: string | null,"ended_at"?: string | null,"id"?: string | null,"kind"?: Database["public"]['Enums']["trip_instance_kind"] | null,"last_confirmed_stop_sequence"?: number | null,"not_before"?: string | null,"off_route_since"?: string | null,"operator_id"?: string | null,"pattern_id"?: string | null,"progress_at"?: string | null,"progress_m"?: number | null,"route_id"?: string | null,"service_date"?: string | null,"started_at"?: string | null,"started_by"?: Database["public"]['Enums']["trip_started_by"] | null,"status"?: Database["public"]['Enums']["trip_instance_status"] | null,"title"?: Json | null,"trip_id"?: string | null,"updated_at"?: string | null,"vehicle_id"?: string | null,"visible_until"?: string | null
+                           "created_at"?: string | null,"ended_at"?: string | null,"id"?: string | null,"kind"?: Database["public"]['Enums']["trip_instance_kind"] | null,"last_confirmed_stop_sequence"?: number | null,"not_before"?: string | null,"off_route_since"?: string | null,"operator_id"?: string | null,"pattern_id"?: string | null,"progress_at"?: string | null,"progress_m"?: number | null,"route_id"?: string | null,"run"?: number | null,"service_date"?: string | null,"started_at"?: string | null,"started_by"?: Database["public"]['Enums']["trip_started_by"] | null,"status"?: Database["public"]['Enums']["trip_instance_status"] | null,"title"?: Json | null,"trip_id"?: string | null,"updated_at"?: string | null,"vehicle_id"?: string | null,"visible_until"?: string | null
                          }
                         Relationships: [
                     {
@@ -1761,8 +1807,9 @@ isOneToOne: false
 { Args: { "p_shift_id": string }; Returns: Json
                            },
 "follow_stop":
-{ Args: { "p_notify_passed"?: boolean,"p_on_date"?: string,"p_route_ids"?: (string)[],"p_schedule"?: Database["public"]['Enums']["follow_schedule"],"p_scope"?: Database["public"]['Enums']["follow_scope"],"p_stop_id": string,"p_trigger"?: Database["public"]['Enums']["alert_trigger"],"p_trigger_value"?: number,"p_trip_id"?: string,"p_weekdays"?: number }; Returns: {
-              "created_at": string,
+{ Args: { "p_audience_id"?: string,"p_notify_passed"?: boolean,"p_on_date"?: string,"p_route_ids"?: (string)[],"p_schedule"?: Database["public"]['Enums']["follow_schedule"],"p_scope"?: Database["public"]['Enums']["follow_scope"],"p_stop_id": string,"p_trigger"?: Database["public"]['Enums']["alert_trigger"],"p_trigger_value"?: number,"p_trip_id"?: string,"p_weekdays"?: number }; Returns: {
+              "audience_id": string | null,
+"created_at": string,
 "device_id": string,
 "id": string,
 "muted_until": string | null,
@@ -1884,7 +1931,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "alert_kind": "approaching"|"passed"|"delayed"|"cancelled","alert_trigger": "minutes"|"stops","boarding_event_kind": "boarded"|"alighted"|"on_board_at_trip_end","calendar_exception_type": "added"|"removed","checklist_item_kind": "yes_no"|"number"|"text"|"choice"|"photo","checklist_moment": "shift_start"|"shift_end"|"before_trip","crew_role": "driver"|"assistant","device_platform": "ios"|"android"|"web","follow_notice_kind": "ended"|"narrowed","follow_notice_reason": "stop_removed"|"trip_removed"|"trip_skips_stop"|"routes_gone"|"route_removed"|"no_access","follow_schedule": "service_days"|"weekdays"|"once","follow_scope": "stop"|"routes"|"trip"|"live_trip","gtfs_source_status": "new"|"ok"|"failed"|"held"|"gone"|"excluded","gtfs_version_status": "received"|"rejected"|"duplicate"|"staged"|"active"|"superseded"|"withdrawn","post_category": "cancellation"|"delay"|"general"|"event","route_recording_status": "recording"|"review"|"converted"|"discarded","route_visibility": "public"|"invited_map"|"invited_eta","shape_source": "recording"|"drawn"|"import","shift_ended_how": "by_hand"|"automatic"|"takeover","staff_role_kind": "owner"|"editor"|"driver","stop_event_state": "upcoming"|"approaching"|"arrived"|"departed"|"passed","trip_instance_kind": "scheduled"|"live","trip_instance_status": "planned"|"active"|"completed"|"cancelled","trip_started_by": "schedule"|"driver","vehicle_event_type": "tag_seen"|"tag_gone"|"tags_on_board"|"device_health"
+            "alert_kind": "approaching"|"passed"|"delayed"|"cancelled","alert_trigger": "minutes"|"stops","boarding_event_kind": "boarded"|"alighted"|"on_board_at_trip_end","calendar_exception_type": "added"|"removed","checklist_item_kind": "yes_no"|"number"|"text"|"choice"|"photo","checklist_moment": "shift_start"|"shift_end"|"before_trip","crew_role": "driver"|"assistant","device_platform": "ios"|"android"|"web","follow_notice_kind": "ended"|"narrowed","follow_notice_reason": "stop_removed"|"trip_removed"|"trip_skips_stop"|"routes_gone"|"route_removed"|"no_access","follow_schedule": "service_days"|"weekdays"|"once","follow_scope": "stop"|"routes"|"trip"|"live_trip"|"audience","gtfs_source_status": "new"|"ok"|"failed"|"held"|"gone"|"excluded","gtfs_version_status": "received"|"rejected"|"duplicate"|"staged"|"active"|"superseded"|"withdrawn","post_category": "cancellation"|"delay"|"general"|"event","route_recording_status": "recording"|"review"|"converted"|"discarded","route_visibility": "public"|"invited_map"|"invited_eta","shape_source": "recording"|"drawn"|"import","shift_ended_how": "by_hand"|"automatic"|"takeover","staff_role_kind": "owner"|"editor"|"driver","stop_event_state": "upcoming"|"approaching"|"arrived"|"departed"|"passed","trip_instance_kind": "scheduled"|"live","trip_instance_status": "planned"|"active"|"completed"|"cancelled","trip_started_by": "schedule"|"driver","vehicle_event_type": "tag_seen"|"tag_gone"|"tags_on_board"|"device_health"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2000,7 +2047,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "alert_kind": ["approaching", "passed", "delayed", "cancelled"],"alert_trigger": ["minutes", "stops"],"boarding_event_kind": ["boarded", "alighted", "on_board_at_trip_end"],"calendar_exception_type": ["added", "removed"],"checklist_item_kind": ["yes_no", "number", "text", "choice", "photo"],"checklist_moment": ["shift_start", "shift_end", "before_trip"],"crew_role": ["driver", "assistant"],"device_platform": ["ios", "android", "web"],"follow_notice_kind": ["ended", "narrowed"],"follow_notice_reason": ["stop_removed", "trip_removed", "trip_skips_stop", "routes_gone", "route_removed", "no_access"],"follow_schedule": ["service_days", "weekdays", "once"],"follow_scope": ["stop", "routes", "trip", "live_trip"],"gtfs_source_status": ["new", "ok", "failed", "held", "gone", "excluded"],"gtfs_version_status": ["received", "rejected", "duplicate", "staged", "active", "superseded", "withdrawn"],"post_category": ["cancellation", "delay", "general", "event"],"route_recording_status": ["recording", "review", "converted", "discarded"],"route_visibility": ["public", "invited_map", "invited_eta"],"shape_source": ["recording", "drawn", "import"],"shift_ended_how": ["by_hand", "automatic", "takeover"],"staff_role_kind": ["owner", "editor", "driver"],"stop_event_state": ["upcoming", "approaching", "arrived", "departed", "passed"],"trip_instance_kind": ["scheduled", "live"],"trip_instance_status": ["planned", "active", "completed", "cancelled"],"trip_started_by": ["schedule", "driver"],"vehicle_event_type": ["tag_seen", "tag_gone", "tags_on_board", "device_health"]
+            "alert_kind": ["approaching", "passed", "delayed", "cancelled"],"alert_trigger": ["minutes", "stops"],"boarding_event_kind": ["boarded", "alighted", "on_board_at_trip_end"],"calendar_exception_type": ["added", "removed"],"checklist_item_kind": ["yes_no", "number", "text", "choice", "photo"],"checklist_moment": ["shift_start", "shift_end", "before_trip"],"crew_role": ["driver", "assistant"],"device_platform": ["ios", "android", "web"],"follow_notice_kind": ["ended", "narrowed"],"follow_notice_reason": ["stop_removed", "trip_removed", "trip_skips_stop", "routes_gone", "route_removed", "no_access"],"follow_schedule": ["service_days", "weekdays", "once"],"follow_scope": ["stop", "routes", "trip", "live_trip", "audience"],"gtfs_source_status": ["new", "ok", "failed", "held", "gone", "excluded"],"gtfs_version_status": ["received", "rejected", "duplicate", "staged", "active", "superseded", "withdrawn"],"post_category": ["cancellation", "delay", "general", "event"],"route_recording_status": ["recording", "review", "converted", "discarded"],"route_visibility": ["public", "invited_map", "invited_eta"],"shape_source": ["recording", "drawn", "import"],"shift_ended_how": ["by_hand", "automatic", "takeover"],"staff_role_kind": ["owner", "editor", "driver"],"stop_event_state": ["upcoming", "approaching", "arrived", "departed", "passed"],"trip_instance_kind": ["scheduled", "live"],"trip_instance_status": ["planned", "active", "completed", "cancelled"],"trip_started_by": ["schedule", "driver"],"vehicle_event_type": ["tag_seen", "tag_gone", "tags_on_board", "device_health"]
           }
         }
 } as const

@@ -10,7 +10,8 @@ export interface EngineService {
   positions: 'ok' | 'not_ready'
   database: 'ok' | 'unreachable'
   riderData: 'fresh' | 'stale' | 'not_loaded'
-  push: 'available' | 'off'
+  /** dry_run: the engine works out alerts but does not send them to phones (ALERTS_DRY_RUN). */
+  push: 'available' | 'off' | 'dry_run'
 }
 
 export interface EngineVehicle {
@@ -79,7 +80,7 @@ export interface VehicleRow {
 }
 
 /** What Buspilot itself says, worst first; empty: working normally. */
-export type ServiceProblem = 'unreachable' | 'signed_out' | 'not_ready' | 'database' | 'rider_data' | 'push'
+export type ServiceProblem = 'unreachable' | 'signed_out' | 'not_ready' | 'database' | 'rider_data' | 'push' | 'push_dry_run'
 
 /**
  * - `unreachable`: Office could not reach the engine (network, or the engine is down).
@@ -92,7 +93,8 @@ export function serviceProblems(service: EngineService | null, unreachable: bool
   if (service.positions !== 'ok') out.push('not_ready')
   if (service.database !== 'ok') out.push('database')
   if (service.riderData !== 'fresh') out.push('rider_data')
-  if (service.push !== 'available') out.push('push')
+  if (service.push === 'dry_run') out.push('push_dry_run')
+  else if (service.push !== 'available') out.push('push')
   return out
 }
 
