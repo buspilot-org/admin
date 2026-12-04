@@ -9,6 +9,7 @@
 // nothing is saved and the dialog stays open with what was typed.
 import type { Database, Json } from '~/types/database.types'
 import type { NotBeforeError, PlannedStop, StopTimeError } from '~/utils/liveTrip'
+import type { PerParentKey } from '~/utils/limits'
 
 type T = Database['public']['Tables']
 export type LiveTripRow = Pick<T['trip_instance']['Row'], 'id' | 'service_date' | 'title' | 'vehicle_id' | 'route_id' | 'visible_until' | 'not_before' | 'status'>
@@ -206,6 +207,10 @@ const notBeforeErr = computed<NotBeforeError | null>(() =>
 const chosenAudiences = computed(() => Object.values(audienceForm.value).filter(a => a.on).length)
 const tooManyStops = computed(() => stopRows.value.length > LIST_MAX.stopsPerLiveTrip)
 const tooManyAudiences = computed(() => chosenAudiences.value > LIST_MAX.audiencesPerLiveTrip)
+function capText(key: PerParentKey, n: number, over: boolean) {
+  const limit = t(`limits.perParent.${key}`, { n })
+  return over ? t('limits.reduce', { limit }) : limit
+}
 
 const valid = computed(() =>
   !!cleanI18nText(title.value)
@@ -353,7 +358,7 @@ const timeErrorText = (e: StopTimeError | null | undefined) => (e ? t(`live.erro
           <span v-if="row.locked" class="text-caption text-medium-emphasis w-100 ml-8">{{ t('live.reached') }}</span>
         </div>
         <v-btn size="small" variant="tonal" prepend-icon="mdi-plus" :disabled="stopRows.length >= LIST_MAX.stopsPerLiveTrip" data-testid="live-add-stop" @click="stopRows.push(newRow())">{{ t('live.addStop') }}</v-btn>
-        <p v-if="stopRows.length >= LIST_MAX.stopsPerLiveTrip" class="text-caption mt-2" :class="tooManyStops ? 'text-error' : 'text-medium-emphasis'" data-testid="live-stops-cap">{{ t('limits.perParent.stops_per_live_trip', { n: LIST_MAX.stopsPerLiveTrip }) }}</p>
+        <p v-if="stopRows.length >= LIST_MAX.stopsPerLiveTrip" class="text-caption mt-2" :class="tooManyStops ? 'text-error' : 'text-medium-emphasis'" data-testid="live-stops-cap">{{ capText('stops_per_live_trip', LIST_MAX.stopsPerLiveTrip, tooManyStops) }}</p>
         <p class="text-caption text-medium-emphasis mt-2">{{ t('live.newStopsLater') }}</p>
 
         <h3 class="text-subtitle-1 mt-4 mb-1">{{ t('live.audiences') }}</h3>
@@ -372,7 +377,7 @@ const timeErrorText = (e: StopTimeError | null | undefined) => (e ? t(`live.erro
               @update:model-value="v => (audienceForm[a.id]!.map = !!v)"
             />
           </div>
-          <p v-if="chosenAudiences >= LIST_MAX.audiencesPerLiveTrip" class="text-caption" :class="tooManyAudiences ? 'text-error' : 'text-medium-emphasis'" data-testid="live-audiences-cap">{{ t('limits.perParent.audiences_per_live_trip', { n: LIST_MAX.audiencesPerLiveTrip }) }}</p>
+          <p v-if="chosenAudiences >= LIST_MAX.audiencesPerLiveTrip" class="text-caption" :class="tooManyAudiences ? 'text-error' : 'text-medium-emphasis'" data-testid="live-audiences-cap">{{ capText('audiences_per_live_trip', LIST_MAX.audiencesPerLiveTrip, tooManyAudiences) }}</p>
           <p v-if="audiences.length === 0" class="text-body-2 text-medium-emphasis">{{ t('live.noAudiences') }}</p>
         </template>
         <v-alert v-else type="info" variant="tonal" density="compact">{{ t('live.driverAudiences') }}</v-alert>

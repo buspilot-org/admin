@@ -1041,9 +1041,10 @@
       "stops_per_live_trip": "1つの臨時便の停留所は{n}か所までです。",
       "audiences_per_live_trip": "1つの臨時便に選べる利用者グループは{n}件までです。",
       "items_per_checklist": "1つのチェックリストの質問は{n}件までです。",
-      "trips_per_planned_shift": "1つの乗務予定の運行は{n}件までです。"
+      "trips_per_planned_shift": "1つの乗務予定の便は{n}件までです。"
     },
     "choicesPerItem": "1つの質問の選択肢は{n}個までです。",
+    "reduce": "{limit}減らしてから保存してください。",
     "things": {
       "routes": "路線",
       "stops": "停留所",

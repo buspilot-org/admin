@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { limitMessage, limitProblem } from '../../app/utils/limits'
+import { limitMessage, limitProblem, PER_DAY, PER_OPERATOR, PER_PARENT } from '../../app/utils/limits'
 import en from '../../i18n/locales/en.json'
 import ja from '../../i18n/locales/ja.json'
 
@@ -34,8 +34,8 @@ describe('limitProblem', () => {
   })
 
   it('reads limits per parent row', () => {
-    expect(message({ code: '54000', hint: 'limit:stops_per_live_trip:200' })).toBe('A live trip can have at most 200 stops.')
-    expect(message({ code: '54000', hint: 'limit:trips_per_planned_shift:200' })).toBe('A planned shift can have at most 200 trips.')
+    expect(message({ code: '54000', hint: 'limit:stops_per_live_trip:200' })).toBe('A live trip can have at most 200 stops. Remove some, then save.')
+    expect(message({ code: '54000', hint: 'limit:items_per_checklist:100' }, tJa, 'ja')).toBe('1つのチェックリストの質問は100件までです。減らしてから保存してください。')
   })
 
   it('gives the generic message for an unknown key', () => {
@@ -61,7 +61,7 @@ describe('limitProblem', () => {
 
   it('names checklist choices and unknown size constraints plainly', () => {
     expect(message({ code: '23514', message: 'violates check constraint "checklist_item_options_size"' }))
-      .toBe('A question can have at most 50 choices, each at most 200 characters.')
+      .toBe('A question can have at most 50 choices, each at most 200 characters. Remove some, then save.')
     expect(message({ code: '23514', message: 'violates check constraint "something_new_size"' })).toBe('Some text is too long. Please shorten it.')
   })
 
@@ -72,6 +72,8 @@ describe('limitProblem', () => {
 
   it('leaves other errors alone', () => {
     expect(limitProblem({ code: '23514', message: 'violates check constraint "trip_time_order"' })).toBeNull()
+    // A name like that in the row's values (details) is not the constraint.
+    expect(limitProblem({ code: '23514', message: 'violates check constraint "trip_time_order"', details: 'Failing row contains (shoe_size).' })).toBeNull()
     expect(limitProblem({ code: '22023', message: 'invalid' })).toBeNull()
     expect(limitProblem({ code: '42501', message: 'permission denied' })).toBeNull()
     expect(limitProblem(new Error('network'))).toBeNull()
@@ -79,10 +81,10 @@ describe('limitProblem', () => {
     expect(limitProblem(null)).toBeNull()
   })
 
-  it('has a message for every thing in both languages', () => {
-    for (const messages of [en, ja]) {
-      const things = (messages as { limits: { things: Record<string, string> } }).limits.things
-      expect(Object.keys(things)).toHaveLength(22)
+  it('has a message for every key in both languages', () => {
+    for (const t of [tEn, tJa]) {
+      for (const thing of [...PER_OPERATOR, ...PER_DAY]) expect(t(`limits.things.${thing}`)).toBeTruthy()
+      for (const key of PER_PARENT) expect(t(`limits.perParent.${key}`, { n: 1 })).toBeTruthy()
     }
   })
 })

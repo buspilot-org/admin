@@ -138,9 +138,18 @@ async function save() {
       savedId.value = checklistId
     }
 
-    // 2. Items: write all in their order (new ones get their id now, kept in
-    // the draft), then delete the removed ones.
+    // 2. Items: delete the removed ones first (the server counts at most 100
+    // per checklist after each statement, so swapping one at the limit must
+    // not pass 101), then write all in their order (new ones get their id
+    // now, kept in the draft).
     for (const d of items.value) d.id ??= crypto.randomUUID()
+    const keep = new Set(items.value.map(d => d.id!))
+    const removed = [...savedItemIds.value].filter(id => !keep.has(id))
+    if (removed.length > 0) {
+      const { error } = await supabase.from('checklist_item').delete().in('id', removed)
+      if (error) throw error
+      savedItemIds.value = new Set([...savedItemIds.value].filter(id => keep.has(id)))
+    }
     const startCheck = moment.value === 'shift_start'
     const rows = items.value.map((d, i) => {
       const row = rowFromDraft(d, (i + 1) * 10)
@@ -151,13 +160,6 @@ async function save() {
     })
     const { error: itemsError } = await supabase.from('checklist_item').upsert(rows, { onConflict: 'id' })
     if (itemsError) throw itemsError
-    const keep = new Set(items.value.map(d => d.id!))
-    const removed = [...savedItemIds.value].filter(id => !keep.has(id))
-    savedItemIds.value = new Set([...savedItemIds.value, ...keep])
-    if (removed.length > 0) {
-      const { error } = await supabase.from('checklist_item').delete().in('id', removed)
-      if (error) throw error
-    }
     savedItemIds.value = keep
 
     // 3. Vehicles (none = all vehicles).
@@ -270,7 +272,7 @@ async function save() {
                 <v-btn size="small" variant="text" icon="mdi-close" :disabled="lockedItem(d) || d.options.length <= 1" :aria-label="t('common.delete')" @click="removeOption(d, o.value)" />
               </div>
               <v-btn size="small" variant="text" prepend-icon="mdi-plus" :disabled="optionsFull(d)" @click="addOption(d)">{{ t('checklists.addOption') }}</v-btn>
-              <div v-if="optionsFull(d)" class="text-caption" :class="d.options.length > LIST_MAX.choicesPerItem ? 'text-error' : 'text-medium-emphasis'">{{ t('limits.choicesPerItem', { n: LIST_MAX.choicesPerItem }) }}</div>
+              <div v-if="optionsFull(d)" class="text-caption" :class="d.options.length > LIST_MAX.choicesPerItem ? 'text-error' : 'text-medium-emphasis'">{{ d.options.length > LIST_MAX.choicesPerItem ? t('limits.reduce', { limit: t('limits.choicesPerItem', { n: LIST_MAX.choicesPerItem }) }) : t('limits.choicesPerItem', { n: LIST_MAX.choicesPerItem }) }}</div>
             </div>
 
             <div class="d-flex flex-wrap ga-x-6">
@@ -294,7 +296,7 @@ async function save() {
           <span class="text-body-2">{{ t('checklists.addItem') }}</span>
           <v-btn v-for="k in ITEM_KINDS" :key="k" size="small" variant="tonal" :prepend-icon="KIND_ICONS[k]" :disabled="itemsFull" :data-testid="`add-item-${k}`" @click="addItem(k)">{{ t(`itemKind.${k}`) }}</v-btn>
         </div>
-        <p v-if="itemsFull" class="text-caption mt-2" :class="items.length > LIST_MAX.itemsPerChecklist ? 'text-error' : 'text-medium-emphasis'" data-testid="checklist-items-cap">{{ t('limits.perParent.items_per_checklist', { n: LIST_MAX.itemsPerChecklist }) }}</p>
+        <p v-if="itemsFull" class="text-caption mt-2" :class="items.length > LIST_MAX.itemsPerChecklist ? 'text-error' : 'text-medium-emphasis'" data-testid="checklist-items-cap">{{ items.length > LIST_MAX.itemsPerChecklist ? t('limits.reduce', { limit: t('limits.perParent.items_per_checklist', { n: LIST_MAX.itemsPerChecklist }) }) : t('limits.perParent.items_per_checklist', { n: LIST_MAX.itemsPerChecklist }) }}</p>
       </v-card-text>
       <v-card-actions>
         <v-spacer />

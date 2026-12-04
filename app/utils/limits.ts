@@ -21,21 +21,20 @@ export const TEXT_MAX = {
 export const LIST_MAX = {
   stopsPerLiveTrip: 200,
   audiencesPerLiveTrip: 50,
-  stopsPerPattern: 500,
   itemsPerChecklist: 100,
   choicesPerItem: 50,
 } as const
 
 /** Things limited per operator (key `<thing>_per_operator`). */
-const PER_OPERATOR = [
+export const PER_OPERATOR = [
   'routes', 'stops', 'patterns', 'trips', 'calendars', 'calendar_exceptions', 'shapes', 'audiences',
   'audience_routes', 'checklists', 'checklist_vehicles', 'vehicles', 'vehicle_credentials',
   'driver_vehicles', 'tags', 'links', 'print_sheets',
 ] as const
 /** Things limited per operator and local day (key `<thing>_per_day`). */
-const PER_DAY = ['posts', 'invite_codes', 'live_trips', 'route_recordings', 'planned_shifts'] as const
+export const PER_DAY = ['posts', 'invite_codes', 'live_trips', 'route_recordings', 'planned_shifts'] as const
 /** Rows per parent row, each with its own sentence. */
-const PER_PARENT = ['stops_per_pattern', 'stops_per_live_trip', 'audiences_per_live_trip', 'items_per_checklist', 'trips_per_planned_shift'] as const
+export const PER_PARENT = ['stops_per_pattern', 'stops_per_live_trip', 'audiences_per_live_trip', 'items_per_checklist', 'trips_per_planned_shift'] as const
 
 export type LimitThing = typeof PER_OPERATOR[number] | typeof PER_DAY[number]
 export type PerParentKey = typeof PER_PARENT[number]
@@ -110,8 +109,8 @@ export function limitProblem(err: unknown): LimitProblem | null {
   if (code === '54000') return fromHint(hint)
   if (code === '22023' && hint.startsWith('limit:')) return fromHint(hint)
   if (code === '23514') {
-    const text = `${field(err, 'message')} ${field(err, 'details')}`
-    const constraint = /\b([a-z][a-z0-9_]*_size)\b/.exec(text)?.[1]
+    // Only the quoted constraint name: details hold the row's values (typed text).
+    const constraint = /constraint "([a-z][a-z0-9_]*_size)"/.exec(field(err, 'message'))?.[1]
     if (!constraint) return null
     if (CHOICE_CONSTRAINTS.has(constraint)) return { kind: 'choices', max: LIST_MAX.choicesPerItem, chars: TEXT_MAX.name }
     return { kind: 'tooLong', max: SIZE_CONSTRAINTS[constraint] ?? null }
@@ -130,11 +129,11 @@ export function limitMessage(problem: LimitProblem, t: Translate, locale: string
     case 'perDay':
       return t('limits.perDay', { n: n(problem.max), things: t(`limits.things.${problem.thing}`) })
     case 'perParent':
-      return t(`limits.perParent.${problem.key}`, { n: n(problem.max) })
+      return t('limits.reduce', { limit: t(`limits.perParent.${problem.key}`, { n: n(problem.max) }) })
     case 'tooLong':
       return problem.max === null ? t('limits.tooLongUnknown') : t('limits.tooLong', { n: n(problem.max) })
     case 'choices':
-      return t('limits.choices', { n: n(problem.max), chars: n(problem.chars) })
+      return t('limits.reduce', { limit: t('limits.choices', { n: n(problem.max), chars: n(problem.chars) }) })
     case 'generic':
       return t('limits.generic')
   }

@@ -1044,6 +1044,7 @@
       "trips_per_planned_shift": "A planned shift can have at most {n} trips."
     },
     "choicesPerItem": "A question can have at most {n} choices.",
+    "reduce": "{limit} Remove some, then save.",
     "things": {
       "routes": "routes",
       "stops": "stops",
