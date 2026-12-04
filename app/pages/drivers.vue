@@ -19,17 +19,23 @@ const staffNames = useStaffNames()
 
 const vehicles = shallowRef<{ id: string, name: string, active: boolean }[]>([])
 const assignments = shallowRef<{ user_id: string, vehicle_id: string }[]>([])
+// Who may book vehicles besides owners and editors (staff_role.can_book,
+// server#156). list_staff does not return it; owners and editors read the
+// operator's staff_role rows directly.
+const canBook = shallowRef<Map<string, boolean>>(new Map())
 const openCrew = shallowRef<{ user_id: string, role: string, shift: { vehicle_name: string, started_at: string } | null }[]>([])
 
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
-  const [, v, dv, crew] = await Promise.all([
+  const [, v, dv, crew, roles] = await Promise.all([
     staffNames.load(operatorId, isStale, { strict: true }),
     supabase.from('vehicle').select('id, name, active').eq('operator_id', operatorId).order('name'),
     supabase.from('driver_vehicle').select('user_id, vehicle_id').eq('operator_id', operatorId),
     supabase.from('shift_crew').select('user_id, role, shift!inner(vehicle_name, started_at, ended_at)').eq('operator_id', operatorId).is('left_at', null).is('shift.ended_at', null),
+    supabase.from('staff_role').select('user_id, can_book').eq('operator_id', operatorId),
   ])
   if (isStale()) return
-  for (const res of [v, dv, crew]) if (res.error) throw res.error
+  for (const res of [v, dv, crew, roles]) if (res.error) throw res.error
+  canBook.value = new Map((roles.data ?? []).map(r => [r.user_id, r.can_book]))
   vehicles.value = v.data ?? []
   assignments.value = dv.data ?? []
   openCrew.value = (crew.data ?? []) as unknown as typeof openCrew.value
@@ -70,6 +76,34 @@ async function openName(s: StaffMember) {
   }
   naming.value = { userId: s.user_id, name, isMe: s.is_me }
   nameDialog.value = true
+}
+
+// Booking role (owners): a coach or teacher with the driver role who books
+// the team bus.
+const bookingBusy = ref<string | null>(null)
+async function setCanBook(userId: string, value: boolean | null) {
+  const operatorId = op.currentId.value
+  if (!operatorId) return
+  bookingBusy.value = userId
+  // Shown at once; put back by the reload when the save fails.
+  canBook.value = new Map(canBook.value).set(userId, !!value)
+  const { data, error: err } = await supabase
+    .from('staff_role')
+    .update({ can_book: !!value })
+    .eq('operator_id', operatorId)
+    .eq('user_id', userId)
+    .select('user_id, can_book')
+  bookingBusy.value = null
+  if (err) {
+    notify.error(err)
+    return reload()
+  }
+  if (!data || data.length === 0) {
+    notify.problem(t('staff.canBookRefused'))
+    return reload()
+  }
+  canBook.value = new Map(canBook.value).set(userId, data[0]!.can_book)
+  notify.success(data[0]!.can_book ? t('staff.canBookChanged') : t('staff.canBookRemoved'))
 }
 
 // Remove (owners)
@@ -120,6 +154,7 @@ async function remove() {
       {{ t('staff.invite.ownersOnly') }}
     </v-alert>
 
+    <p v-if="op.isOwner.value && drivers.length > 0" class="text-body-2 text-medium-emphasis mb-3" data-testid="can-book-hint">{{ t('staff.canBookHint') }}</p>
     <v-card v-if="drivers.length > 0" border flat>
       <v-list lines="three" data-testid="staff-list">
         <template v-for="(d, i) in drivers" :key="d.user_id">
@@ -133,6 +168,23 @@ async function remove() {
             <div class="d-flex flex-wrap align-center ga-1 mt-1" data-testid="staff-vehicles">
               <v-chip v-for="vid in vehiclesOf(d.user_id)" :key="vid" size="small" variant="tonal" prepend-icon="mdi-bus">{{ vehicleName(vid) }}</v-chip>
               <span v-if="vehiclesOf(d.user_id).length === 0" class="text-caption text-medium-emphasis">{{ t('staff.assistantOnly') }}</span>
+            </div>
+            <v-switch
+              v-if="op.isOwner.value"
+              :model-value="canBook.get(d.user_id) ?? false"
+              :label="t('staff.canBook')"
+              :aria-label="t('staff.canBookFor', { person: staffNames.label(d.user_id) })"
+              :loading="bookingBusy === d.user_id"
+              :disabled="bookingBusy !== null"
+              color="primary"
+              density="compact"
+              hide-details
+              class="mt-1"
+              data-testid="staff-can-book"
+              @update:model-value="setCanBook(d.user_id, $event)"
+            />
+            <div v-else-if="canBook.get(d.user_id)" class="mt-1">
+              <StatusChip tone="primary" data-testid="staff-can-book-chip">{{ t('staff.canBook') }}</StatusChip>
             </div>
             <div v-if="inShift(d.user_id)" class="mt-1">
               <StatusChip tone="primary" data-testid="staff-in-shift">

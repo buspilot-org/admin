@@ -99,8 +99,8 @@ describe('posts and links', () => {
 })
 
 describe('navigation by role', () => {
-  it('shows drivers today only', () => {
-    expect(navFor('driver').map(i => i.to)).toEqual(['/'])
+  it('shows drivers today and the vehicle bookings only', () => {
+    expect(navFor('driver').map(i => i.to)).toEqual(['/', '/bookings'])
   })
 
   it('shows editors everything but operator settings', () => {
