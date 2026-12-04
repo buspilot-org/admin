@@ -31,10 +31,12 @@ const sendPush = ref(false)
 const category = ref<PostCategory>('general')
 const delayMinutes = ref('10')
 const busy = ref(false)
-// The engine pushes a post once (server#136): once it took the post, the
-// switch changes nothing. Recipients is null for posts published before
-// pushes existed (none sent).
+// The engine pushes a post once (server#136): once it took the post,
+// turning the switch on changes nothing, so it is locked when off; turning
+// it off still stops sends that are waiting (retries). Recipients is null
+// for posts published before pushes existed (none sent).
 const pushed = ref<{ recipients: number | null } | null>(null)
+const pushLoading = ref(false)
 let pushLoad = 0
 
 watch(open, (isOpen) => {
@@ -51,14 +53,18 @@ watch(open, (isOpen) => {
   sendPush.value = p?.send_push ?? false
   category.value = p?.category ?? 'general'
   pushed.value = null
+  pushLoading.value = false
   if (p) void loadPush(p.id)
 }, { immediate: true })
 
 async function loadPush(postId: string) {
   const load = ++pushLoad
+  pushLoading.value = true
   const { data } = await supabase.from('post_push').select('recipients').eq('post_id', postId).maybeSingle()
+  if (load !== pushLoad) return
+  pushLoading.value = false
   // Without the row (or if it cannot be read) the switch works as before.
-  if (load === pushLoad && open.value && props.post?.id === postId) pushed.value = data
+  if (open.value && props.post?.id === postId) pushed.value = data
 }
 const pushHint = computed(() => {
   if (!pushed.value) return t('news.sendPushHint')
@@ -184,7 +190,7 @@ async function save() {
             <v-text-field v-model="expiresAt" type="datetime-local" :label="t('news.expires')" :error-messages="expiryError ? [expiryError] : []" clearable />
           </v-col>
         </v-row>
-        <v-switch v-model="sendPush" color="primary" :label="t('news.sendPush')" :hint="pushHint" :disabled="!!pushed" persistent-hint data-testid="post-send-push" />
+        <v-switch v-model="sendPush" color="primary" :label="t('news.sendPush')" :hint="pushHint" :disabled="pushLoading || (!!pushed && !post?.send_push)" persistent-hint data-testid="post-send-push" />
       </v-card-text>
       <v-card-actions>
         <v-spacer />
