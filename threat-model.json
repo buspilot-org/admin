@@ -397,7 +397,7 @@
     "does_not": [
       "**Runtime**: a current desktop or mobile browser with JavaScript, ES modules, `localStorage` and the Canvas API. No server code: no Worker script, no server rendering (`ssr: false`), Nitro's `static` preset. The one Nitro plugin (`server/plugins/theme-color.ts`) runs at build time only, writing tags into the generated HTML.",
       "**Origin**: production is served only on the custom domain `office.buspilot.org`, not on `workers.dev`; every other branch gets a preview URL on `workers.dev`, sent with `X-Robots-Tag: noindex`, built with the same build variables and so talking to the same Supabase project.",
-      "**Outbound network, in the browser**: the Supabase project (Data API, Auth, Storage, Functions) through `@supabase/supabase-js`; the Engine's status endpoint (`app/pages/status.vue:40`); the map style and the hosts it names, through MapLibre; nothing else: no analytics, no error reporting, no third-party scripts, and the fonts are served from this site. Search: `grep -rn \"fetch(\\|\\$fetch\\|XMLHttpRequest\\|WebSocket\\|sendBeacon\" app server` — one `fetch` (the Status page); `grep -rn \"analytics\\|gtag\\|sentry\" app nuxt.config.ts` — 0 hits. The CSP also allows the Supabase Realtime (`wss:`) origin, which the code does not use: `grep -rn \"\\.channel(\" app` — 0 hits.",
+      "**Outbound network, in the browser**: the Supabase project (Data API, Auth, Storage, Functions) through `@supabase/supabase-js`; the Engine's status endpoint (`app/pages/status.vue:40`); the map style and the hosts it names, through MapLibre; on the sign-in page only, when the build has a Turnstile site key, Cloudflare Turnstile's script and frame (office#70); nothing else: no analytics, no error reporting, no other third-party scripts, and the fonts are served from this site. Search: `grep -rn \"fetch(\\|\\$fetch\\|XMLHttpRequest\\|WebSocket\\|sendBeacon\" app server` — one `fetch` (the Status page); `grep -rn \"analytics\\|gtag\\|sentry\" app nuxt.config.ts` — 0 hits. The CSP also allows the Supabase Realtime (`wss:`) origin, which the code does not use: `grep -rn \"\\.channel(\" app` — 0 hits.",
       "**Files**: Office writes no file itself; the browser saves the PDF, PNG and CSV files staff ask for (`saveBlob` at `app/utils/sheetCanvas.ts:229`; the CSV download in `app/pages/shifts.vue`).",
       "**Child processes, server code, scheduled jobs**: none in the app. The build runs Nuxt, `write-headers.mjs` and `map-origins.mjs`."
     ],
@@ -443,6 +443,14 @@
       "discouraged": true,
       "provenance": "documented",
       "source": "README \"Configuration\": \"Deprecated old name\""
+    },
+    {
+      "name": "NUXT_PUBLIC_TURNSTILE_SITE_KEY",
+      "default": "empty",
+      "effect": "no effect on claimed properties",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "README \"Configuration\""
     },
     {
       "name": "NUXT_PUBLIC_RIDER_JOIN_URL",
@@ -557,7 +565,7 @@
       "property": "P-CSP-SCRIPTS",
       "violation_symptom": "x-script-injection",
       "severity_tier": "security",
-      "conditions": "every production response carries the CSP from the same build; scripts only from self and inline hashes; no framing or plugins",
+      "conditions": "every production response carries the CSP from the same build; scripts only from self and inline hashes, plus Turnstile with a site key; no framing or plugins",
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
     },

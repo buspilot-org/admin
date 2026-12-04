@@ -16,15 +16,27 @@ const error = ref<string | null>(null)
 
 const emailValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()))
 
+// The captcha (office#70): only when the build has a site key.
+const siteKey = useRuntimeConfig().public.turnstileSiteKey
+const captcha = ref<{ reset: () => void } | null>(null)
+const captchaToken = ref<string | null>(null)
+const canSend = computed(() => emailValid.value && (!siteKey || !!captchaToken.value))
+
 async function sendCode() {
-  if (!emailValid.value) return
+  if (!canSend.value) return
   busy.value = true
   error.value = null
   const { error: err } = await supabase.auth.signInWithOtp({
     email: email.value.trim(),
-    options: { shouldCreateUser: false },
+    options: { shouldCreateUser: false, captchaToken: captchaToken.value ?? undefined },
   })
   busy.value = false
+  // A token works only once: start a new check for the next request.
+  captcha.value?.reset()
+  if (isCaptchaError(err)) {
+    error.value = t('auth.captchaFailed')
+    return
+  }
   // Do not tell whether an account exists: the same message either way,
   // except for rate limits, which the user can act on.
   if (err && err.status === 429) {
@@ -81,7 +93,8 @@ watchEffect(() => {
             autofocus
             name="email"
           />
-          <v-btn type="submit" color="primary" block :loading="busy" :disabled="!emailValid">
+          <TurnstileBox v-if="siteKey" ref="captcha" :site-key="siteKey" @token="captchaToken = $event" />
+          <v-btn type="submit" color="primary" block :loading="busy" :disabled="!canSend">
             {{ t('auth.sendCode') }}
           </v-btn>
         </v-form>
@@ -95,7 +108,7 @@ watchEffect(() => {
             name="code"
           />
           <v-btn type="submit" color="primary" block :loading="busy">{{ t('auth.signIn') }}</v-btn>
-          <v-btn variant="text" block class="mt-2" @click="step = 'email'; code = ''">{{ t('auth.otherEmail') }}</v-btn>
+          <v-btn variant="text" block class="mt-2" @click="step = 'email'; code = ''; error = null">{{ t('auth.otherEmail') }}</v-btn>
         </v-form>
       </v-card-text>
     </v-card>

@@ -78,6 +78,7 @@ They build the static site (`pnpm generate`) and serve it with `wrangler dev` on
 | `NUXT_PUBLIC_POSITIONS_URL` | — | Where the vehicle app sends positions: the engine's position URL (production `https://engine.buspilot.org/v1/positions`). It goes into the phone setup QR code ("Connect a phone", payload key `traccarUrl`); without it, Office shows no code. |
 | `NUXT_PUBLIC_ENGINE_URL` | from `NUXT_PUBLIC_POSITIONS_URL` | The engine's base URL (`https://engine.buspilot.org`) for the Status page (system check, server#31). Empty: the positions URL without `/v1/positions`. The build adds its origin to the Content Security Policy (`connect-src`). Without either, the Status page says it is not available. |
 | `NUXT_PUBLIC_TRACCAR_URL` | — | Deprecated old name, used only while `NUXT_PUBLIC_POSITIONS_URL` is empty. Remove it once the new variable is set. |
+| `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | — | Cloudflare Turnstile site key for the captcha on the sign-in page (office#70). Public, like the publishable key. With it, the sign-in page shows the check and sends its token with the code request, and the build allows Turnstile in the Content Security Policy (`script-src`, `frame-src`). Empty: no captcha. Set it before captcha is turned on for the Supabase project, or sign-in stops working (see "Sign-in captcha" below). |
 
 The console is a static single-page app (`ssr: false`); `NUXT_PUBLIC_*` values are read at build time for a static deployment.
 
@@ -91,12 +92,14 @@ The console runs at **https://office.buspilot.org** as a Cloudflare Worker with 
   - this site;
   - the Supabase project the build embedded (read from the built runtime config, HTTPS and Realtime);
   - the map style host and every host the style loads glyphs, sprites, TileJSON and tiles from (today `buspilot.org` and `tile.openstreetmap.jp`). The script reads all four style variants (`scripts/map-origins.mjs`), so the build needs network access and fails if a style cannot be read;
-  - Nuxt's two inline scripts (runtime config and import map), by their SHA-256 hashes computed from the built pages.
+  - Nuxt's two inline scripts (runtime config and import map), by their SHA-256 hashes computed from the built pages;
+  - only when the build has a Turnstile site key: Turnstile's script and frame (`challenges.cloudflare.com`). Without one, no frames at all.
 
   It also sets `nosniff`, a referrer policy, a permissions policy and `noindex`. Two consequences:
   - When the style moves to another tile host, Office needs a new build (the policy is fixed at build time); until then its maps stay blank.
   - Branding images must be on the project's own Storage, since other image hosts are blocked.
 - **Try it locally like production:** `pnpm generate` (with `.env` or `SUPABASE_URL`/`SUPABASE_KEY` set), then `pnpm exec wrangler dev` serves the build with the same headers (http://localhost:8787). The end-to-end tests run against it with `E2E_BASE_URL`.
+- **Sign-in captcha** (office#70, server#10): Supabase Auth can require a Cloudflare Turnstile token for every code request. Office sends one when `NUXT_PUBLIC_TURNSTILE_SITE_KEY` is set; while captcha is off for the project, Supabase ignores it. So the order is: deploy Office with the site key, then turn captcha on. The secret key belongs to the Supabase project only, never to Office. The check is in Managed mode: most people see only a short "checking" line. A token works once, so the page starts a new check after each request. To try it locally, use Cloudflare's test keys: site key `1x00000000000000000000AA` (always passes) or `3x00000000000000000000FF` (always asks for a click), with the secret `1x0000000000000000000000000000000AA` in the local Supabase's captcha settings.
 - **After the first deploy**, check that the headers also reach SPA routes: `curl -I https://office.buspilot.org/routes` should show the `content-security-policy` header.
 
 ### Layout

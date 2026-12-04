@@ -12,7 +12,11 @@
 //   the styles (ja and en, light and dark) to find them, so a new tile host
 //   behind the style needs only a new build (scripts/map-origins.mjs);
 // - the engine's system check (Status page), at engineUrl or, without one,
-//   the host of positionsUrl.
+//   the host of positionsUrl;
+// - Cloudflare Turnstile (script and its frame), only when the build has a
+//   Turnstile site key (the sign-in captcha, office#70). Cloudflare serves
+//   this whole site already, so this adds no party that could not already
+//   change every page.
 // Inline styles stay allowed: Vuetify sets its theme with a <style> element
 // and style attributes.
 
@@ -101,15 +105,20 @@ function optionalOrigin(pattern) {
 // when it ends in /v1/positions.
 const engine = optionalOrigin(/engineUrl:"([^"]+)"/) ?? optionalOrigin(/positionsUrl:"([^"]+\/v1\/positions\/?)"/)
 
+// Turnstile (keep in step with TURNSTILE_ORIGIN in app/utils/turnstile.ts).
+const turnstile = /turnstileSiteKey:"[^"]+"/.test(config) ? 'https://challenges.cloudflare.com' : null
+
 const csp = [
   `default-src 'self'`,
-  `script-src 'self' ${[...hashes].join(' ')}`,
+  `script-src 'self' ${[...hashes].join(' ')}${turnstile ? ` ${turnstile}` : ''}`,
   `style-src 'self' 'unsafe-inline'`,
   `img-src 'self' data: blob: ${supabase} ${map}`,
   `font-src 'self'`,
   `connect-src 'self' ${supabase} ${realtime} ${map}${engine ? ` ${engine}` : ''}`,
   // MapLibre runs its workers from blob: URLs.
   `worker-src 'self' blob:`,
+  // The Turnstile check runs in a frame; nothing else may be framed.
+  `frame-src ${turnstile ?? "'none'"}`,
   `object-src 'none'`,
   `base-uri 'self'`,
   `form-action 'self'`,

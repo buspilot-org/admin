@@ -780,7 +780,7 @@ contract_dimensions:
 - component: edge-assets
   dimension: x-script-injection
   status: claimed
-  conditions: scripts only from the site and the build's inline-script hashes; no framing; no plugins
+  conditions: scripts only from the site and the build's inline-script hashes, plus Turnstile with a site key; no framing; no plugins
   property_id: P-CSP-SCRIPTS
   provenance:
     kind: documented
@@ -1268,6 +1268,16 @@ build_flags:
   provenance:
     kind: documented
     source: 'README "Configuration": "Deprecated old name"'
+- name: NUXT_PUBLIC_TURNSTILE_SITE_KEY
+  default: empty
+  security_relevant: false
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-CSP-SCRIPTS
+    effect: preserves
+  provenance:
+    kind: documented
+    source: README "Configuration"
 - name: NUXT_PUBLIC_RIDER_JOIN_URL
   default: https://buspilot.org/join#code={code}
   security_relevant: true
@@ -1392,8 +1402,8 @@ properties_claimed:
   - build-deploy
   - staff-sign-in
   tier: security-critical
-  conditions: every production response carries the CSP from the same build; scripts only from self and inline hashes; no
-    framing or plugins
+  conditions: every production response carries the CSP from the same build; scripts only from self and inline hashes,
+    plus Turnstile with a site key; no framing or plugins
   violation_symptoms:
   - x-script-injection
   provenance:

@@ -1,0 +1,127 @@
+// The sign-in page with and without the Turnstile captcha (office#70).
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import Login from '~/pages/login.vue'
+import type { TurnstileApi } from '~/utils/turnstile'
+
+const signInWithOtp = vi.fn()
+mockNuxtImport('useSupabaseClient', () => () => ({ auth: { signInWithOtp: (...a: unknown[]) => signInWithOtp(...a) } }))
+mockNuxtImport('useSupabaseSession', () => () => ref(null))
+mockNuxtImport('useSupabaseCookieRedirect', () => () => ({ pluck: () => null }))
+
+// A stand-in for Cloudflare's script: remembers the options and lets the
+// test hand out tokens.
+let options: Parameters<TurnstileApi['render']>[1] | undefined
+const turnstile = {
+  render: vi.fn((_el: HTMLElement, o: Parameters<TurnstileApi['render']>[1]) => {
+    options = o
+    return 'w1'
+  }),
+  reset: vi.fn(),
+  remove: vi.fn(),
+}
+
+function setSiteKey(key: string) {
+  useRuntimeConfig().public.turnstileSiteKey = key
+}
+
+async function mountWithEmail() {
+  const wrapper = await mountSuspended(Login)
+  await wrapper.find('input[name="email"]').setValue('staff@example.com')
+  await flushPromises()
+  return wrapper
+}
+
+const sendButton = (w: Awaited<ReturnType<typeof mountWithEmail>>) => w.find('button[type="submit"]')
+
+beforeEach(async () => {
+  await useNuxtApp().$i18n.setLocale('ja')
+  window.turnstile = turnstile
+  options = undefined
+  signInWithOtp.mockReset().mockResolvedValue({ data: {}, error: null })
+  turnstile.render.mockClear()
+  turnstile.reset.mockClear()
+  turnstile.remove.mockClear()
+})
+
+afterEach(() => {
+  setSiteKey('')
+  delete window.turnstile
+})
+
+describe('sign-in page', () => {
+  it('without a site key: no check, the code request has no token', async () => {
+    const wrapper = await mountWithEmail()
+    expect(wrapper.find('[data-testid="turnstile"]').exists()).toBe(false)
+    expect(turnstile.render).not.toHaveBeenCalled()
+    expect(sendButton(wrapper).attributes('disabled')).toBeUndefined()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(signInWithOtp).toHaveBeenCalledWith({
+      email: 'staff@example.com',
+      options: { shouldCreateUser: false, captchaToken: undefined },
+    })
+    expect(wrapper.text()).toContain('ワンタイムコード')
+  })
+
+  it('with a site key: waits for the check, sends its token once, then starts a new check', async () => {
+    setSiteKey('1x00000000000000000000AA')
+    const wrapper = await mountWithEmail()
+    expect(turnstile.render).toHaveBeenCalledOnce()
+    expect(options).toMatchObject({ sitekey: '1x00000000000000000000AA', language: 'ja', size: 'flexible' })
+    expect(sendButton(wrapper).attributes('disabled')).toBeDefined()
+
+    options!.callback('token-1')
+    await flushPromises()
+    expect(sendButton(wrapper).attributes('disabled')).toBeUndefined()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(signInWithOtp).toHaveBeenCalledWith({
+      email: 'staff@example.com',
+      options: { shouldCreateUser: false, captchaToken: 'token-1' },
+    })
+    expect(turnstile.reset).toHaveBeenCalledWith('w1')
+    // On to the code step; the box is gone.
+    expect(wrapper.text()).toContain('ワンタイムコード')
+    expect(turnstile.remove).toHaveBeenCalledWith('w1')
+  })
+
+  it('an expired token disables sending again', async () => {
+    setSiteKey('1x00000000000000000000AA')
+    const wrapper = await mountWithEmail()
+    options!.callback('token-1')
+    await flushPromises()
+    options!['expired-callback']()
+    await flushPromises()
+    expect(sendButton(wrapper).attributes('disabled')).toBeDefined()
+  })
+
+  it('a refused token: says so plainly and stays on the email step', async () => {
+    setSiteKey('1x00000000000000000000AA')
+    signInWithOtp.mockResolvedValue({ data: {}, error: { status: 400, code: 'captcha_failed', message: 'captcha protection: request disallowed' } })
+    const wrapper = await mountWithEmail()
+    options!.callback('token-1')
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('ロボットでないことの確認ができませんでした')
+    expect(wrapper.find('input[name="email"]').exists()).toBe(true)
+    // The used token is gone; the next request needs a new one.
+    expect(turnstile.reset).toHaveBeenCalledWith('w1')
+    expect(sendButton(wrapper).attributes('disabled')).toBeDefined()
+  })
+
+  it('English message and widget language', async () => {
+    await useNuxtApp().$i18n.setLocale('en')
+    setSiteKey('1x00000000000000000000AA')
+    signInWithOtp.mockResolvedValue({ data: {}, error: { status: 400, code: 'captcha_failed', message: 'x' } })
+    const wrapper = await mountWithEmail()
+    expect(options).toMatchObject({ language: 'en' })
+    options!.callback('token-1')
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('We could not confirm that you are not a robot')
+  })
+})
