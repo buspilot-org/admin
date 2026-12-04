@@ -10,7 +10,9 @@
 // - the map style (by default the Buspilot style on buspilot.org) and every
 //   host it loads glyphs, sprites, TileJSON and tiles from; this script reads
 //   the styles (ja and en, light and dark) to find them, so a new tile host
-//   behind the style needs only a new build (scripts/map-origins.mjs);
+//   behind the style needs only a new build (scripts/map-origins.mjs). If the
+//   styles cannot be read, the default style falls back to its known hosts
+//   with a build warning; a custom style fails the build;
 // - the engine's system check (Status page), at engineUrl or, without one,
 //   the host of positionsUrl;
 // - Cloudflare Turnstile (script and its frame), only when the build has a
@@ -23,7 +25,7 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { mapOrigins } from './map-origins.mjs'
+import { mapOriginsOrFallback } from './map-origins.mjs'
 
 const out = '.output/public'
 
@@ -83,7 +85,9 @@ embeddedOrigin(/mapStyleUrl:"([^"]*)"/, 'mapStyleUrl (NUXT_PUBLIC_MAP_STYLE_URL)
 const mapStyleTemplate = config.match(/mapStyleUrl:"([^"]*)"/)[1]
 let map
 try {
-  map = (await mapOrigins(mapStyleTemplate)).join(' ')
+  // Retries on its own; for the default style it falls back to the style's
+  // known hosts, with a warning in the build log.
+  map = (await mapOriginsOrFallback(mapStyleTemplate)).origins.join(' ')
 }
 catch (e) {
   throw new Error(`could not read the map style to find its tile hosts (${e.message}); the policy would block the map`, { cause: e })
