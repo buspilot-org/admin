@@ -34,6 +34,11 @@ describe('Buspilot itself', () => {
     expect(serviceProblems({ ...service, status: 'degraded', positions: 'not_ready', database: 'unreachable' }, false)).toEqual(['not_ready', 'database'])
   })
 
+  it('push in a dry run: its own message, not "push off"', () => {
+    expect(serviceProblems({ ...service, push: 'dry_run' }, false)).toEqual(['push_dry_run'])
+    expect(serviceProblems({ ...service, riderData: 'stale', push: 'dry_run' }, false)).toEqual(['rider_data', 'push_dry_run'])
+  })
+
   it('unreachable when Office could not ask', () => {
     expect(serviceProblems(service, true)).toEqual(['unreachable'])
     expect(serviceProblems(null, false)).toEqual(['unreachable'])

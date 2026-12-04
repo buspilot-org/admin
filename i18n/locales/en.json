@@ -810,6 +810,7 @@
       "database": "Part of Buspilot has stopped. Bus positions may not arrive. Please contact the Buspilot team.",
       "rider_data": "Riders may see old information in their app. If this doesn't go away in a few minutes, contact the Buspilot team.",
       "push": "Arrival notifications are not being sent right now. Riders can still see the bus and arrival times in the app. Please contact the Buspilot team.",
+      "push_dry_run": "Arrival notifications are in test mode: they are worked out but not sent to riders' phones. Riders can still see the bus and arrival times in the app. If this is unexpected, contact the Buspilot team.",
       "signed_out": "Your sign-in has expired. Reload the page and sign in again."
     },
     "noShift": "No one on shift",

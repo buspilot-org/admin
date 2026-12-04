@@ -99,6 +99,15 @@ test('each bus in plain words: riders can see it or what to do; Buspilot itself 
   await expect(page.getByTestId('status-vehicle').first()).toHaveAttribute('data-vehicle-id', lateId)
 })
 
+test('alerts in a dry run: its own message, not "notifications are not sent"', async ({ page }) => {
+  const answer = engineAnswer()
+  answer.service.push = 'dry_run'
+  await page.route(ENGINE_STATUS, route => route.fulfill({ json: answer }))
+  await openStatus(page)
+  await expect(page.getByTestId('status-service-warn')).toContainText('到着のお知らせは試験中です')
+  await expect(page.getByTestId('status-service-warn')).not.toContainText('今は到着のお知らせが届きません')
+})
+
 test('engine unreachable: a plain warning, the buses still listed', async ({ page }) => {
   await page.route(ENGINE_STATUS, route => route.abort())
   await openStatus(page)
