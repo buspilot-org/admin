@@ -20,7 +20,7 @@ const props = defineProps<{
 const open = defineModel<boolean>({ required: true })
 const emit = defineEmits<{ saved: [] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const supabase = useSupabaseClient<Database>()
 const user = useSupabaseUser()
 const op = useOperator()
@@ -42,8 +42,12 @@ watch(open, (isOpen) => {
   if (!isOpen) return
   const b = props.booking
   const tz = op.timezone.value
+  // A check still running for the previous booking must not land here.
+  clashRun++
+  clearTimeout(clashTimer)
   clashes.value = []
   logEditing.value = false
+  purposeTouched.value = false
   if (b) {
     kind.value = b.kind
     vehicleId.value = b.vehicle_id
@@ -85,7 +89,8 @@ const spanError = computed(() => {
   if (ms > BOOKING_MAX_DAYS * 86400000) return t('bookings.spanTooLong', { n: BOOKING_MAX_DAYS })
   return null
 })
-const purposeError = computed(() => purpose.value.trim() === '' ? t('bookings.purposeMissing') : null)
+const purposeTouched = ref(false)
+const purposeError = computed(() => purpose.value.trim() === '' ? (kind.value === 'block' ? t('bookings.reasonMissing') : t('bookings.purposeMissing')) : null)
 const valid = computed(() => !!vehicleId.value && !spanError.value && !purposeError.value
   && purpose.value.length <= BOOKING_TEXT_MAX && contact.value.length <= BOOKING_TEXT_MAX)
 
@@ -98,9 +103,11 @@ function clashText(c: Booking): string {
 // Clash check while typing: the calendar of this vehicle for the span. The
 // database decides at save time (two people booking at once).
 let clashRun = 0
-async function checkClash(): Promise<Booking[]> {
+let clashTimer: ReturnType<typeof setTimeout> | undefined
+/** With `forUndo`, also for a cancelled booking (before undoing its cancellation). */
+async function checkClash(forUndo = false): Promise<Booking[]> {
   const mine = ++clashRun
-  if (!vehicleId.value || !startIso.value || !endIso.value || spanError.value || cancelled.value) {
+  if (!vehicleId.value || !startIso.value || !endIso.value || spanError.value || (cancelled.value && !forUndo)) {
     clashes.value = []
     return []
   }
@@ -120,11 +127,11 @@ async function checkClash(): Promise<Booking[]> {
   clashes.value = error ? [] : (data ?? []) as Booking[]
   return clashes.value
 }
-let clashTimer: ReturnType<typeof setTimeout> | undefined
 watch([open, vehicleId, startsAt, endsAt], () => {
   clearTimeout(clashTimer)
   if (!open.value || !editing.value) return
-  clashTimer = setTimeout(() => void checkClash(), 250)
+  // A cancelled booking: whether undoing it would clash.
+  clashTimer = setTimeout(() => void checkClash(cancelled.value), 250)
 })
 onBeforeUnmount(() => clearTimeout(clashTimer))
 
@@ -132,20 +139,26 @@ async function save() {
   const operatorId = op.currentId.value
   if (!operatorId || !valid.value || !vehicleId.value || !startIso.value || !endIso.value) return
   busy.value = true
+  const b = props.booking
+  const tz = op.timezone.value
   const fields = {
     vehicle_id: vehicleId.value,
-    starts_at: startIso.value,
-    ends_at: endIso.value,
+    // Unchanged times are not sent again: the inputs hold whole minutes
+    // (and an hour that occurs twice when the clocks go back).
+    starts_at: b && startsAt.value === toLocalInput(b.starts_at, tz) ? b.starts_at : startIso.value,
+    ends_at: b && endsAt.value === toLocalInput(b.ends_at, tz) ? b.ends_at : endIso.value,
     purpose: purpose.value.trim(),
     driver_id: kind.value === 'booking' ? driverId.value : null,
     contact: contact.value.trim() || null,
   }
-  const { data, error } = props.booking
-    ? await supabase.from('vehicle_booking').update(fields).eq('id', props.booking.id).select('id')
+  // An edit applies only to the booking as it was opened: not when someone
+  // cancelled it or changed it meanwhile (updated_at).
+  const { data, error } = b
+    ? await supabase.from('vehicle_booking').update(fields).eq('id', b.id).is('cancelled_at', null).eq('updated_at', b.updated_at).select('id')
     : await supabase.from('vehicle_booking').insert({ ...fields, operator_id: operatorId, kind: kind.value }).select('id')
   busy.value = false
   if (error) return refused(error)
-  if (!data || data.length === 0) return notify.problem(t('bookings.notAllowed'))
+  if (!data || data.length === 0) return changedOrRefused()
   notify.success(props.booking ? t('common.saved') : kind.value === 'block' ? t('bookings.blockSaved') : t('bookings.bookingSaved'))
   open.value = false
   emit('saved')
@@ -153,7 +166,7 @@ async function save() {
 
 async function refused(error: { code?: string }) {
   if (isClashError(error)) {
-    const found = await checkClash()
+    const found = await checkClash(true)
     notify.problem(found[0] ? clashText(found[0]) : t('bookings.clashUnknown'))
     // The calendar behind the dialog shows the booking that came first.
     emit('saved')
@@ -161,6 +174,14 @@ async function refused(error: { code?: string }) {
   }
   if (error.code === '42501') return notify.problem(t('bookings.notAllowed'))
   notify.error(error)
+}
+
+/** No row changed: someone else changed or cancelled it first, or the person may not book. */
+async function changedOrRefused() {
+  if (!op.canBook.value) return notify.problem(t('bookings.notAllowed'))
+  notify.problem(t('bookings.changedMeanwhile'))
+  open.value = false
+  emit('saved')
 }
 
 // Cancel (the booking stays in the history and frees the time) and undo.
@@ -173,11 +194,12 @@ async function setCancelled(value: boolean) {
     .from('vehicle_booking')
     .update({ cancelled_at: value ? new Date().toISOString() : null })
     .eq('id', props.booking.id)
+    .eq('updated_at', props.booking.updated_at)
     .select('id')
   busy.value = false
   cancelDialog.value = false
   if (error) return refused(error)
-  if (!data || data.length === 0) return notify.problem(t('bookings.notAllowed'))
+  if (!data || data.length === 0) return changedOrRefused()
   notify.success(value ? t('bookings.cancelled') : t('bookings.restored'))
   open.value = false
   emit('saved')
@@ -203,6 +225,7 @@ function editLog() {
 async function saveLog() {
   if (!props.booking || !logValid.value) return
   busy.value = true
+  // The server takes null for "no value" (the generated types say number).
   const { error } = await supabase.rpc('log_vehicle_booking', {
     p_booking_id: props.booking.id,
     p_km: kmValue.value ?? null,
@@ -220,7 +243,17 @@ async function saveLog() {
   open.value = false
   emit('saved')
 }
-const numberText = (n: number | null, unit: string) => n === null ? '—' : `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(n)} ${unit}`
+const numberText = (n: number | null, unit: string) => n === null ? '—' : `${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(n)} ${unit}`
+
+// Booking fields changed but not saved: the log is written after saving them
+// (saving the log closes the dialog).
+const fieldsChanged = computed(() => {
+  const b = props.booking
+  if (!b || !editing.value) return false
+  const tz = op.timezone.value
+  return vehicleId.value !== b.vehicle_id || startsAt.value !== toLocalInput(b.starts_at, tz) || endsAt.value !== toLocalInput(b.ends_at, tz)
+    || purpose.value !== b.purpose || driverId.value !== b.driver_id || contact.value !== (b.contact ?? '')
+})
 
 const title = computed(() => {
   if (!props.booking) return kind.value === 'block' ? t('bookings.newBlock') : t('bookings.newBooking')
@@ -279,8 +312,10 @@ const blockReasons = computed(() => [t('bookings.reasons.inspection'), t('bookin
             :placeholder="kind === 'block' ? t('bookings.reasonExample') : t('bookings.purposeExample')"
             :maxlength="BOOKING_TEXT_MAX"
             :disabled="cancelled"
+            :error-messages="purposeTouched && purposeError ? [purposeError] : []"
             counter
             data-testid="booking-purpose-field"
+            @blur="purposeTouched = true"
           />
           <div v-if="kind === 'block' && !cancelled" class="d-flex flex-wrap ga-1 mb-3 mt-n2">
             <v-chip v-for="r in blockReasons" :key="r" size="small" variant="tonal" @click="purpose = r">{{ r }}</v-chip>
@@ -302,7 +337,7 @@ const blockReasons = computed(() => [t('bookings.reasons.inspection'), t('bookin
           <v-divider class="my-4" />
           <div class="d-flex align-center mb-2">
             <h3 class="text-subtitle-1 flex-grow-1">{{ t('bookings.log.title') }}</h3>
-            <v-btn v-if="mayLog && !logEditing" size="small" variant="tonal" prepend-icon="mdi-pencil" data-testid="booking-log-edit" @click="editLog">
+            <v-btn v-if="mayLog && !logEditing" size="small" variant="tonal" prepend-icon="mdi-pencil" :disabled="fieldsChanged" data-testid="booking-log-edit" @click="editLog">
               {{ hasLog ? t('bookings.log.edit') : t('bookings.log.add') }}
             </v-btn>
           </div>
@@ -343,11 +378,11 @@ const blockReasons = computed(() => [t('bookings.reasons.inspection'), t('bookin
           <v-btn v-if="!cancelled" color="error" variant="text" prepend-icon="mdi-calendar-remove" data-testid="booking-cancel" @click="cancelDialog = true">
             {{ kind === 'block' ? t('bookings.cancelBlock') : t('bookings.cancelBooking') }}
           </v-btn>
-          <v-btn v-else variant="text" prepend-icon="mdi-undo" :loading="busy" data-testid="booking-restore" @click="setCancelled(false)">{{ t('bookings.restore') }}</v-btn>
+          <v-btn v-else variant="text" prepend-icon="mdi-undo" :loading="busy" :disabled="clashes.length > 0" data-testid="booking-restore" @click="setCancelled(false)">{{ t('bookings.restore') }}</v-btn>
         </template>
         <v-spacer />
         <v-btn variant="text" @click="open = false">{{ editing && !cancelled ? t('common.cancel') : t('common.close') }}</v-btn>
-        <v-btn v-if="editing && !cancelled" color="primary" variant="flat" :loading="busy" :disabled="!valid || clashes.length > 0" data-testid="booking-save" @click="save">{{ t('common.save') }}</v-btn>
+        <v-btn v-if="editing && !cancelled" color="primary" variant="flat" :loading="busy" :disabled="!valid || clashes.length > 0 || logEditing" data-testid="booking-save" @click="save">{{ t('common.save') }}</v-btn>
       </v-card-actions>
     </v-card>
 

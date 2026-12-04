@@ -1123,12 +1123,14 @@
       "saved": "Record saved",
       "none": "Nothing recorded yet.",
       "later": "Can be recorded once the trip has started.",
-      "numberInvalid": "Please enter a number of 0 or more, with at most one decimal.",
+      "numberInvalid": "Please enter a number of 0 or more, with at most one decimal (distance up to 100,000 km, fuel up to 10,000 L).",
       "by": "Recorded by {person} on {date} at {time}",
       "refused": "This booking cannot get a record yet (it has not started, or it was cancelled).",
       "notAllowed": "Only the booking's driver and staff who book vehicles can record it."
     },
-    "someone": "a staff member"
+    "someone": "a staff member",
+    "reasonMissing": "Please enter a reason.",
+    "changedMeanwhile": "Someone else changed or cancelled this booking first. Please open it again to see the latest."
   },
   "limits": {
     "perOperator": "You can have at most {n} {things}. Delete ones you no longer use to add more.",
@@ -1168,7 +1170,8 @@
       "invite_codes": "invite codes",
       "live_trips": "live trips",
       "route_recordings": "route recordings",
-      "planned_shifts": "planned shifts"
+      "planned_shifts": "planned shifts",
+      "vehicle_bookings": "vehicle bookings"
     }
   },
   "newVersion": {

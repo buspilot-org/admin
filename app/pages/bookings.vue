@@ -55,8 +55,11 @@ watch(range, () => void reload())
 const shownVehicles = computed(() => vehicles.value.filter(v => v.active || bookings.value.some(b => b.vehicle_id === v.id)))
 const colorOf = (vehicleId: string) => vehicleColor(vehicles.value.findIndex(v => v.id === vehicleId))
 const vehicleName = (id: string) => vehicles.value.find(v => v.id === id)?.name ?? '—'
+// The vehicle filter is for the month and list views; the week shows every
+// vehicle in its own row.
+const filter = computed(() => (view.value === 'week' ? null : vehicleFilter.value))
 const visible = computed(() => bookings.value.filter(b =>
-  (showCancelled.value || !b.cancelled_at) && (!vehicleFilter.value || b.vehicle_id === vehicleFilter.value)))
+  (showCancelled.value || !b.cancelled_at) && (!filter.value || b.vehicle_id === filter.value)))
 const onDay = (day: string, vehicleId?: string) =>
   bookingsOnDay(visible.value.filter(b => !vehicleId || b.vehicle_id === vehicleId), day, tz.value)
 
@@ -105,10 +108,17 @@ function openBooking(b: Booking) {
 function openNew(kind: BookingKind, vehicleId: string | null = null, day: string | null = null) {
   selected.value = null
   const start = day ?? (days.value.includes(today.value) ? today.value : days.value.find(inMonth) ?? today.value)
-  preset.value = { kind, vehicleId: vehicleId ?? vehicleFilter.value, day: start }
+  preset.value = { kind, vehicleId: vehicleId ?? filter.value, day: start }
   dialog.value = true
 }
 
+// What line-through and the wrench icon say, for screen readers.
+const chipAria = (b: Booking, day: string, withVehicle: boolean) => [
+  chipLabel(b, day),
+  withVehicle ? vehicleName(b.vehicle_id) : null,
+  b.kind === 'block' ? `${t('bookings.block')}: ${b.purpose}` : b.purpose,
+  b.cancelled_at ? t('bookings.cancelledShort') : null,
+].filter(Boolean).join(' · ')
 const chipLabel = (b: Booking, day: string) => formatSpan(b, tz.value, { day, allDay: t('bookings.allDay') })
 // Drivers get only their own name from list_staff (server#32): other people
 // they cannot name are shown without an id label.
@@ -184,6 +194,7 @@ const personLabel = (id: string | null) => (id ? knownName(id) ?? t('bookings.so
                 class="booking-chip"
                 :class="{ 'booking-chip--block': b.kind === 'block', 'booking-chip--cancelled': !!b.cancelled_at }"
                 :style="{ '--booking-color': colorOf(b.vehicle_id) }"
+                :aria-label="chipAria(b, day, false)"
                 data-testid="booking-chip"
                 :data-booking-id="b.id"
                 @click="openBooking(b)"
@@ -226,6 +237,7 @@ const personLabel = (id: string | null) => (id ? knownName(id) ?? t('bookings.so
             class="booking-chip"
             :class="{ 'booking-chip--block': b.kind === 'block', 'booking-chip--cancelled': !!b.cancelled_at }"
             :style="{ '--booking-color': colorOf(b.vehicle_id) }"
+            :aria-label="chipAria(b, day, true)"
             data-testid="booking-chip"
             :data-booking-id="b.id"
             @click="openBooking(b)"

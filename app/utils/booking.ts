@@ -22,10 +22,11 @@ export interface Booking {
   log_notes: string | null
   logged_at: string | null
   logged_by: string | null
+  updated_at: string
 }
 
 /** The columns the calendar reads (vehicle_booking). */
-export const BOOKING_COLUMNS = 'id, vehicle_id, kind, starts_at, ends_at, purpose, driver_id, contact, cancelled_at, log_km, log_fuel_litres, log_notes, logged_at, logged_by'
+export const BOOKING_COLUMNS = 'id, vehicle_id, kind, starts_at, ends_at, purpose, driver_id, contact, cancelled_at, log_km, log_fuel_litres, log_notes, logged_at, logged_by, updated_at'
 
 /** Purpose and contact: at most 200 characters (vehicle_booking checks). */
 export const BOOKING_TEXT_MAX = 200
@@ -111,8 +112,9 @@ export function formatSpan(
   const endDate = dateInTimeZone(new Date(end.getTime() - 1), timeZone)
   const endClock = endsAtMidnight(end, timeZone) ? '24:00' : formatClock(end, timeZone)
   if (opts.day) {
-    const startsBefore = startDate < opts.day
-    const endsAfter = endDate > opts.day
+    // Over several days, from 00:00 or until 24:00 covers that whole day.
+    const startsBefore = startDate < opts.day || (formatClock(start, timeZone) === '00:00' && endDate > opts.day)
+    const endsAfter = endDate > opts.day || (endClock === '24:00' && startDate < opts.day)
     if (startsBefore && endsAfter) return opts.allDay ?? '00:00–24:00'
     if (startsBefore) return `–${endClock}`
     if (endsAfter) return `${formatClock(start, timeZone)}–`
@@ -129,19 +131,6 @@ function endsAtMidnight(instant: Date, timeZone: string): boolean {
 /** "2026-12-04" → "12/4". */
 export function shortDate(date: string): string {
   return `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`
-}
-
-/** The active bookings of `vehicleId` that overlap [from, to), apart from `exceptId`. */
-export function findClashes<T extends Pick<Booking, 'id' | 'vehicle_id' | 'starts_at' | 'ends_at' | 'cancelled_at'>>(
-  bookings: readonly T[],
-  vehicleId: string,
-  from: string,
-  to: string,
-  exceptId: string | null = null,
-): T[] {
-  return bookings
-    .filter(b => b.vehicle_id === vehicleId && b.id !== exceptId && !b.cancelled_at && overlaps(b.starts_at, b.ends_at, from, to))
-    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
 }
 
 /** Whether a Supabase error is the no-overlap rule (SQLSTATE 23P01). */
@@ -175,7 +164,7 @@ export function vehicleColor(index: number): string {
 /** A number typed into the trip log: empty = null; otherwise 0–max with one decimal, else undefined (invalid). */
 export function parseLogNumber(input: string | number | null | undefined, max: number): number | null | undefined {
   if (input === null || input === undefined) return null
-  const text = String(input).trim().replace(',', '.')
+  const text = String(input).normalize('NFKC').trim().replace(',', '.')
   if (text === '') return null
   if (!/^\d+(\.\d)?$/.test(text)) return undefined
   const n = Number(text)

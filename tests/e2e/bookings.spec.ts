@@ -92,7 +92,7 @@ test.describe('owners', () => {
       body: JSON.stringify({ operator_id: OPERATOR_ID, vehicle_id: vehicleId, kind: 'block', purpose: 'e2e 車検', starts_at: jst(today, '18:30'), ends_at: jst(today, '20:00') }),
     })
     await dialog.getByTestId('booking-save').click()
-    await expect(page.getByText(new RegExp(`${VEHICLE} は .*18:30–20:00 は「e2e 車検」のため使えません`)).first()).toBeVisible()
+    await expect(page.getByText(new RegExp(`${VEHICLE} は .*18:30–20:00、「e2e 車検」のため使えません`)).first()).toBeVisible()
     await expect(dialog).toBeVisible()
     await page.keyboard.press('Escape')
 

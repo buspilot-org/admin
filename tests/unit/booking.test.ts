@@ -4,7 +4,6 @@ import {
   bookingsOnDay,
   canWriteLog,
   daysRange,
-  findClashes,
   formatSpan,
   isClashError,
   overlaps,
@@ -50,20 +49,10 @@ describe('calendar days', () => {
   })
 })
 
-describe('overlaps and clashes', () => {
+describe('overlaps and the no-overlap error', () => {
   it('treats spans as [start, end): touching ends do not overlap', () => {
     expect(overlaps('2026-12-04T00:00:00Z', '2026-12-04T08:00:00Z', '2026-12-04T08:00:00Z', '2026-12-04T09:00:00Z')).toBe(false)
     expect(overlaps('2026-12-04T00:00:00Z', '2026-12-04T08:01:00Z', '2026-12-04T08:00:00Z', '2026-12-04T09:00:00Z')).toBe(true)
-  })
-
-  it('finds active bookings of the same vehicle, not the one being edited', () => {
-    const list = [
-      b('a', 'v1', '2026-12-04T00:00:00Z', '2026-12-04T08:00:00Z'),
-      b('b', 'v1', '2026-12-04T01:00:00Z', '2026-12-04T02:00:00Z', { cancelled_at: '2026-12-01T00:00:00Z' }),
-      b('c', 'v2', '2026-12-04T00:00:00Z', '2026-12-04T08:00:00Z'),
-    ]
-    expect(findClashes(list, 'v1', '2026-12-04T07:00:00Z', '2026-12-04T09:00:00Z').map(x => x.id)).toEqual(['a'])
-    expect(findClashes(list, 'v1', '2026-12-04T07:00:00Z', '2026-12-04T09:00:00Z', 'a')).toEqual([])
   })
 
   it('recognises the no-overlap error', () => {
@@ -101,6 +90,16 @@ describe('days and spans', () => {
     expect(formatSpan(toMidnight, TZ)).toBe('12/4 00:00–24:00')
     expect(bookingsOnDay([toMidnight], '2026-12-05', TZ)).toEqual([])
   })
+
+  it('shows days covered from 00:00 or until 24:00 over several days as all day', () => {
+    // 12/4 00:00 – 12/6 24:00 JST
+    const days = b('w', 'v1', '2026-12-03T15:00:00Z', '2026-12-06T15:00:00Z')
+    expect(formatSpan(days, TZ, { day: '2026-12-04', allDay: 'all day' })).toBe('all day')
+    expect(formatSpan(days, TZ, { day: '2026-12-06', allDay: 'all day' })).toBe('all day')
+    // One day, 00:00–10:00: not "–10:00".
+    const morning = b('x', 'v1', '2026-12-03T15:00:00Z', '2026-12-04T01:00:00Z')
+    expect(formatSpan(morning, TZ, { day: '2026-12-04' })).toBe('00:00–10:00')
+  })
 })
 
 describe('trip log', () => {
@@ -121,6 +120,7 @@ describe('trip log', () => {
     expect(parseLogNumber('', 100)).toBeNull()
     expect(parseLogNumber(' 12.5 ', 100)).toBe(12.5)
     expect(parseLogNumber('12,5', 100)).toBe(12.5)
+    expect(parseLogNumber('１２．５', 100)).toBe(12.5)
     expect(parseLogNumber('12.55', 100)).toBeUndefined()
     expect(parseLogNumber('-1', 100)).toBeUndefined()
     expect(parseLogNumber('101', 100)).toBeUndefined()
