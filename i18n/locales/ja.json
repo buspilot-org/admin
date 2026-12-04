@@ -1071,5 +1071,10 @@
       "route_recordings": "経路記録",
       "planned_shifts": "乗務予定"
     }
+  },
+  "newVersion": {
+    "text": "Office の新しいバージョンがあります。",
+    "hint": "入力中の内容を保存してから再読み込みしてください。",
+    "reload": "再読み込み"
   }
 }

@@ -1,5 +1,8 @@
 <template>
-  <v-main>
-    <slot />
-  </v-main>
+  <div>
+    <NewVersionBar />
+    <v-main>
+      <slot />
+    </v-main>
+  </div>
 </template>

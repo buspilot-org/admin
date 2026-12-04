@@ -104,6 +104,11 @@ export default defineNuxtConfig({
       // like the Supabase publishable key. Empty: no captcha (local
       // development, or a project where captcha is off).
       turnstileSiteKey: '',
+      // How often an open tab checks whether a newer build is deployed
+      // (office#80, plugins/new-version.client.ts): a small static file,
+      // every 10 minutes. NUXT_PUBLIC_BUILD_CHECK_SECONDS at build time
+      // shortens it to try the bar (README, "New version bar"); minimum 10.
+      buildCheckSeconds: 600,
     },
   },
 

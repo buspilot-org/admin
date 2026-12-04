@@ -1071,5 +1071,10 @@
       "route_recordings": "route recordings",
       "planned_shifts": "planned shifts"
     }
+  },
+  "newVersion": {
+    "text": "A new version of Office is available.",
+    "hint": "Save what you are editing, then reload.",
+    "reload": "Reload"
   }
 }
