@@ -5,6 +5,7 @@ import brand from './app/assets/brand/colors.json'
 // Applies the screen colours chosen in this browser before the first paint.
 import { themeScript } from './app/utils/themeScript'
 import { DEFAULT_MAP_STYLE_URL } from './app/utils/mapStyle'
+import { BUILD_CHECK_MINUTES } from './app/utils/newVersion'
 
 // Vuetify themes from the Buspilot brand tokens (app/assets/brand/).
 // error is the brand's calm crimson (brand#4 D1), not Vuetify's red.
@@ -49,6 +50,14 @@ export default defineNuxtConfig({
   // server preset, which redirects `wrangler deploy` away from wrangler.jsonc
   // to a generated config with a server entry this SPA doesn't have.
   nitro: { preset: 'static' },
+
+  experimental: {
+    // How often an open tab asks whether a newer build is deployed (office#80,
+    // plugins/new-version.client.ts): a small static file, every 10 minutes
+    // instead of Nuxt's hourly default. BUILD_CHECK_SECONDS shortens it for a
+    // build used to try the bar (README, "New version bar").
+    checkOutdatedBuildInterval: (Number(process.env.BUILD_CHECK_SECONDS) || BUILD_CHECK_MINUTES * 60) * 1000,
+  },
 
   modules: ['@nuxt/eslint', '@nuxtjs/supabase', '@nuxtjs/i18n', 'vuetify-nuxt-module'],
 

@@ -1028,5 +1028,10 @@
     "inUseAgain": "This pattern can be used again. You can add trips on the Schedule page. Riders' follows come back when riders follow again.",
     "noneInUse": "No pattern in use",
     "noneInUseText": "Every pattern of this route is no longer used. Show them with \"Show patterns no longer used\" below, or add a new pattern."
+  },
+  "newVersion": {
+    "text": "A new version of Office is available.",
+    "hint": "Save what you are editing, then reload.",
+    "reload": "Reload"
   }
 }
