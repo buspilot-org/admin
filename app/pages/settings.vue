@@ -125,7 +125,7 @@ async function save() {
       <v-col cols="12" lg="7">
         <v-card border flat class="mb-4" :title="t('settings.general')">
           <v-card-text>
-            <I18nTextField v-model="name" :languages="languages" :label="t('settings.displayName')" required />
+            <I18nTextField v-model="name" :languages="languages" :label="t('settings.displayName')" :maxlength="TEXT_MAX.longName" required />
             <v-select v-model="languages" :items="languageItems" :label="t('settings.languages')" :hint="t('settings.languagesHint')" persistent-hint multiple chips closable-chips class="mb-2" />
             <v-text-field v-model="timezone" :label="t('settings.timezone')" :error-messages="timezoneValid ? [] : [t('settings.invalidTimezone')]" class="mt-2" />
             <v-select

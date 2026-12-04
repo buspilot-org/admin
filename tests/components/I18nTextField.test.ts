@@ -28,4 +28,11 @@ describe('I18nTextField', () => {
     })
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
   })
+
+  it('limits each language to maxlength', async () => {
+    const wrapper = await mountSuspended(I18nTextField, {
+      props: { modelValue: { ja: '', en: '' }, languages: ['ja', 'en'], label: 'Name', maxlength: 200 },
+    })
+    for (const input of wrapper.findAll('input')) expect(input.attributes('maxlength')).toBe('200')
+  })
 })

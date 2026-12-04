@@ -88,7 +88,7 @@ async function create() {
     <v-dialog v-model="dialog" max-width="520">
       <v-card :title="t('audiences.new')">
         <v-card-text>
-          <I18nTextField v-model="name" :languages="op.languages.value" :label="t('audiences.name')" required />
+          <I18nTextField v-model="name" :languages="op.languages.value" :label="t('audiences.name')" :maxlength="TEXT_MAX.name" required />
         </v-card-text>
         <v-card-actions>
           <v-spacer />

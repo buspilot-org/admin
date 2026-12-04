@@ -141,7 +141,7 @@ function close() {
     <v-card v-else-if="!created" :title="t('invite.new')">
       <v-card-text>
         <p class="text-body-2 mb-4">{{ t('invite.newHint', { audience: audienceName }) }}</p>
-        <v-text-field v-model="label" :label="t('invite.label')" :hint="t('invite.labelHint')" persistent-hint class="mb-2" data-testid="invite-label" />
+        <v-text-field v-model="label" :label="t('invite.label')" :hint="t('invite.labelHint')" :maxlength="TEXT_MAX.name" :counter="TEXT_MAX.name" persistent-hint class="mb-2" data-testid="invite-label" />
         <v-text-field v-model="expiresDate" type="date" :min="today" :label="t('invite.expires')" :error-messages="expiryInPast ? [t('invite.expiryInPast')] : []" />
         <v-text-field v-model="maxUses" type="number" min="1" :label="t('invite.maxUses')" :hint="t('invite.maxUsesHint')" persistent-hint />
       </v-card-text>

@@ -142,8 +142,8 @@ async function save() {
           </div>
         </div>
         <v-select v-model="category" :items="categoryItems" :label="t('news.category')" data-testid="post-category" />
-        <I18nTextField v-model="title" :languages="op.languages.value" :label="t('news.postTitle')" required />
-        <I18nTextField v-model="body" :languages="op.languages.value" :label="t('news.body')" textarea required />
+        <I18nTextField v-model="title" :languages="op.languages.value" :label="t('news.postTitle')" :maxlength="TEXT_MAX.name" required />
+        <I18nTextField v-model="body" :languages="op.languages.value" :label="t('news.body')" :maxlength="TEXT_MAX.postBody" textarea required />
         <div class="d-flex align-center ga-2 mb-4">
           <v-btn size="small" variant="tonal" prepend-icon="mdi-translate" :disabled="!translationAvailable">{{ t('news.suggestTranslations') }}</v-btn>
           <span class="text-caption text-medium-emphasis">{{ t('news.translationLater') }}</span>

@@ -200,8 +200,8 @@ async function deleteLink(l: LinkRow) {
     <v-dialog v-model="linkDialog" max-width="520">
       <v-card :title="linkEditing ? t('links.edit') : t('links.new')">
         <v-card-text>
-          <I18nTextField v-model="linkLabel" :languages="op.languages.value" :label="t('links.label')" required />
-          <v-text-field v-model="linkUrl" :label="t('links.url')" :hint="t('links.urlHint')" persistent-hint :error-messages="linkUrl && !isValidLinkUrl(linkUrl) ? [t('links.invalidUrl')] : []" />
+          <I18nTextField v-model="linkLabel" :languages="op.languages.value" :label="t('links.label')" :maxlength="TEXT_MAX.name" required />
+          <v-text-field v-model="linkUrl" :label="t('links.url')" :maxlength="TEXT_MAX.url" :hint="t('links.urlHint')" persistent-hint :error-messages="linkUrl && !isValidLinkUrl(linkUrl) ? [t('links.invalidUrl')] : []" />
           <v-text-field v-model="linkOrder" type="number" :label="t('links.order')" class="mt-2" />
         </v-card-text>
         <v-card-actions>
