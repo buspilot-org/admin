@@ -228,7 +228,7 @@ async function save() {
     <v-dialog v-model="dialog" max-width="480">
       <v-card :title="editing ? t('vehicles.edit') : t('vehicles.new')">
         <v-card-text>
-          <v-text-field v-model="name" :label="t('vehicles.name')" autofocus />
+          <v-text-field v-model="name" :label="t('vehicles.name')" :maxlength="TEXT_MAX.shortName" :counter="TEXT_MAX.shortName" autofocus />
           <v-text-field v-model="capacity" type="number" min="1" :label="t('vehicles.capacity')" />
           <v-text-field
             v-if="dialogHasTracker"

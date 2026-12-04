@@ -75,7 +75,7 @@ async function save() {
           item-value="id"
           :label="t('schedule.calendar')"
         />
-        <I18nTextField v-model="headsign" :languages="op.languages.value" :label="t('schedule.headsign')" />
+        <I18nTextField v-model="headsign" :languages="op.languages.value" :label="t('schedule.headsign')" :maxlength="TEXT_MAX.longName" />
       </v-card-text>
       <v-card-actions>
         <v-spacer />

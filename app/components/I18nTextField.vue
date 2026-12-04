@@ -11,7 +11,9 @@ const props = withDefaults(defineProps<{
   /** At least one language must be filled. */
   required?: boolean
   disabled?: boolean
-}>(), { textarea: false, required: false, disabled: false })
+  /** Characters per language (the server's limit); shows a counter while typing. */
+  maxlength?: number
+}>(), { textarea: false, required: false, disabled: false, maxlength: undefined })
 
 const emit = defineEmits<{ 'update:modelValue': [value: I18nText] }>()
 const { t } = useI18n()
@@ -46,6 +48,8 @@ function languageName(lang: string) {
         :lang="lang"
         rows="3"
         auto-grow
+        :maxlength="maxlength"
+        :counter="maxlength"
         :disabled="disabled"
         :data-testid="`i18n-${lang}`"
         @update:model-value="update(lang, $event)"
@@ -54,6 +58,8 @@ function languageName(lang: string) {
         v-else
         :model-value="modelValue[lang] ?? ''"
         :label="languageName(lang)"
+        :maxlength="maxlength"
+        :counter="maxlength"
         :disabled="disabled"
         :lang="lang"
         :data-testid="`i18n-${lang}`"

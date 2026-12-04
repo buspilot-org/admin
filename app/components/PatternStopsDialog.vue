@@ -204,7 +204,7 @@ function archived() {
         <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: loadError }) }}</v-alert>
         <v-row>
           <v-col cols="12" md="6">
-            <v-text-field v-model="name" :label="t('patterns.name')" :hint="t('patterns.nameHint')" persistent-hint class="mb-2" data-testid="pattern-name" />
+            <v-text-field v-model="name" :label="t('patterns.name')" :hint="t('patterns.nameHint')" :maxlength="TEXT_MAX.name" :counter="TEXT_MAX.name" persistent-hint class="mb-2" data-testid="pattern-name" />
             <div class="text-subtitle-2 mt-2">{{ t('patterns.stopsInOrder') }}</div>
             <div class="text-caption text-medium-emphasis mb-2">{{ t('routes.offsetsHint') }}</div>
             <div v-if="rows.length === 0" class="text-body-2 text-medium-emphasis py-4">{{ t('patterns.noneYet') }}</div>

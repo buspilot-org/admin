@@ -65,7 +65,7 @@ async function save() {
   <v-dialog v-model="open" max-width="560">
     <v-card :title="route ? t('routes.edit') : t('routes.new')">
       <v-card-text>
-        <I18nTextField v-model="name" :languages="op.languages.value" :label="t('routes.name')" required />
+        <I18nTextField v-model="name" :languages="op.languages.value" :label="t('routes.name')" :maxlength="TEXT_MAX.longName" required />
         <v-text-field v-model="shortName" :label="t('routes.shortName')" maxlength="12" />
         <div class="d-flex ga-3 align-start">
           <v-text-field v-model="color" :label="t('routes.color')" prefix="#" maxlength="7" style="max-width: 180px" />

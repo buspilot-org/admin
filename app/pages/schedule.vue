@@ -277,7 +277,7 @@ const rangeLabel = (start: string, end: string) => (start === end ? start : `${s
                 style="max-width: 200px"
                 hide-details
               />
-              <v-text-field v-model="formFor(c.id).reason" :label="t('schedule.exceptions.reason')" style="min-width: 200px" hide-details />
+              <v-text-field v-model="formFor(c.id).reason" :label="t('schedule.exceptions.reason')" :maxlength="TEXT_MAX.name" style="min-width: 200px" hide-details />
               <v-btn type="submit" variant="tonal" :disabled="!formFor(c.id).start">{{ t('common.add') }}</v-btn>
             </v-form>
           </v-card-text>

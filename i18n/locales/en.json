@@ -1028,5 +1028,46 @@
     "inUseAgain": "This pattern can be used again. You can add trips on the Schedule page. Riders' follows come back when riders follow again.",
     "noneInUse": "No pattern in use",
     "noneInUseText": "Every pattern of this route is no longer used. Show them with \"Show patterns no longer used\" below, or add a new pattern."
+  },
+  "limits": {
+    "perOperator": "You can have at most {n} {things}. Delete ones you no longer use to add more.",
+    "perDay": "You can add at most {n} {things} a day. You can add more tomorrow.",
+    "generic": "The limit has been reached. Nothing more can be added.",
+    "tooLong": "This text is too long (at most {n} characters). Please shorten it.",
+    "tooLongUnknown": "Some text is too long. Please shorten it.",
+    "choices": "A question can have at most {n} choices, each at most {chars} characters.",
+    "perParent": {
+      "stops_per_pattern": "A pattern can have at most {n} stops.",
+      "stops_per_live_trip": "A live trip can have at most {n} stops.",
+      "audiences_per_live_trip": "A live trip can have at most {n} audiences.",
+      "items_per_checklist": "A checklist can have at most {n} questions.",
+      "trips_per_planned_shift": "A planned shift can have at most {n} trips."
+    },
+    "choicesPerItem": "A question can have at most {n} choices.",
+    "reduce": "{limit} Remove some, then save.",
+    "things": {
+      "routes": "routes",
+      "stops": "stops",
+      "patterns": "patterns",
+      "trips": "trips",
+      "calendars": "calendars",
+      "calendar_exceptions": "calendar exceptions",
+      "shapes": "route lines",
+      "audiences": "audiences",
+      "audience_routes": "routes in audiences",
+      "checklists": "checklists",
+      "checklist_vehicles": "checklist settings for vehicles",
+      "vehicles": "vehicles",
+      "vehicle_credentials": "phone codes for vehicles",
+      "driver_vehicles": "vehicle assignments for drivers",
+      "tags": "tags",
+      "links": "links",
+      "print_sheets": "QR codes for public places",
+      "posts": "news posts",
+      "invite_codes": "invite codes",
+      "live_trips": "live trips",
+      "route_recordings": "route recordings",
+      "planned_shifts": "planned shifts"
+    }
   }
 }
