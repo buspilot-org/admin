@@ -62,7 +62,10 @@
     "signOut": "Sign out",
     "otherEmail": "Use another email address",
     "invalidCode": "The code is wrong or has expired. Request a new one.",
-    "rateLimited": "Too many requests. Please wait a minute and try again."
+    "rateLimited": "Too many requests. Please wait a minute and try again.",
+    "captchaFailed": "We could not confirm that you are not a robot. Wait until the check below is done, then press “Send code” again.",
+    "captchaNotLoaded": "The check that you are not a robot could not load. Reload the page.",
+    "captchaNotSetUp": "Sign-in is not set up correctly. Please tell your administrator."
   },
   "noAccess": {
     "title": "No operator access",

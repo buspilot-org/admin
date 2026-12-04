@@ -100,6 +100,10 @@ export default defineNuxtConfig({
       // Deprecated old name (NUXT_PUBLIC_TRACCAR_URL), used only while
       // positionsUrl is empty, so a build with the old variable keeps working.
       traccarUrl: '',
+      // Cloudflare Turnstile site key for the sign-in page (office#70): public,
+      // like the Supabase publishable key. Empty: no captcha (local
+      // development, or a project where captcha is off).
+      turnstileSiteKey: '',
     },
   },
 
