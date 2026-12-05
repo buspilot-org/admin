@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { limitMessage, limitProblem, PER_DAY, PER_OPERATOR, PER_PARENT } from '../../app/utils/limits'
+import { limitMessage, limitProblem, PER_DAY, PER_OPERATOR, PER_PARENT, PLAN_LIMITS } from '../../app/utils/limits'
 import en from '../../i18n/locales/en.json'
 import ja from '../../i18n/locales/ja.json'
 
@@ -81,8 +81,27 @@ describe('limitProblem', () => {
     expect(limitProblem(null)).toBeNull()
   })
 
+  it('reads plan limits (server#182)', () => {
+    expect(limitProblem({ code: '54000', message: 'plan limit: vehicles that count (at most 3)', hint: 'plan:max_vehicles:3' }))
+      .toEqual({ kind: 'plan', key: 'max_vehicles', limit: 3 })
+    expect(limitProblem({ code: '54000', message: 'x', hint: 'plan:scheduled_routes:false' }))
+      .toEqual({ kind: 'plan', key: 'scheduled_routes', limit: null })
+    expect(limitProblem({ code: '54000', message: 'x', hint: 'plan:active_days_per_month:0' }))
+      .toEqual({ kind: 'plan', key: 'active_days_per_month', limit: 0 })
+    expect(limitProblem({ code: '54000', message: 'x', hint: 'plan:public_api:false' })).toEqual({ kind: 'generic' })
+    expect(limitProblem({ code: '54000', message: 'x', hint: 'plan:max_vehicles:false' })).toEqual({ kind: 'generic' })
+  })
+
+  it('says plan limits in plain words', () => {
+    const ja = limitMessage({ kind: 'plan', key: 'max_vehicles', limit: 3 }, tJa, 'ja')
+    expect(ja).toContain('3 台まで')
+    expect(ja).not.toMatch(/plan limit|54000/)
+    expect(limitMessage({ kind: 'plan', key: 'scheduled_routes', limit: null }, tEn, 'en')).toContain('timetable')
+  })
+
   it('has a message for every key in both languages', () => {
     for (const t of [tEn, tJa]) {
+      for (const key of PLAN_LIMITS) expect(t(`limits.plan.${key}`, { n: 1 })).toBeTruthy()
       for (const thing of [...PER_OPERATOR, ...PER_DAY]) expect(t(`limits.things.${thing}`)).toBeTruthy()
       for (const key of PER_PARENT) expect(t(`limits.perParent.${key}`, { n: 1 })).toBeTruthy()
     }

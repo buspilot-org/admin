@@ -351,14 +351,14 @@ isOneToOne: false
                   ]
                 },"gtfs_source": {
                   Row: {
-                    "created_at": string,"excluded_reason": string | null,"failed_since": string | null,"feed_id": string,"feed_name": string | null,"feed_page_url": string | null,"id": string,"last_checked_at": string | null,"last_error": string | null,"licence_id": string | null,"licence_url": string | null,"operator_id": string | null,"organization_id": string,"organization_name": string | null,"organization_url": string | null,"pref_id": number | null,"provider": string,"realtime": NonNullable<Json>,"status": Database["public"]['Enums']["gtfs_source_status"],"updated_at": string
+                    "created_at": string,"excluded_reason": string | null,"failed_since": string | null,"feed_id": string,"feed_key": string | null,"feed_name": string | null,"feed_page_url": string | null,"id": string,"last_checked_at": string | null,"last_error": string | null,"licence_id": string | null,"licence_url": string | null,"operator_id": string | null,"organization_id": string,"organization_name": string | null,"organization_url": string | null,"pref_id": number | null,"provider": string,"realtime": NonNullable<Json>,"status": Database["public"]['Enums']["gtfs_source_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"excluded_reason"?: string | null,"failed_since"?: string | null,"feed_id": string,"feed_name"?: string | null,"feed_page_url"?: string | null,"id"?: string,"last_checked_at"?: string | null,"last_error"?: string | null,"licence_id"?: string | null,"licence_url"?: string | null,"operator_id"?: string | null,"organization_id": string,"organization_name"?: string | null,"organization_url"?: string | null,"pref_id"?: number | null,"provider"?: string,"realtime"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["gtfs_source_status"],"updated_at"?: string
+                    "created_at"?: string,"excluded_reason"?: string | null,"failed_since"?: string | null,"feed_id": string,"feed_key"?: string | null,"feed_name"?: string | null,"feed_page_url"?: string | null,"id"?: string,"last_checked_at"?: string | null,"last_error"?: string | null,"licence_id"?: string | null,"licence_url"?: string | null,"operator_id"?: string | null,"organization_id": string,"organization_name"?: string | null,"organization_url"?: string | null,"pref_id"?: number | null,"provider"?: string,"realtime"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["gtfs_source_status"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"excluded_reason"?: string | null,"failed_since"?: string | null,"feed_id"?: string,"feed_name"?: string | null,"feed_page_url"?: string | null,"id"?: string,"last_checked_at"?: string | null,"last_error"?: string | null,"licence_id"?: string | null,"licence_url"?: string | null,"operator_id"?: string | null,"organization_id"?: string,"organization_name"?: string | null,"organization_url"?: string | null,"pref_id"?: number | null,"provider"?: string,"realtime"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["gtfs_source_status"],"updated_at"?: string
+                    "created_at"?: string,"excluded_reason"?: string | null,"failed_since"?: string | null,"feed_id"?: string,"feed_key"?: string | null,"feed_name"?: string | null,"feed_page_url"?: string | null,"id"?: string,"last_checked_at"?: string | null,"last_error"?: string | null,"licence_id"?: string | null,"licence_url"?: string | null,"operator_id"?: string | null,"organization_id"?: string,"organization_name"?: string | null,"organization_url"?: string | null,"pref_id"?: number | null,"provider"?: string,"realtime"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["gtfs_source_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -371,14 +371,14 @@ isOneToOne: false
                   ]
                 },"gtfs_source_version": {
                   Row: {
-                    "applied_at": string | null,"created_at": string,"ends_on": string | null,"feed_version": string | null,"fetched_at": string,"file_uid": string,"id": string,"last_updated_at": string | null,"published_at": string | null,"rid": string,"sha256": string | null,"size_bytes": number | null,"source_id": string,"starts_on": string | null,"status": Database["public"]['Enums']["gtfs_version_status"],"storage_key": string | null,"validation": NonNullable<Json>
+                    "applied_at": string | null,"created_at": string,"ends_on": string | null,"feed_version": string | null,"fetched_at": string,"file_uid": string,"id": string,"last_updated_at": string | null,"published_at": string | null,"rid": string,"sha256": string | null,"size_bytes": number | null,"source_id": string,"starts_on": string | null,"status": Database["public"]['Enums']["gtfs_version_status"],"storage_key": string | null,"timetable_file": Json | null,"validation": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "applied_at"?: string | null,"created_at"?: string,"ends_on"?: string | null,"feed_version"?: string | null,"fetched_at"?: string,"file_uid": string,"id"?: string,"last_updated_at"?: string | null,"published_at"?: string | null,"rid": string,"sha256"?: string | null,"size_bytes"?: number | null,"source_id": string,"starts_on"?: string | null,"status": Database["public"]['Enums']["gtfs_version_status"],"storage_key"?: string | null,"validation"?: NonNullable<Json>
+                    "applied_at"?: string | null,"created_at"?: string,"ends_on"?: string | null,"feed_version"?: string | null,"fetched_at"?: string,"file_uid": string,"id"?: string,"last_updated_at"?: string | null,"published_at"?: string | null,"rid": string,"sha256"?: string | null,"size_bytes"?: number | null,"source_id": string,"starts_on"?: string | null,"status": Database["public"]['Enums']["gtfs_version_status"],"storage_key"?: string | null,"timetable_file"?: Json | null,"validation"?: NonNullable<Json>
                   }
                   Update: {
-                    "applied_at"?: string | null,"created_at"?: string,"ends_on"?: string | null,"feed_version"?: string | null,"fetched_at"?: string,"file_uid"?: string,"id"?: string,"last_updated_at"?: string | null,"published_at"?: string | null,"rid"?: string,"sha256"?: string | null,"size_bytes"?: number | null,"source_id"?: string,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["gtfs_version_status"],"storage_key"?: string | null,"validation"?: NonNullable<Json>
+                    "applied_at"?: string | null,"created_at"?: string,"ends_on"?: string | null,"feed_version"?: string | null,"fetched_at"?: string,"file_uid"?: string,"id"?: string,"last_updated_at"?: string | null,"published_at"?: string | null,"rid"?: string,"sha256"?: string | null,"size_bytes"?: number | null,"source_id"?: string,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["gtfs_version_status"],"storage_key"?: string | null,"timetable_file"?: Json | null,"validation"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
@@ -1999,6 +1999,9 @@ isOneToOne: false
         isSetofReturn: true
       } },
 "operator_entitlements":
+{ Args: { "p_operator_id": string }; Returns: Json
+                           },
+"operator_plan_usage":
 { Args: { "p_operator_id": string }; Returns: Json
                            },
 "pause_vehicle":

@@ -34,7 +34,8 @@
     "checklists": "Checklists",
     "shifts": "Shift log",
     "status": "Bus status",
-    "bookings": "Vehicle bookings"
+    "bookings": "Vehicle bookings",
+    "plan": "Plan"
   },
   "roles": {
     "owner": "Owner",
@@ -1237,11 +1238,45 @@
       "planned_shifts": "planned shifts",
       "vehicle_bookings": "vehicle bookings",
       "vehicle_pauses": "vehicle pauses"
+    },
+    "plan": {
+      "max_vehicles": "Your plan includes up to {n} vehicles. A vehicle an owner pauses from today with no end date is not included. For more vehicles, contact the Buspilot team.",
+      "scheduled_routes": "Your plan does not include trips with a timetable. One-off trips are included. To change your plan, contact the Buspilot team.",
+      "active_days_per_month": "This month’s days with trips have reached your plan’s limit ({n} days). Days that already had trips can still have more."
     }
   },
   "newVersion": {
     "text": "A new version of Office is available.",
     "hint": "Save what you are editing, then reload.",
     "reload": "Reload"
+  },
+  "plan": {
+    "title": "Plan",
+    "current": "Current plan",
+    "unlimited": "At the moment you can use every feature without limits.",
+    "vehicles": "Included vehicles",
+    "vehiclesOf": "{used} of {max}",
+    "vehiclesUnlimited": "{used} (no limit)",
+    "vehiclesHint": "Vehicles included as of today. Vehicles paused with no end date are not included. This is different from the monthly usage on the vehicles page.",
+    "days": "Days with trips (this month)",
+    "daysOf": "{used} of {max}",
+    "daysUnlimited": "{used} (no limit)",
+    "daysHint": "A day counts when a trip started on it.",
+    "features": {
+      "scheduled_routes": "Trips with a timetable",
+      "fleet_features": "Extra fleet features (mileage, track history, planning)",
+      "gtfs_publishing": "Publishing timetable data (GTFS-JP)",
+      "compliance": "Exports of records required by law",
+      "public_api": "Connecting other systems (API)"
+    },
+    "included": "Included",
+    "notIncluded": "Not included",
+    "vehiclesFull": "The included vehicles have reached your plan’s limit ({max}). New vehicles can be added with “Active” turned off.",
+    "daysFull": "This month’s days with trips have reached the limit ({max} days). Days that already had trips can still have more.",
+    "change": "To change your plan, contact the Buspilot team.",
+    "seePlan": "See your plan",
+    "noTimetables": "Your plan does not include trips with a timetable. Timetables are kept, but no trips run from them. One-off trips still run.",
+    "notLoaded": "The plan could not be loaded.",
+    "unnamed": "(plan without a name)"
   }
 }
