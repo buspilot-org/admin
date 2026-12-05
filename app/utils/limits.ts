@@ -1,6 +1,6 @@
 // The server's size and row limits (server#98, server#135; server README,
-// "Size limits" and "Rows per operator"), and the plain message for an error
-// that one of them caused. The database enforces them; the form fields only
+// "Size limits" and "Rows per operator") and plan limits (server#182, office#90),
+// and the plain message for an error that one of them caused. The database enforces them; the form fields only
 // stop staff before a save would be refused.
 
 /** Characters per field (per language for multilingual names). */
@@ -36,6 +36,10 @@ export const PER_DAY = ['posts', 'invite_codes', 'live_trips', 'route_recordings
 /** Rows per parent row, each with its own sentence. */
 export const PER_PARENT = ['stops_per_pattern', 'stops_per_live_trip', 'audiences_per_live_trip', 'items_per_checklist', 'trips_per_planned_shift'] as const
 
+/** Plan limits the server checks (hint `plan:<key>:<limit>`). */
+export const PLAN_LIMITS = ['max_vehicles', 'scheduled_routes', 'active_days_per_month'] as const
+export type PlanLimitKey = typeof PLAN_LIMITS[number]
+
 export type LimitThing = typeof PER_OPERATOR[number] | typeof PER_DAY[number]
 export type PerParentKey = typeof PER_PARENT[number]
 
@@ -47,6 +51,8 @@ export type LimitProblem
     | { kind: 'tooLong', max: number | null }
     /** Checklist choices: too many, or one too long. */
     | { kind: 'choices', max: number, chars: number }
+    /** The operator's plan (limits enforced): limit is the number, null for a feature switch. */
+    | { kind: 'plan', key: PlanLimitKey, limit: number | null }
     /** A count limit without a message of its own, or a hint that cannot be read. */
     | { kind: 'generic' }
 
@@ -83,7 +89,17 @@ function field(err: object, name: string): string {
   return typeof v === 'string' ? v : ''
 }
 
+function fromPlanHint(hint: string): LimitProblem {
+  const m = /^plan:([a-z_]+):(\d+|false)$/.exec(hint.trim())
+  if (!m || !(PLAN_LIMITS as readonly string[]).includes(m[1]!)) return { kind: 'generic' }
+  const key = m[1] as PlanLimitKey
+  if (key === 'scheduled_routes') return m[2] === 'false' ? { kind: 'plan', key, limit: null } : { kind: 'generic' }
+  const limit = Number(m[2])
+  return Number.isSafeInteger(limit) ? { kind: 'plan', key, limit } : { kind: 'generic' }
+}
+
 function fromHint(hint: string): LimitProblem {
+  if (hint.trim().startsWith('plan:')) return fromPlanHint(hint)
   const m = /^limit:([a-z_]+):(\d+)$/.exec(hint.trim())
   if (!m) return { kind: 'generic' }
   const key = m[1]!
@@ -134,6 +150,8 @@ export function limitMessage(problem: LimitProblem, t: Translate, locale: string
       return problem.max === null ? t('limits.tooLongUnknown') : t('limits.tooLong', { n: n(problem.max) })
     case 'choices':
       return t('limits.reduce', { limit: t('limits.choices', { n: n(problem.max), chars: n(problem.chars) }) })
+    case 'plan':
+      return t(`limits.plan.${problem.key}`, { n: n(problem.limit ?? 0) })
     case 'generic':
       return t('limits.generic')
   }

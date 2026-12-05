@@ -30,6 +30,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/shifts', icon: 'mdi-account-clock', label: 'nav.shifts', roles: EDITORS },
   { to: '/audiences', icon: 'mdi-account-group', label: 'nav.audiences', roles: EDITORS },
   { to: '/news', icon: 'mdi-bullhorn', label: 'nav.news', roles: EDITORS },
+  // The plan and what it uses (office#90).
+  { to: '/plan', icon: 'mdi-card-text-outline', label: 'nav.plan', roles: EDITORS },
   { to: '/settings', icon: 'mdi-cog', label: 'nav.settings', roles: ['owner'] },
 ]
 
