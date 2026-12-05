@@ -4,12 +4,13 @@ const supabase = useSupabaseClient()
 const op = useOperator()
 
 // A Buspilot support account is staff nowhere: it sees operators only while
-// one has given support access (office#98, server#189). If the check fails,
-// the usual text is shown.
-const isSupport = ref(false)
+// one has given support access (office#98, server#189). The text waits for
+// the check, so support never reads "ask an owner to add you" first; if the
+// check fails, the usual text is shown.
+const kind = ref<'unknown' | 'support' | 'other'>('unknown')
 onMounted(async () => {
   const { data, error } = await supabase.rpc('is_support_account')
-  isSupport.value = !error && data === true
+  kind.value = !error && data === true ? 'support' : 'other'
 })
 
 async function signOut() {
@@ -22,8 +23,8 @@ async function signOut() {
 <template>
   <EmptyState
     icon="mdi-account-lock"
-    :title="isSupport ? t('noAccess.supportTitle') : t('noAccess.title')"
-    :text="isSupport ? t('noAccess.supportText') : t('noAccess.text')"
+    :title="kind === 'support' ? t('noAccess.supportTitle') : t('noAccess.title')"
+    :text="kind === 'unknown' ? undefined : kind === 'support' ? t('noAccess.supportText') : t('noAccess.text')"
   >
     <v-btn variant="tonal" @click="signOut">{{ t('auth.signOut') }}</v-btn>
   </EmptyState>

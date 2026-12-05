@@ -73,8 +73,8 @@
   "noAccess": {
     "title": "No operator access",
     "text": "Your account is not staff at any operator yet. Ask an owner of your organisation to add you.",
-    "supportTitle": "No operator has asked for support right now",
-    "supportText": "When an owner lets the Buspilot team edit on the Support page in Buspilot Office, their operator appears here. Reload this page once they have done so."
+    "supportTitle": "No operator has let the Buspilot team edit right now",
+    "supportText": "When an owner lets the Buspilot team edit on the Support page, their operator appears here. Reload this page once they have done so."
   },
   "form": {
     "oneLanguageRequired": "Fill in at least one language."
