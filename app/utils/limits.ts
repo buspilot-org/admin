@@ -36,8 +36,14 @@ export const PER_DAY = ['posts', 'invite_codes', 'live_trips', 'route_recordings
 /** Rows per parent row, each with its own sentence. */
 export const PER_PARENT = ['stops_per_pattern', 'stops_per_live_trip', 'audiences_per_live_trip', 'items_per_checklist', 'trips_per_planned_shift'] as const
 
-/** Plan limits the server checks (hint `plan:<key>:<limit>`). */
-export const PLAN_LIMITS = ['max_vehicles', 'scheduled_routes', 'active_days_per_month'] as const
+/**
+ * Plan limits the server checks (hint `plan:<key>:<limit>`). start_window and
+ * started_trip are not entitlements but rules that come with a limited
+ * number of days (server#185).
+ */
+export const PLAN_LIMITS = ['max_vehicles', 'scheduled_routes', 'active_days_per_month', 'start_window', 'started_trip'] as const
+/** Plan hints that are a yes/no switch: the server sends `false`. */
+const PLAN_SWITCHES: readonly PlanLimitKey[] = ['scheduled_routes', 'started_trip']
 export type PlanLimitKey = typeof PLAN_LIMITS[number]
 
 export type LimitThing = typeof PER_OPERATOR[number] | typeof PER_DAY[number]
@@ -93,7 +99,8 @@ function fromPlanHint(hint: string): LimitProblem {
   const m = /^plan:([a-z_]+):(\d+|false)$/.exec(hint.trim())
   if (!m || !(PLAN_LIMITS as readonly string[]).includes(m[1]!)) return { kind: 'generic' }
   const key = m[1] as PlanLimitKey
-  if (key === 'scheduled_routes') return m[2] === 'false' ? { kind: 'plan', key, limit: null } : { kind: 'generic' }
+  if (PLAN_SWITCHES.includes(key)) return m[2] === 'false' ? { kind: 'plan', key, limit: null } : { kind: 'generic' }
+  if (m[2] === 'false') return { kind: 'generic' }
   const limit = Number(m[2])
   return Number.isSafeInteger(limit) ? { kind: 'plan', key, limit } : { kind: 'generic' }
 }

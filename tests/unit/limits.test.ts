@@ -92,6 +92,19 @@ describe('limitProblem', () => {
     expect(limitProblem({ code: '54000', message: 'x', hint: 'plan:max_vehicles:false' })).toEqual({ kind: 'generic' })
   })
 
+  it('reads the start window and started-trip hints (server#185)', () => {
+    expect(limitProblem({ code: '54000', message: 'x', hint: 'plan:start_window:1' }))
+      .toEqual({ kind: 'plan', key: 'start_window', limit: 1 })
+    expect(limitProblem({ code: '54000', message: 'x', hint: 'plan:started_trip:false' }))
+      .toEqual({ kind: 'plan', key: 'started_trip', limit: null })
+    expect(limitProblem({ code: '54000', message: 'x', hint: 'plan:started_trip:3' })).toEqual({ kind: 'generic' })
+    expect(limitProblem({ code: '54000', message: 'x', hint: 'plan:start_window:false' })).toEqual({ kind: 'generic' })
+    const window = limitMessage({ kind: 'plan', key: 'start_window', limit: 1 }, tJa, 'ja')
+    expect(window).toContain('前後1日')
+    expect(window).not.toContain('上限')
+    expect(limitMessage({ kind: 'plan', key: 'started_trip', limit: null }, tEn, 'en')).toContain('another day')
+  })
+
   it('says plan limits in plain words', () => {
     const ja = limitMessage({ kind: 'plan', key: 'max_vehicles', limit: 3 }, tJa, 'ja')
     expect(ja).toContain('3 台まで')
