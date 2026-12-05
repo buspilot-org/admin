@@ -309,7 +309,7 @@ async function save() {
     <EmptyState v-else-if="!loading" icon="mdi-bus" :title="t('vehicles.empty')" />
 
     <VehicleUsageCard
-      v-if="op.currentId.value && vehicles.length > 0"
+      v-if="op.currentId.value && vehicles.length > 0 && !error"
       :today="today"
       :declared="declaredBuses"
       :current="monthUsage"

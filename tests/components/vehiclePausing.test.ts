@@ -171,6 +171,12 @@ describe('VehicleUsageCard', () => {
     expect(body().textContent).toContain('boom')
   })
 
+  it('shows the page\'s loading for this month', async () => {
+    signIn('owner')
+    await mountCard(props([], { currentLoading: true }))
+    expect(byTestId('vehicle-usage')!.querySelector('.v-progress-linear')).not.toBeNull()
+  })
+
   it('fetches last month, and shows this month again without a fetch', async () => {
     signIn('owner')
     rpc.mockResolvedValue({ data: [row('L1', true), row('L2', true)], error: null })
