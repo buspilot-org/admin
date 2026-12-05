@@ -101,6 +101,8 @@ function fromPlanHint(hint: string): LimitProblem {
   const key = m[1] as PlanLimitKey
   if (PLAN_SWITCHES.includes(key)) return m[2] === 'false' ? { kind: 'plan', key, limit: null } : { kind: 'generic' }
   if (m[2] === 'false') return { kind: 'generic' }
+  // The message says "today, yesterday or tomorrow": only a window of one day.
+  if (key === 'start_window' && m[2] !== '1') return { kind: 'generic' }
   const limit = Number(m[2])
   return Number.isSafeInteger(limit) ? { kind: 'plan', key, limit } : { kind: 'generic' }
 }
