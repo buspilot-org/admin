@@ -467,7 +467,53 @@ isOneToOne: false
                     "alcohol_check_hours"?: number,"alcohol_check_kind"?: string,"boarding_check_enabled"?: boolean,"branding"?: NonNullable<Json>,"created_at"?: string,"default_visibility"?: Database["public"]['Enums']["route_visibility"],"id"?: string,"languages"?: (string)[],"name"?: NonNullable<Json>,"plan"?: string,"shift_end_margin_minutes"?: number,"shift_idle_end_minutes"?: number,"shift_log_retention_days"?: number,"slug"?: string,"source"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "operator_plan_fkey"
+      columns: ["plan"]
+isOneToOne: false
+      referencedRelation: "plan"
+      referencedColumns: ["key"]
+    }
+                  ]
+                },"operator_bus_count": {
+                  Row: {
+                    "declared_buses": number,"operator_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "declared_buses": number,"operator_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "declared_buses"?: number,"operator_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operator_bus_count_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: true
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"operator_entitlement_override": {
+                  Row: {
+                    "created_at": string,"key": string,"operator_id": string,"reason": string,"set_by": string | null,"updated_at": string,"valid_until": string | null,"value": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"key": string,"operator_id": string,"reason": string,"set_by"?: string | null,"updated_at"?: string,"valid_until"?: string | null,"value": NonNullable<Json>
+                  }
+                  Update: {
+                    "created_at"?: string,"key"?: string,"operator_id"?: string,"reason"?: string,"set_by"?: string | null,"updated_at"?: string,"valid_until"?: string | null,"value"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operator_entitlement_override_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"operator_link": {
                   Row: {
@@ -540,6 +586,20 @@ isOneToOne: false
       referencedRelation: "stop_location"
       referencedColumns: ["operator_id","id"]
     }
+                  ]
+                },"plan": {
+                  Row: {
+                    "entitlements": NonNullable<Json>,"key": string,"name": NonNullable<Json>,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "entitlements": NonNullable<Json>,"key": string,"name": NonNullable<Json>,"sort_order"?: number
+                  }
+                  Update: {
+                    "entitlements"?: NonNullable<Json>,"key"?: string,"name"?: NonNullable<Json>,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"planned_shift": {
                   Row: {
@@ -1637,6 +1697,32 @@ isOneToOne: false
       referencedColumns: ["operator_id","id"]
     }
                   ]
+                },"vehicle_pause": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"created_from_app": boolean,"id": string,"operator_id": string,"paused_from": string,"paused_until": string | null,"updated_at": string,"updated_by": string | null,"vehicle_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"created_from_app"?: boolean,"id"?: string,"operator_id": string,"paused_from": string,"paused_until"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vehicle_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"created_from_app"?: boolean,"id"?: string,"operator_id"?: string,"paused_from"?: string,"paused_until"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vehicle_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vehicle_pause_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vehicle_pause_operator_id_vehicle_id_fkey"
+      columns: ["operator_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicle"
+      referencedColumns: ["operator_id","id"]
+    }
+                  ]
                 },"vehicle_state": {
                   Row: {
                     "accuracy_m": number | null,"at_stop_id": string | null,"heading": number | null,"last_trip_ended_at": string | null,"location": unknown,"operator_id": string,"phase": string,"recorded_at": string,"speed_kmh": number | null,"trip_instance_id": string | null,"updated_at": string,"vehicle_id": string
@@ -1838,6 +1924,9 @@ isOneToOne: false
 "end_shift":
 { Args: { "p_shift_id": string }; Returns: Json
                            },
+"end_vehicle_pause":
+{ Args: { "p_last_day": string,"p_pause_id": string }; Returns: undefined
+                           },
 "follow_stop":
 { Args: { "p_audience_id"?: string,"p_notify_passed"?: boolean,"p_on_date"?: string,"p_route_ids"?: (string)[],"p_schedule"?: Database["public"]['Enums']["follow_schedule"],"p_scope"?: Database["public"]['Enums']["follow_scope"],"p_stop_id": string,"p_trigger"?: Database["public"]['Enums']["alert_trigger"],"p_trigger_value"?: number,"p_trip_id"?: string,"p_weekdays"?: number }; Returns: {
               "audience_id": string | null,
@@ -1875,13 +1964,13 @@ isOneToOne: false
 "join_shift":
 { Args: { "p_shift_id": string }; Returns: Json
                            },
-"log_vehicle_booking":
-{ Args: { "p_booking_id": string,"p_fuel_litres": number,"p_km": number,"p_notes": string }; Returns: undefined
-                           },
 "list_staff":
 { Args: { "p_operator_id": string }; Returns: {
               "added_at": string,"can_rename": boolean | null,"display_name": string | null,"email": string | null,"is_me": boolean,"role": Database["public"]['Enums']["staff_role_kind"],"signed_in": boolean | null,"user_id": string
             }[]
+                           },
+"log_vehicle_booking":
+{ Args: { "p_booking_id": string,"p_fuel_litres": number,"p_km": number,"p_notes": string }; Returns: undefined
                            },
 "mark_operator_seen":
 { Args: { "p_operator_id": string }; Returns: undefined
@@ -1909,6 +1998,12 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"operator_entitlements":
+{ Args: { "p_operator_id": string }; Returns: Json
+                           },
+"pause_vehicle":
+{ Args: { "p_paused_from": string,"p_paused_until"?: string,"p_vehicle_id": string }; Returns: string
+                           },
 "record_shift_check":
 { Args: { "p_result": Json,"p_shift_id": string }; Returns: Json
                            },
@@ -1949,6 +2044,9 @@ isOneToOne: false
               "calendar_id": string,"national_holiday": Json,"operator_id": string,"service_date": string
             }[]
                            },
+"set_declared_buses":
+{ Args: { "p_declared_buses": number,"p_operator_id": string }; Returns: undefined
+                           },
 "set_staff_display_name":
 { Args: { "p_display_name": string | null,"p_operator_id"?: string,"p_user_id": string }; Returns: string | null
                            },
@@ -1960,6 +2058,11 @@ isOneToOne: false
                            },
 "tracking_shift_open":
 { Args: { "p_device_id": string }; Returns: boolean
+                           },
+"vehicle_month_usage":
+{ Args: { "p_month": string,"p_operator_id": string }; Returns: {
+              "active": boolean,"counts": boolean,"days_run": number,"days_run_while_paused": number,"paused_days": number,"vehicle_id": string,"vehicle_name": string
+            }[]
                            },
 "vehicle_trips_today":
 { Args: { "p_operator_id": string }; Returns: Json
