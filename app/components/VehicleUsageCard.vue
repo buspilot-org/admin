@@ -29,9 +29,13 @@ const monthName = computed(() => new Intl.DateTimeFormat(locale.value, { month: 
 let seq = 0
 
 async function load() {
-  const operatorId = op.currentId.value
-  if (!operatorId) return
   const mine = ++seq
+  const operatorId = op.currentId.value
+  if (!operatorId) {
+    loading.value = false
+    rows.value = []
+    return
+  }
   loading.value = true
   const { data, error: err } = await supabase.rpc('vehicle_month_usage', { p_operator_id: operatorId, p_month: month.value })
   if (mine !== seq) return
@@ -44,7 +48,7 @@ defineExpose({ reload: load })
 </script>
 
 <template>
-  <v-card border flat data-testid="vehicle-usage">
+  <v-card border flat :loading="loading" data-testid="vehicle-usage">
     <v-card-title class="d-flex flex-wrap align-center ga-2">
       <span>{{ t('vehicles.usage.title') }}</span>
       <v-spacer />

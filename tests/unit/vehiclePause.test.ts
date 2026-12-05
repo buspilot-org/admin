@@ -74,10 +74,11 @@ describe('bus count', () => {
     expect(parseBusCount(' 3 ')).toBe(3)
     expect(parseBusCount('0')).toBe(0)
     expect(parseBusCount('10000')).toBe(10000)
+    expect(parseBusCount('１２')).toBe(12)
   })
 
   it('refuses anything else', () => {
-    for (const s of ['', '-1', '1.5', '10001', 'abc', '1e2', '３']) expect(parseBusCount(s)).toBeNull()
+    for (const s of ['', '-1', '1.5', '10001', 'abc', '1e2', '－１']) expect(parseBusCount(s)).toBeNull()
   })
 })
 

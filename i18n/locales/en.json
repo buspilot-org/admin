@@ -281,7 +281,7 @@
       "button": "Pause {vehicle}",
       "endButton": "End the pause of {vehicle}",
       "title": "Pause {vehicle}",
-      "explain": "Pause a vehicle while it is not used, for example during school holidays or repairs. Paused vehicles are not counted for your plan. A paused vehicle can still drive: up to {n} days a month while paused are not counted; on more days it counts for that month.",
+      "explain": "Pause a vehicle while it is not used, for example during school holidays or repairs. A vehicle paused on every day of a month is not counted for that month. A paused vehicle can still drive: up to {n} days a month while paused are not counted; on more days it counts for that month. A block booking for inspection or repairs is not a pause; to stop a vehicle from counting, pause it.",
       "from": "First day of the pause",
       "until": "Last day (optional)",
       "untilHint": "Leave empty to keep the pause until you end it.",
@@ -292,7 +292,7 @@
       "pausedOpen": "Paused since {from}.",
       "upcomingUntil": "Pause planned from {from} to {until}.",
       "upcomingOpen": "Pause planned from {from}.",
-      "endHint": "The vehicle is in use again from today. The pause until yesterday stays as it was.",
+      "endHint": "The vehicle is no longer paused from today. The pause until yesterday stays as it was.",
       "cancelHint": "The pause has not started yet, so it is cancelled.",
       "paused": "{vehicle} is paused",
       "ended": "The pause of {vehicle} has ended",
@@ -303,11 +303,12 @@
         "fromPast": "Choose today or a later day.",
         "untilBeforeFrom": "Choose a day after the first day."
       },
-      "cancelTodayHint": "The pause began today, so it is removed completely."
+      "cancelTodayHint": "The pause began today, so it is removed completely.",
+      "none": "Not paused"
     },
     "busCount": {
       "title": "Number of buses",
-      "explain": "How many buses you run. Your plan’s size is based on this number. You don’t need to count paused buses.",
+      "explain": "How many buses you run. Your plan’s size is based on this number. You don’t need to count buses that stay paused for a whole month.",
       "label": "Buses",
       "value": "{n} bus | {n} buses",
       "notSet": "Not set",
@@ -320,7 +321,7 @@
       "lastMonth": "Last month",
       "explain": "A preview from today’s records. A day counts as run when a trip or a shift started. A vehicle paused on every day of the month that ran on at most {n} of them is not counted.",
       "summary": "Vehicles counted in {month}: {n}",
-      "aboveDeclared": "More vehicles count in {month} ({n}) than your number of buses ({declared}). Please check the number, or pause vehicles you don’t use.",
+      "aboveDeclared": "More vehicles count in {month} ({n}) than your number of buses ({declared}). Please check the number. A vehicle you don’t use for a month can be paused from the first day of that month.",
       "daysRun": "Days run",
       "pausedDays": "Days paused",
       "runWhilePaused": "Run while paused",
@@ -328,7 +329,7 @@
       "yes": "Counted",
       "no": "Not counted",
       "why": {
-        "available": "In use",
+        "available": "Not paused for the whole month",
         "pausedFree": "Paused all month, ran on at most {n} days",
         "pausedOver": "Ran on more than {n} days while paused",
         "retiredUnused": "Not active and did not run",

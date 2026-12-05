@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The number of buses the operator declares (office#88, server#168). It
 // decides the plan's size; paused buses need not be counted. Owners change
-// it (set_declared_buses), editors see it.
+// it (set_declared_buses), editors see it. The page remounts the card for
+// each operator, so an open edit never carries over to another operator.
 import type { Database } from '~/types/database.types'
 
 const props = defineProps<{
@@ -16,7 +17,7 @@ const op = useOperator()
 const notify = useNotify()
 
 const editing = ref(false)
-const input = ref<string | number | null>('')
+const input = ref<string | null>('')
 const inputText = computed(() => String(input.value ?? '').trim())
 const busy = ref(false)
 const parsed = computed(() => parseBusCount(inputText.value))
@@ -28,7 +29,7 @@ function edit() {
 
 async function save() {
   const operatorId = op.currentId.value
-  if (parsed.value === null || !operatorId) return
+  if (busy.value || parsed.value === null || !operatorId) return
   busy.value = true
   const { error } = await supabase.rpc('set_declared_buses', { p_operator_id: operatorId, p_declared_buses: parsed.value })
   busy.value = false
@@ -49,9 +50,7 @@ async function save() {
       <div v-if="editing" class="d-flex align-center ga-2">
         <v-text-field
           v-model="input"
-          type="number"
-          min="0"
-          :max="MAX_DECLARED_BUSES"
+          inputmode="numeric"
           :label="t('vehicles.busCount.label')"
           :error-messages="inputText !== '' && parsed === null ? [t('vehicles.busCount.invalid', { max: MAX_DECLARED_BUSES })] : []"
           density="compact"

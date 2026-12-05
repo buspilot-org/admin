@@ -68,7 +68,8 @@ export function pauseFormProblem(form: PauseForm, today: string): PauseFormProbl
 
 /** Parses the declared bus count field: a whole number 0–10000, or null. */
 export function parseBusCount(input: string): number | null {
-  const s = input.trim()
+  // NFKC: full-width digits typed with a Japanese input method (３ → 3).
+  const s = input.normalize('NFKC').trim()
   if (!/^\d{1,5}$/.test(s)) return null
   const n = Number(s)
   return n <= MAX_DECLARED_BUSES ? n : null
