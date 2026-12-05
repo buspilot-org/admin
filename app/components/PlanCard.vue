@@ -63,8 +63,11 @@ const daysFull = computed(() => daysUsedUp(props.usage))
         <v-alert v-if="daysFull" type="info" variant="tonal" density="compact" class="mb-2" data-testid="plan-days-full">
           {{ t('plan.daysFull', { max: num(e.active_days_per_month ?? 0) }) }}
         </v-alert>
+        <v-alert v-if="!e.scheduled_routes" type="info" variant="tonal" density="compact" class="mb-2" data-testid="plan-no-timetables">
+          {{ t('plan.noTimetables') }}
+        </v-alert>
+        <p class="text-body-2 text-medium-emphasis mt-2">{{ t('plan.change') }}</p>
       </template>
-      <p class="text-body-2 text-medium-emphasis mt-2">{{ t('plan.change') }}</p>
     </v-card-text>
   </v-card>
 </template>

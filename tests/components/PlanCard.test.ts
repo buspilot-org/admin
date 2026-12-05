@@ -21,6 +21,7 @@ describe('PlanCard', () => {
     const w = await mountSuspended(PlanCard, { props: { usage: usage({ limited: false }), planName: 'Demo' } })
     expect(w.find('[data-testid="plan-name"]').text()).toBe('Demo')
     expect(w.find('[data-testid="plan-unlimited"]').exists()).toBe(true)
+    expect(w.text()).not.toContain('contact')
     expect(w.find('[data-testid="plan-table"]').exists()).toBe(false)
   })
 
@@ -31,6 +32,7 @@ describe('PlanCard', () => {
     expect(w.find('[data-testid="plan-feature-scheduled_routes"]').text()).toContain('Not included')
     expect(w.find('[data-testid="plan-vehicles-full"]').exists()).toBe(true)
     expect(w.find('[data-testid="plan-days-full"]').exists()).toBe(true)
+    expect(w.find('[data-testid="plan-no-timetables"]').exists()).toBe(true)
   })
 
   it('shows no limit where the plan has none', async () => {
@@ -41,5 +43,6 @@ describe('PlanCard', () => {
     expect(w.find('[data-testid="plan-feature-scheduled_routes"]').text()).toContain('Included')
     expect(w.find('[data-testid="plan-vehicles-full"]').exists()).toBe(false)
     expect(w.find('[data-testid="plan-days-full"]').exists()).toBe(false)
+    expect(w.find('[data-testid="plan-no-timetables"]').exists()).toBe(false)
   })
 })

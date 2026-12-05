@@ -4,6 +4,7 @@
 import type { Database } from '~/types/database.types'
 import type { CalendarRow, PatternRow, TripRow } from '~/composables/useScheduleData'
 import type { NationalHoliday } from '~/composables/useNationalHolidays'
+import type { PlanUsage } from '~/utils/plan'
 
 definePageMeta({ roles: ['owner', 'editor'] })
 
@@ -29,9 +30,18 @@ interface ExceptionForm { start: string, end: string, type: 'removed' | 'added',
 const emptyException = (): ExceptionForm => ({ start: '', end: '', type: 'removed', reason: '' })
 const exceptionForm = ref<Record<string, ExceptionForm>>({})
 
+// The plan (office#90), best effort: a notice when it has no timetabled trips.
+const planUsage = shallowRef<PlanUsage | null>(null)
+const noTimetables = computed(() => !!planUsage.value?.limited && planUsage.value.entitlements.scheduled_routes === false)
+
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
-  const [data] = await Promise.all([loadSchedule(operatorId), loadHolidays()])
+  const [data, , pu] = await Promise.all([
+    loadSchedule(operatorId),
+    loadHolidays(),
+    supabase.rpc('operator_plan_usage', { p_operator_id: operatorId }),
+  ])
   if (isStale()) return
+  planUsage.value = pu.error ? null : parsePlanUsage(pu.data)
   patterns.value = data.patterns
   trips.value = data.trips
   calendars.value = data.calendars
@@ -159,6 +169,10 @@ const rangeLabel = (start: string, end: string) => (start === end ? start : `${s
   <div>
     <PageHeader :title="t('schedule.title')" />
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: error }) }}</v-alert>
+    <v-alert v-if="noTimetables" type="info" variant="tonal" density="compact" class="mb-4" data-testid="schedule-plan-notice">
+      {{ t('plan.noTimetables') }}
+      <NuxtLink to="/plan" class="ms-1">{{ t('plan.seePlan') }}</NuxtLink>
+    </v-alert>
 
     <v-tabs v-model="tab" class="mb-4">
       <v-tab value="trips">{{ t('schedule.tabs.trips') }}</v-tab>

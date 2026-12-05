@@ -23,7 +23,7 @@ type T = Database['public']['Tables']
 type VehicleRow = T['vehicle']['Row']
 type StateRow = T['vehicle_state']['Row']
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const supabase = useSupabaseClient<Database>()
 const config = useRuntimeConfig()
 const op = useOperator()
@@ -207,7 +207,7 @@ async function save() {
       :declared="declaredBuses" class="mb-4" @saved="n => declaredBuses = n" />
 
     <v-alert v-if="vehiclesFull" type="info" variant="tonal" density="compact" class="mb-4" data-testid="vehicles-plan-full">
-      {{ t('plan.vehiclesFull', { max: planUsage?.entitlements.max_vehicles ?? 0 }) }}
+      {{ t('plan.vehiclesFull', { max: new Intl.NumberFormat(locale).format(planUsage?.entitlements.max_vehicles ?? 0) }) }}
       <NuxtLink to="/plan" class="ms-1">{{ t('plan.seePlan') }}</NuxtLink>
     </v-alert>
 
@@ -324,6 +324,9 @@ async function save() {
             data-testid="tracker-id"
           />
           <v-switch v-model="active" color="primary" :label="t('vehicles.active')" class="mt-2" hide-details />
+          <v-alert v-if="vehiclesFull && active && (!editing || !editing.active)" type="info" variant="tonal" density="compact" class="mt-2" data-testid="vehicle-dialog-plan-full">
+            {{ t('plan.vehiclesFull', { max: new Intl.NumberFormat(locale).format(planUsage?.entitlements.max_vehicles ?? 0) }) }}
+          </v-alert>
           <v-switch
             v-model="signIn"
             color="primary"
