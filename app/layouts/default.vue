@@ -29,7 +29,7 @@ watch(() => op.currentId.value, (id) => {
 
 const me = computed(() => user.value?.sub ? { userId: user.value.sub, name: myName.value, isMe: true } : null)
 
-const nav = computed(() => navFor(op.role.value))
+const nav = computed(() => navFor(op.role.value, !!op.supportUntil.value))
 
 async function signOut() {
   await supabase.auth.signOut()
@@ -111,6 +111,7 @@ async function signOut() {
 
   <v-main>
     <v-container fluid class="pa-4 pa-md-6" style="max-width: 1400px">
+      <SupportBanner />
       <slot />
     </v-container>
   </v-main>

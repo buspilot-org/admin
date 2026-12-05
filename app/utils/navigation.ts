@@ -6,6 +6,8 @@ export interface NavItem {
   /** i18n key */
   label: string
   roles: StaffRole[]
+  /** Not for Buspilot support working under a grant (the staff list stays closed to it, server#189). */
+  notForSupport?: boolean
 }
 
 const EDITORS: StaffRole[] = ['owner', 'editor']
@@ -24,7 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/stops', icon: 'mdi-bus-stop', label: 'nav.stops', roles: EDITORS },
   { to: '/schedule', icon: 'mdi-timetable', label: 'nav.schedule', roles: EDITORS },
   { to: '/vehicles', icon: 'mdi-bus', label: 'nav.vehicles', roles: EDITORS },
-  { to: '/drivers', icon: 'mdi-card-account-details-outline', label: 'nav.drivers', roles: EDITORS },
+  { to: '/drivers', icon: 'mdi-card-account-details-outline', label: 'nav.drivers', roles: EDITORS, notForSupport: true },
   { to: '/checklists', icon: 'mdi-clipboard-check-outline', label: 'nav.checklists', roles: EDITORS },
   // Personal data about employees: owners and editors only (server#29).
   { to: '/shifts', icon: 'mdi-account-clock', label: 'nav.shifts', roles: EDITORS },
@@ -32,9 +34,11 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/news', icon: 'mdi-bullhorn', label: 'nav.news', roles: EDITORS },
   // The plan and what it uses (office#90).
   { to: '/plan', icon: 'mdi-card-text-outline', label: 'nav.plan', roles: EDITORS },
+  // Let Buspilot support help, and what it changed (office#96).
+  { to: '/support', icon: 'mdi-lifebuoy', label: 'nav.support', roles: ['owner'] },
   { to: '/settings', icon: 'mdi-cog', label: 'nav.settings', roles: ['owner'] },
 ]
 
-export function navFor(role: StaffRole | null): NavItem[] {
-  return role ? NAV_ITEMS.filter(item => item.roles.includes(role)) : []
+export function navFor(role: StaffRole | null, support = false): NavItem[] {
+  return role ? NAV_ITEMS.filter(item => item.roles.includes(role) && !(support && item.notForSupport)) : []
 }

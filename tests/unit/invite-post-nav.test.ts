@@ -103,9 +103,15 @@ describe('navigation by role', () => {
     expect(navFor('driver').map(i => i.to)).toEqual(['/', '/bookings'])
   })
 
-  it('shows editors everything but operator settings', () => {
+  it('shows editors everything but operator settings and support', () => {
     expect(navFor('editor').map(i => i.to)).not.toContain('/settings')
-    expect(navFor('editor')).toHaveLength(NAV_ITEMS.length - 1)
+    expect(navFor('editor').map(i => i.to)).not.toContain('/support')
+    expect(navFor('editor')).toHaveLength(NAV_ITEMS.length - 2)
+  })
+
+  it('hides the staff list from Buspilot support (office#96)', () => {
+    expect(navFor('editor', true).map(i => i.to)).not.toContain('/drivers')
+    expect(navFor('editor', true)).toHaveLength(NAV_ITEMS.length - 3)
   })
 
   it('shows owners everything, nobody without a role anything', () => {

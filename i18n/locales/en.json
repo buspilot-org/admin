@@ -35,7 +35,8 @@
     "shifts": "Shift log",
     "status": "Bus status",
     "bookings": "Vehicle bookings",
-    "plan": "Plan"
+    "plan": "Plan",
+    "support": "Support"
   },
   "roles": {
     "owner": "Owner",
@@ -1287,5 +1288,68 @@
     "noTimetables": "Your plan does not include trips with a timetable. Timetables are kept, but no trips run from them. One-off trips still run.",
     "notLoaded": "The plan could not be loaded.",
     "unnamed": "(plan without a name)"
+  },
+  "support": {
+    "title": "Support",
+    "explain": "A Buspilot team member can set up routes, stops, timetables, vehicles, trips, news and more for you. You choose 7 or 30 days, and you can end it at any time.",
+    "notAllowed": "They can’t invite or remove staff, or change your plan, bus count, vehicle pauses, or delete the operator. Everything they change is recorded and shown on this page.",
+    "afterEnd": "What the team set up, such as invite codes or bus phones, stays after the help ends. You can see it under “Changes by the Buspilot team” below.",
+    "openUntil": "The Buspilot team can edit until {when}.",
+    "closed": "The Buspilot team can’t edit right now.",
+    "grant": "Ask for help for {n} days",
+    "grantAgain": "Change to {n} days from now",
+    "end": "End now",
+    "granted": "The Buspilot team can edit for {n} days from now.",
+    "endedNow": "The Buspilot team can no longer edit.",
+    "changesTitle": "Changes by the Buspilot team",
+    "noChanges": "The Buspilot team hasn’t changed anything yet.",
+    "when": "When",
+    "what": "What",
+    "how": "Change",
+    "latestOnly": "Showing the latest {n}.",
+    "historyTitle": "Past requests",
+    "from": "From",
+    "until": "Until",
+    "state": "State",
+    "states": {
+      "open": "Can edit",
+      "expired": "Time ran out",
+      "ended": "Ended on {when}"
+    },
+    "actions": {
+      "insert": "Added",
+      "update": "Changed",
+      "delete": "Removed"
+    },
+    "tables": {
+      "operator": "Operator settings",
+      "route": "Route",
+      "stop": "Stop",
+      "trip_pattern": "Route variant",
+      "pattern_stop": "Stop on a route variant",
+      "shape": "Route line",
+      "trip": "Timetable trip",
+      "service_calendar": "Service days",
+      "calendar_exception": "Exception to service days",
+      "trip_instance": "Trip",
+      "trip_instance_stop": "Stop of a trip",
+      "vehicle": "Vehicle",
+      "vehicle_booking": "Vehicle booking",
+      "driver_vehicle": "Driver and vehicle",
+      "audience": "Rider group",
+      "membership": "Group member",
+      "post": "News",
+      "checklist": "Checklist",
+      "checklist_item": "Checklist question",
+      "planned_shift": "Planned shift",
+      "planned_shift_trip": "Trip in a planned shift",
+      "public_code": "Public code",
+      "invite_code": "Invite code",
+      "tag": "Tag",
+      "other": "Other settings"
+    },
+    "banner": "The Buspilot team can edit your settings until {when}.",
+    "bannerLink": "Go to support",
+    "bannerSelf": "You are editing as the Buspilot team (until {when}). Every change is recorded and the owner can see it."
   }
 }
