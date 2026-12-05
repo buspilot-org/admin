@@ -9,7 +9,12 @@
 // it is the credential for the bus's location.
 // "Sign-in required" (server#29): positions only from the phone of an open
 // shift. Only owners switch it (trigger in the schema); editors see it.
+// Bus count and pauses (office#88, server#168): the number of buses the
+// operator declares decides the plan's price step; owners set it and pause
+// vehicles, editors see both. "Usage" is a live preview of which vehicles
+// count in a month; nothing is billed from this screen.
 import type { Database } from '~/types/database.types'
+import type { VehiclePause } from '~/utils/vehiclePause'
 
 definePageMeta({ roles: ['owner', 'editor'] })
 
@@ -33,23 +38,37 @@ const assignments = shallowRef<{ user_id: string, vehicle_id: string }[]>([])
 const now = ref(new Date())
 const staffNames = useStaffNames()
 const user = useSupabaseUser()
+const pauses = shallowRef<VehiclePause[]>([])
+const declaredBuses = ref<number | null>(null)
+// The operator the bus count was loaded for: the card waits for it, so it
+// never shows "not set" before loading or another operator's number.
+const busCountFor = ref<string | null>(null)
+const today = computed(() => dateInTimeZone(now.value, op.timezone.value))
 
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
   now.value = new Date()
-  const [v, s, d, dv] = await Promise.all([
+  const todayThere = dateInTimeZone(now.value, op.timezone.value)
+  const [v, s, d, dv, pa, bc] = await Promise.all([
     supabase.from('vehicle').select('*').eq('operator_id', operatorId).order('name'),
     supabase.from('vehicle_state').select('*').eq('operator_id', operatorId),
     supabase.from('staff_role').select('user_id').eq('operator_id', operatorId).eq('role', 'driver').order('created_at'),
     supabase.from('driver_vehicle').select('user_id, vehicle_id').eq('operator_id', operatorId),
+    // Pauses that are not over yet (finished ones are history).
+    supabase.from('vehicle_pause').select(PAUSE_COLUMNS).eq('operator_id', operatorId)
+      .or(`paused_until.is.null,paused_until.gte.${todayThere}`),
+    supabase.from('operator_bus_count').select('declared_buses').eq('operator_id', operatorId).maybeSingle(),
     // Best effort: without names, drivers show as id labels.
     staffNames.load(operatorId, isStale),
   ])
   if (isStale()) return
-  for (const res of [v, s, d, dv]) if (res.error) throw res.error
+  for (const res of [v, s, d, dv, pa, bc]) if (res.error) throw res.error
   vehicles.value = v.data ?? []
   states.value = s.data ?? []
   drivers.value = (d.data ?? []).map(x => x.user_id)
   assignments.value = dv.data ?? []
+  pauses.value = pa.data ?? []
+  declaredBuses.value = bc.data?.declared_buses ?? null
+  busCountFor.value = operatorId
   const tripIds = states.value.map(x => x.trip_instance_id).filter((id): id is string => !!id)
   if (tripIds.length > 0) {
     const ti = await supabase.from('trip_instance').select('id, status').in('id', tripIds)
@@ -91,6 +110,21 @@ function openDrivers(v: VehicleRow) {
   driverVehicle.value = v
   driverDialog.value = true
 }
+
+// Pauses
+const pauseByVehicle = computed(() => new Map(vehicles.value.map(v => [v.id, relevantPause(pauses.value, v.id, today.value)])))
+const pauseOf = (v: VehicleRow) => pauseByVehicle.value.get(v.id) ?? null
+const pauseDialog = ref(false)
+const pauseVehicle = ref<VehicleRow | null>(null)
+function openPause(v: VehicleRow) {
+  pauseVehicle.value = v
+  pauseDialog.value = true
+}
+async function pauseChanged() {
+  await reload()
+  usageCard.value?.reload()
+}
+const usageCard = ref<{ reload: () => void } | null>(null)
 
 // "Connect a phone" (setup QR code for the vehicle app)
 const phoneDialog = ref(false)
@@ -160,6 +194,11 @@ async function save() {
     </PageHeader>
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: error }) }}</v-alert>
 
+    <BusCountCard
+      v-if="busCountFor && busCountFor === op.currentId.value && !error"
+      :key="busCountFor"
+      :declared="declaredBuses" class="mb-4" @saved="n => declaredBuses = n" />
+
     <v-card v-if="vehicles.length > 0" border flat>
       <v-table data-testid="vehicles-table">
         <thead>
@@ -170,6 +209,7 @@ async function save() {
             <th>{{ t('vehicles.signIn') }}</th>
             <th>{{ t('vehicles.stateLabel') }}</th>
             <th>{{ t('drivers.title') }}</th>
+            <th>{{ t('vehicles.pause.column') }}</th>
             <th>{{ t('vehicles.active') }}</th>
             <th />
           </tr>
@@ -201,6 +241,32 @@ async function save() {
                 <v-btn size="small" variant="text" icon="mdi-account-edit" :aria-label="t('drivers.assign')" :title="t('drivers.assign')" data-testid="assign-drivers" @click="openDrivers(v)" />
               </div>
             </td>
+            <td data-testid="vehicle-pause">
+              <div class="d-flex align-center ga-1">
+                <div v-if="pauseOf(v)">
+                  <StatusChip tone="unknown">{{ pauseOf(v)!.state === 'paused' ? t('vehicles.pause.chipPaused') : t('vehicles.pause.chipUpcoming') }}</StatusChip>
+                  <div class="text-caption text-medium-emphasis text-no-wrap">
+                    {{ pauseOf(v)!.pause.paused_until
+                      ? t('vehicles.pause.span', { from: shortDate(pauseOf(v)!.pause.paused_from), until: shortDate(pauseOf(v)!.pause.paused_until!) })
+                      : t('vehicles.pause.spanOpen', { from: shortDate(pauseOf(v)!.pause.paused_from) }) }}
+                  </div>
+                </div>
+                <template v-else>
+                  <span class="text-medium-emphasis" aria-hidden="true">—</span>
+                  <span class="d-sr-only">{{ t('vehicles.pause.none') }}</span>
+                </template>
+                <v-btn
+                  v-if="op.isOwner.value"
+                  size="small"
+                  variant="text"
+                  :icon="pauseOf(v) ? 'mdi-play-circle-outline' : 'mdi-pause-circle-outline'"
+                  :aria-label="pauseOf(v) ? t('vehicles.pause.endButton', { vehicle: v.name }) : t('vehicles.pause.button', { vehicle: v.name })"
+                  :title="pauseOf(v) ? t('vehicles.pause.endButton', { vehicle: v.name }) : t('vehicles.pause.button', { vehicle: v.name })"
+                  data-testid="pause-vehicle"
+                  @click="openPause(v)"
+                />
+              </div>
+            </td>
             <td><v-icon :icon="v.active ? 'mdi-check' : 'mdi-minus'" :aria-label="v.active ? t('common.yes') : t('common.no')" /></td>
             <td class="text-right text-no-wrap">
               <v-btn
@@ -220,6 +286,9 @@ async function save() {
       </v-table>
     </v-card>
     <EmptyState v-else-if="!loading" icon="mdi-bus" :title="t('vehicles.empty')" />
+
+    <VehicleUsageCard v-if="op.currentId.value && vehicles.length > 0" ref="usageCard" :today="today" :declared="declaredBuses" class="mt-4" />
+    <VehiclePauseDialog v-model="pauseDialog" :vehicle="pauseVehicle" :pause="pauseVehicle ? (pauseOf(pauseVehicle)?.pause ?? null) : null" :today="today" @changed="pauseChanged" />
 
     <PhoneSetupDialog v-model="phoneDialog" />
     <BusPhoneDialog v-model="busPhoneDialog" :vehicle="busPhoneVehicle" @changed="reload" />

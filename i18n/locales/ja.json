@@ -271,7 +271,71 @@
     "signInTrackerWarning": "この車両には位置情報端末があります。ログインが必要な間はその位置は使われず、運転している人のスマートフォンの位置だけが使われます。端末を使い続ける場合は、ログインを不要にしてください。",
     "connectPhone": "スマートフォンを接続",
     "connectBusPhone": "このバスに置くスマートフォンをつなぐ",
-    "busPhone": "スマートフォン用のコードあり"
+    "busPhone": "スマートフォン用のコードあり",
+    "pause": {
+      "column": "休止",
+      "chipPaused": "休止中",
+      "chipUpcoming": "休止予定",
+      "span": "{from}〜{until}",
+      "spanOpen": "{from}から",
+      "button": "{vehicle}を休止する",
+      "endButton": "{vehicle}の休止を終える",
+      "title": "{vehicle}の休止",
+      "explain": "長期休暇や修理などで使わない間、車両を休止にできます。月のすべての日を休止にした車両は、その月は数えません。休止中でも運行はできます。休止中に走った日が月 {n} 日までなら数えず、{n} 日を超えるとその月は数えます。車検や修理の予約（ブロック）は休止とは別です。数えないようにするには、休止にしてください。",
+      "from": "休止を始める日",
+      "until": "休止の最後の日（任意）",
+      "untilHint": "空けておくと、休止を終えるまで続きます。",
+      "save": "休止にする",
+      "end": "休止を終える",
+      "cancel": "休止をやめる",
+      "pausedUntil": "{from}〜{until} 休止中です。",
+      "pausedOpen": "{from}から休止中です。",
+      "upcomingUntil": "{from}〜{until} 休止の予定です。",
+      "upcomingOpen": "{from}から休止の予定です。",
+      "endHint": "今日から休止ではなくなります。昨日までの休止はそのまま残ります。",
+      "cancelHint": "まだ始まっていないので、この休止の予定を取り消します。",
+      "paused": "{vehicle}を休止にしました",
+      "ended": "{vehicle}の休止を終えました",
+      "cancelled": "{vehicle}の休止を取り消しました",
+      "overlap": "この期間には、すでに休止の予定があります。先にその休止を終えてください。",
+      "dateRefused": "この日付では変更できません。過去の日は変えられないためです。日付を確かめてください。",
+      "problem": {
+        "fromPast": "今日以降の日を選んでください。",
+        "untilBeforeFrom": "始める日より後の日を選んでください。"
+      },
+      "cancelTodayHint": "今日始まった休止なので、休止そのものを取り消します。",
+      "none": "休止なし"
+    },
+    "busCount": {
+      "title": "ご利用台数",
+      "explain": "運行しているバスの台数です。ご利用プランの区分はこの台数で決まります。月のあいだずっと休止するバスは数えなくてかまいません。",
+      "label": "台数",
+      "value": "{n} 台",
+      "notSet": "未設定",
+      "invalid": "0〜{max} の整数で入力してください。",
+      "ownerOnly": "変更できるのはオーナーだけです。"
+    },
+    "usage": {
+      "title": "車両の利用状況（目安）",
+      "thisMonth": "今月",
+      "lastMonth": "先月",
+      "explain": "今の記録から計算した目安です。運行または乗務が始まった日を「走った日」として数えます。月のすべての日が休止で、休止中に走った日が {n} 日までの車両は数えません。",
+      "summary": "{month}に数える車両：{n} 台",
+      "aboveDeclared": "{month}に数える車両（{n} 台）が、ご利用台数（{declared} 台）より多くなっています。台数を見直してください。使わない月がある車両は、その月の初めから休止にできます。",
+      "daysRun": "走った日",
+      "pausedDays": "休止の日",
+      "runWhilePaused": "休止中に走った日",
+      "counts": "数える",
+      "yes": "数える",
+      "no": "数えない",
+      "why": {
+        "available": "休止なし、または月の一部だけ休止",
+        "pausedFree": "月のすべてが休止で、走った日が {n} 日まで",
+        "pausedOver": "休止中でも {n} 日を超えて走りました",
+        "retiredUnused": "無効な車両で、走っていません",
+        "retiredRan": "無効な車両ですが、走りました"
+      }
+    }
   },
   "audiences": {
     "title": "利用者グループと招待コード",
@@ -1171,7 +1235,8 @@
       "live_trips": "臨時便",
       "route_recordings": "経路記録",
       "planned_shifts": "乗務予定",
-      "vehicle_bookings": "車両予約"
+      "vehicle_bookings": "車両予約",
+      "vehicle_pauses": "車両の休止"
     }
   },
   "newVersion": {

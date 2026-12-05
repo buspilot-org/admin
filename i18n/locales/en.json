@@ -271,7 +271,71 @@
     "signInTrackerWarning": "This vehicle has a tracker. While sign-in is required, its location is not used: only the phone of the person driving shares the location. Turn sign-in off if the tracker should keep working.",
     "connectPhone": "Connect a phone",
     "connectBusPhone": "Connect a phone that stays in this bus",
-    "busPhone": "Phone code made"
+    "busPhone": "Phone code made",
+    "pause": {
+      "column": "Pause",
+      "chipPaused": "Paused",
+      "chipUpcoming": "Pause planned",
+      "span": "{from} to {until}",
+      "spanOpen": "from {from}",
+      "button": "Pause {vehicle}",
+      "endButton": "End the pause of {vehicle}",
+      "title": "Pause {vehicle}",
+      "explain": "Pause a vehicle while it is not used, for example during school holidays or repairs. A vehicle paused on every day of a month is not counted for that month. A paused vehicle can still drive: up to {n} days a month while paused are not counted; on more days it counts for that month. A block booking for inspection or repairs is not a pause; to stop a vehicle from counting, pause it.",
+      "from": "First day of the pause",
+      "until": "Last day (optional)",
+      "untilHint": "Leave empty to keep the pause until you end it.",
+      "save": "Pause",
+      "end": "End pause",
+      "cancel": "Cancel pause",
+      "pausedUntil": "Paused from {from} to {until}.",
+      "pausedOpen": "Paused since {from}.",
+      "upcomingUntil": "Pause planned from {from} to {until}.",
+      "upcomingOpen": "Pause planned from {from}.",
+      "endHint": "The vehicle is no longer paused from today. The pause until yesterday stays as it was.",
+      "cancelHint": "The pause has not started yet, so it is cancelled.",
+      "paused": "{vehicle} is paused",
+      "ended": "The pause of {vehicle} has ended",
+      "cancelled": "The pause of {vehicle} is cancelled",
+      "overlap": "There is already a pause in this period. End that pause first.",
+      "dateRefused": "This date cannot be used, because past days cannot be changed. Please check the dates.",
+      "problem": {
+        "fromPast": "Choose today or a later day.",
+        "untilBeforeFrom": "Choose a day after the first day."
+      },
+      "cancelTodayHint": "The pause began today, so it is removed completely.",
+      "none": "Not paused"
+    },
+    "busCount": {
+      "title": "Number of buses",
+      "explain": "How many buses you run. Your plan’s size is based on this number. You don’t need to count buses that stay paused for a whole month.",
+      "label": "Buses",
+      "value": "{n} bus | {n} buses",
+      "notSet": "Not set",
+      "invalid": "Enter a whole number from 0 to {max}.",
+      "ownerOnly": "Only owners can change this."
+    },
+    "usage": {
+      "title": "Vehicle usage (preview)",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "explain": "A preview from today’s records. A day counts as run when a trip or a shift started. A vehicle paused on every day of the month that ran on at most {n} of them is not counted.",
+      "summary": "Vehicles counted in {month}: {n}",
+      "aboveDeclared": "More vehicles count in {month} ({n}) than your number of buses ({declared}). Please check the number. A vehicle you don’t use for a month can be paused from the first day of that month.",
+      "daysRun": "Days run",
+      "pausedDays": "Days paused",
+      "runWhilePaused": "Run while paused",
+      "counts": "Counted",
+      "yes": "Counted",
+      "no": "Not counted",
+      "why": {
+        "available": "Not paused for the whole month",
+        "pausedFree": "Paused all month, ran on at most {n} days",
+        "pausedOver": "Ran on more than {n} days while paused",
+        "retiredUnused": "Not active and did not run",
+        "retiredRan": "Not active, but it ran"
+      }
+    }
   },
   "audiences": {
     "title": "Audiences and invite codes",
@@ -1171,7 +1235,8 @@
       "live_trips": "live trips",
       "route_recordings": "route recordings",
       "planned_shifts": "planned shifts",
-      "vehicle_bookings": "vehicle bookings"
+      "vehicle_bookings": "vehicle bookings",
+      "vehicle_pauses": "vehicle pauses"
     }
   },
   "newVersion": {
