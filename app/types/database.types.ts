@@ -1319,6 +1319,46 @@ isOneToOne: false
       referencedColumns: ["operator_id","id"]
     }
                   ]
+                },"support_access": {
+                  Row: {
+                    "ended_at": string | null,"ended_by": string | null,"granted_at": string,"granted_by": string | null,"id": string,"operator_id": string,"valid_until": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ended_at"?: string | null,"ended_by"?: string | null,"granted_at"?: string,"granted_by"?: string | null,"id"?: string,"operator_id": string,"valid_until": string
+                  }
+                  Update: {
+                    "ended_at"?: string | null,"ended_by"?: string | null,"granted_at"?: string,"granted_by"?: string | null,"id"?: string,"operator_id"?: string,"valid_until"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_access_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"support_change": {
+                  Row: {
+                    "action": string,"changed_at": string,"columns": (string)[] | null,"id": number,"operator_id": string,"row_id": string | null,"table_name": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"changed_at"?: string,"columns"?: (string)[] | null,"id"?: never,"operator_id": string,"row_id"?: string | null,"table_name": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"changed_at"?: string,"columns"?: (string)[] | null,"id"?: never,"operator_id"?: string,"row_id"?: string | null,"table_name"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_change_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operator"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tag": {
                   Row: {
                     "active": boolean,"created_at": string,"id": string,"operator_id": string,"passenger_ref_encrypted": string | null,"tag_uid": string
@@ -1924,6 +1964,9 @@ isOneToOne: false
 "end_shift":
 { Args: { "p_shift_id": string }; Returns: Json
                            },
+"end_support_access":
+{ Args: { "p_operator_id": string }; Returns: number
+                           },
 "end_vehicle_pause":
 { Args: { "p_last_day": string,"p_pause_id": string }; Returns: undefined
                            },
@@ -1950,6 +1993,22 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "subscription"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"grant_support_access":
+{ Args: { "p_days": number,"p_operator_id": string }; Returns: {
+              "ended_at": string | null,
+"ended_by": string | null,
+"granted_at": string,
+"granted_by": string | null,
+"id": string,
+"operator_id": string,
+"valid_until": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "support_access"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -1998,6 +2057,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"my_support_operators":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "operator_id": string,"valid_until": string
+            }[]
+                           },
 "operator_entitlements":
 { Args: { "p_operator_id": string }; Returns: Json
                            },
