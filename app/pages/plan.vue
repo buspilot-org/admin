@@ -3,6 +3,7 @@
 // and editors, so whoever adds vehicles or timetables sees the limits.
 import type { Database } from '~/types/database.types'
 import type { PlanUsage } from '~/utils/plan'
+import type { MonthUsage } from '~/utils/vehiclePause'
 
 definePageMeta({ roles: ['owner', 'editor'] })
 
@@ -16,6 +17,8 @@ const planName = ref('')
 // The operator the plan was loaded for: never show another operator's plan.
 const loadedFor = ref<string | null>(null)
 const current = computed(() => (loadedFor.value === op.currentId.value ? usage.value : null))
+// This month's usage, for the paused-vehicle notices (office#94); best effort.
+const monthUsage = shallowRef<MonthUsage[]>([])
 
 const { loading, error } = useOperatorLoader(async (operatorId, isStale) => {
   loadedFor.value = null
@@ -24,8 +27,12 @@ const { loading, error } = useOperatorLoader(async (operatorId, isStale) => {
   if (err) throw err
   const u = parsePlanUsage(data)
   if (!u) throw new Error(t('plan.notLoaded'))
-  const { data: p } = await supabase.from('plan').select('name').eq('key', u.plan).maybeSingle()
+  const [{ data: p }, mu] = await Promise.all([
+    supabase.from('plan').select('name').eq('key', u.plan).maybeSingle(),
+    supabase.rpc('vehicle_month_usage', { p_operator_id: operatorId, p_month: u.today }),
+  ])
   if (isStale()) return
+  monthUsage.value = mu.error ? [] : (mu.data ?? []) as MonthUsage[]
   usage.value = u
   // Without a name (lookup failed), a plain word instead of the plan key.
   planName.value = (p ? text(p.name) : '') || t('plan.unnamed')
@@ -37,6 +44,7 @@ const { loading, error } = useOperatorLoader(async (operatorId, isStale) => {
   <div>
     <PageHeader :title="t('plan.title')" />
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ t('common.loadFailed', { message: error }) }}</v-alert>
+    <PausedRunNotice v-if="current" :rows="monthUsage" :month="current.today" link />
     <PlanCard v-if="current" :usage="current" :plan-name="planName" />
     <v-progress-linear v-else-if="loading" indeterminate />
   </div>
