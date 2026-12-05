@@ -15,7 +15,7 @@
 // count in a month; nothing is billed from this screen.
 import type { Database } from '~/types/database.types'
 import type { PlanUsage } from '~/utils/plan'
-import type { VehiclePause } from '~/utils/vehiclePause'
+import type { MonthUsage, VehiclePause } from '~/utils/vehiclePause'
 
 definePageMeta({ roles: ['owner', 'editor'] })
 
@@ -47,12 +47,15 @@ const busCountFor = ref<string | null>(null)
 // The plan's limits (office#90); null when not loaded (best effort).
 const planUsage = shallowRef<PlanUsage | null>(null)
 const vehiclesFull = computed(() => vehicleLimitReached(planUsage.value))
+// This month's usage, for the paused-vehicle notices (office#94); best effort.
+const monthUsage = shallowRef<MonthUsage[]>([])
+const usageMonth = ref('')
 const today = computed(() => dateInTimeZone(now.value, op.timezone.value))
 
 const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale) => {
   now.value = new Date()
   const todayThere = dateInTimeZone(now.value, op.timezone.value)
-  const [v, s, d, dv, pa, bc, pu] = await Promise.all([
+  const [v, s, d, dv, pa, bc, pu, mu] = await Promise.all([
     supabase.from('vehicle').select('*').eq('operator_id', operatorId).order('name'),
     supabase.from('vehicle_state').select('*').eq('operator_id', operatorId),
     supabase.from('staff_role').select('user_id').eq('operator_id', operatorId).eq('role', 'driver').order('created_at'),
@@ -63,6 +66,8 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
     supabase.from('operator_bus_count').select('declared_buses').eq('operator_id', operatorId).maybeSingle(),
     // Best effort: without it, the page shows no plan notice.
     supabase.rpc('operator_plan_usage', { p_operator_id: operatorId }),
+    // Best effort: without it, the page shows no paused-vehicle notice.
+    supabase.rpc('vehicle_month_usage', { p_operator_id: operatorId, p_month: todayThere }),
     // Best effort: without names, drivers show as id labels.
     staffNames.load(operatorId, isStale),
   ])
@@ -76,6 +81,8 @@ const { loading, error, reload } = useOperatorLoader(async (operatorId, isStale)
   declaredBuses.value = bc.data?.declared_buses ?? null
   busCountFor.value = operatorId
   planUsage.value = pu.error ? null : parsePlanUsage(pu.data)
+  monthUsage.value = mu.error ? [] : (mu.data ?? []) as MonthUsage[]
+  usageMonth.value = todayThere
   const tripIds = states.value.map(x => x.trip_instance_id).filter((id): id is string => !!id)
   if (tripIds.length > 0) {
     const ti = await supabase.from('trip_instance').select('id, status').in('id', tripIds)
@@ -210,6 +217,7 @@ async function save() {
       {{ t('plan.vehiclesFull', { max: new Intl.NumberFormat(locale).format(planUsage?.entitlements.max_vehicles ?? 0) }) }}
       <NuxtLink to="/plan" class="ms-1">{{ t('plan.seePlan') }}</NuxtLink>
     </v-alert>
+    <PausedRunNotice v-if="usageMonth && !error" :rows="monthUsage" :month="usageMonth" />
 
     <v-card v-if="vehicles.length > 0" border flat>
       <v-table data-testid="vehicles-table">

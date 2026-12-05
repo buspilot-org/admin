@@ -8,6 +8,7 @@ import {
   isPauseOverlap,
   parseBusCount,
   pauseFormProblem,
+  pausedRunNotices,
   relevantPause,
   usageReason,
 } from '../../app/utils/vehiclePause'
@@ -113,5 +114,24 @@ describe('usage', () => {
     expect(daysInMonth('2026-02-10')).toBe(28)
     expect(daysInMonth('2028-02-01')).toBe(29)
     expect(daysInMonth('2026-12-05')).toBe(31)
+  })
+})
+
+describe('pausedRunNotices (office#94)', () => {
+  const row = (name: string, paused: number, whilePaused: number) => ({
+    vehicle_id: `id-${name}`, vehicle_name: name, active: true,
+    paused_days: paused, days_run: whilePaused, days_run_while_paused: whilePaused, counts: whilePaused > 3,
+  })
+
+  it('warns on the third free day and says it counts from the fourth', () => {
+    expect(pausedRunNotices([row('A', 31, 2), row('B', 31, 3), row('C', 31, 4), row('D', 31, 9)], 31)).toEqual([
+      { vehicleId: 'id-B', name: 'B', kind: 'near' },
+      { vehicleId: 'id-C', name: 'C', kind: 'over' },
+      { vehicleId: 'id-D', name: 'D', kind: 'over' },
+    ])
+  })
+
+  it('says nothing about vehicles not paused all month (they have no free days)', () => {
+    expect(pausedRunNotices([row('A', 30, 5), row('B', 0, 0)], 31)).toEqual([])
   })
 })

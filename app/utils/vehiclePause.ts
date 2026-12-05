@@ -115,3 +115,26 @@ export function daysInMonth(date: string): number {
   const [y, m] = date.split('-').map(Number) as [number, number]
   return new Date(Date.UTC(y, m, 0)).getUTCDate()
 }
+
+/** A paused vehicle close to or past its free days this month (office#94). */
+export interface PausedRunNotice {
+  vehicleId: string
+  name: string
+  /** near: one more day and it counts; over: it counts this month. */
+  kind: 'near' | 'over'
+}
+
+/**
+ * Vehicles paused on every day of the month that ran while paused on
+ * exactly FREE_DAYS_WHILE_PAUSED days (near) or more (over). Only a vehicle
+ * paused all month has free days (server#168), so others get no notice.
+ */
+export function pausedRunNotices(rows: readonly MonthUsage[], daysInMonth: number): PausedRunNotice[] {
+  const out: PausedRunNotice[] = []
+  for (const r of rows) {
+    if (r.paused_days !== daysInMonth) continue
+    if (r.days_run_while_paused > FREE_DAYS_WHILE_PAUSED) out.push({ vehicleId: r.vehicle_id, name: r.vehicle_name, kind: 'over' })
+    else if (r.days_run_while_paused === FREE_DAYS_WHILE_PAUSED) out.push({ vehicleId: r.vehicle_id, name: r.vehicle_name, kind: 'near' })
+  }
+  return out
+}
