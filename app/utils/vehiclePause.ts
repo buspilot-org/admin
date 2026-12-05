@@ -120,6 +120,8 @@ export function daysInMonth(date: string): number {
 export interface PausedRunNotice {
   vehicleId: string
   name: string
+  /** A retired (inactive) vehicle: no advice about regular use. */
+  active: boolean
   /** near: one more day and it counts; over: it counts this month. */
   kind: 'near' | 'over'
 }
@@ -127,14 +129,15 @@ export interface PausedRunNotice {
 /**
  * Vehicles paused on every day of the month that ran while paused on
  * exactly FREE_DAYS_WHILE_PAUSED days (near) or more (over). Only a vehicle
- * paused all month has free days (server#168), so others get no notice.
+ * paused all month has free days (server#168, usageReason), so others get
+ * no notice.
  */
 export function pausedRunNotices(rows: readonly MonthUsage[], daysInMonth: number): PausedRunNotice[] {
   const out: PausedRunNotice[] = []
   for (const r of rows) {
-    if (r.paused_days !== daysInMonth) continue
-    if (r.days_run_while_paused > FREE_DAYS_WHILE_PAUSED) out.push({ vehicleId: r.vehicle_id, name: r.vehicle_name, kind: 'over' })
-    else if (r.days_run_while_paused === FREE_DAYS_WHILE_PAUSED) out.push({ vehicleId: r.vehicle_id, name: r.vehicle_name, kind: 'near' })
+    const reason = usageReason(r, daysInMonth)
+    const kind = reason === 'pausedOver' ? 'over' : reason === 'pausedFree' && r.days_run_while_paused === FREE_DAYS_WHILE_PAUSED ? 'near' : null
+    if (kind) out.push({ vehicleId: r.vehicle_id, name: r.vehicle_name, active: r.active, kind })
   }
   return out
 }

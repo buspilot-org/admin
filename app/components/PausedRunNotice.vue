@@ -15,6 +15,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const op = useOperator()
 const notices = computed(() => pausedRunNotices(props.rows, daysInMonth(props.month)))
 </script>
 
@@ -30,6 +31,10 @@ const notices = computed(() => pausedRunNotices(props.rows, daysInMonth(props.mo
       :data-testid="`paused-run-${n.kind}`"
     >
       {{ t(`vehicles.pausedRun.${n.kind}`, { name: n.name, n: FREE_DAYS_WHILE_PAUSED }) }}
+      <!-- Ending the pause changes nothing this month; only owners can, and not for retired vehicles. -->
+      <template v-if="n.kind === 'over' && n.active">
+        {{ op.isOwner.value ? t('vehicles.pausedRun.overOwner') : t('vehicles.pausedRun.overEditor') }}
+      </template>
       <NuxtLink v-if="link" to="/vehicles" class="ms-1">{{ t('vehicles.pausedRun.seeVehicles') }}</NuxtLink>
     </v-alert>
   </div>

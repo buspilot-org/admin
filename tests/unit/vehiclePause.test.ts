@@ -125,9 +125,9 @@ describe('pausedRunNotices (office#94)', () => {
 
   it('warns on the third free day and says it counts from the fourth', () => {
     expect(pausedRunNotices([row('A', 31, 2), row('B', 31, 3), row('C', 31, 4), row('D', 31, 9)], 31)).toEqual([
-      { vehicleId: 'id-B', name: 'B', kind: 'near' },
-      { vehicleId: 'id-C', name: 'C', kind: 'over' },
-      { vehicleId: 'id-D', name: 'D', kind: 'over' },
+      { vehicleId: 'id-B', name: 'B', active: true, kind: 'near' },
+      { vehicleId: 'id-C', name: 'C', active: true, kind: 'over' },
+      { vehicleId: 'id-D', name: 'D', active: true, kind: 'over' },
     ])
   })
 

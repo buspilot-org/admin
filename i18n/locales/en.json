@@ -339,7 +339,9 @@
     },
     "pausedRun": {
       "near": "“{name}” is paused and has run on {n} days this month. If it runs on one more day this month, it counts for this month.",
-      "over": "“{name}” is paused but ran on more than {n} days this month, so it counts for this month. If it is back in regular use, end the pause. You can also leave it paused.",
+      "over": "“{name}” is paused but ran on more than {n} days this month, so it counts for this month. If it stays paused, next month it can again run on up to {n} days without counting.",
+      "overOwner": "If it is back in regular use, you can end the pause with “End pause”.",
+      "overEditor": "If it is back in regular use, an owner can end the pause.",
       "seeVehicles": "Go to vehicles"
     }
   },
