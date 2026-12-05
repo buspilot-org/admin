@@ -29,6 +29,8 @@ export const SUPPORT_TABLES = [
   'operator', 'route', 'stop', 'trip_pattern', 'pattern_stop', 'shape', 'trip', 'service_calendar', 'calendar_exception',
   'trip_instance', 'trip_instance_stop', 'vehicle', 'vehicle_booking', 'driver_vehicle', 'audience', 'membership', 'post',
   'checklist', 'checklist_item', 'planned_shift', 'planned_shift_trip', 'public_code', 'invite_code', 'tag',
+  'tracking_device', 'vehicle_credential', 'checklist_record', 'checklist_vehicle', 'audience_route', 'trip_instance_audience',
+  'route_recording', 'print_sheet', 'operator_link', 'public_route_member',
 ] as const
 
 export function supportTableKey(table: string): string {
@@ -36,7 +38,8 @@ export function supportTableKey(table: string): string {
 }
 
 /** "12月12日 18:30" / "December 12, 18:30" in the operator's time zone. */
-export function formatSupportTime(iso: string, locale: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
-    .format(new Date(iso))
+export function formatSupportTime(iso: string, locale: string, timeZone: string, withYear = false): string {
+  return new Intl.DateTimeFormat(locale, {
+    ...(withYear ? { year: 'numeric' } : {}), month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone,
+  }).format(new Date(iso))
 }

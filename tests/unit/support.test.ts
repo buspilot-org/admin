@@ -22,7 +22,7 @@ describe('support grants (office#96)', () => {
 
   it('names tables in plain words, others as other settings', () => {
     expect(supportTableKey('vehicle')).toBe('vehicle')
-    expect(supportTableKey('vehicle_credential')).toBe('other')
+    expect(supportTableKey('operator_slug_history')).toBe('other')
     for (const messages of [en, ja]) {
       for (const key of [...SUPPORT_TABLES, 'other']) expect((messages.support.tables as Record<string, string>)[key]).toBeTruthy()
     }

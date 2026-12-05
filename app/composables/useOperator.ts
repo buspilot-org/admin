@@ -94,6 +94,21 @@ export function useOperator() {
     return (rows ?? []).map(o => ({ role: 'editor' as const, canBook: true, operator: o as OperatorRow, supportUntil: until.get(o.id) }))
   }
 
+  /**
+   * Re-reads a support account's grants (office#96): an owner may end or
+   * renew one while Office is open. Ended ones drop out; the selection moves
+   * on if the selected operator is gone.
+   */
+  async function refreshSupport() {
+    const list = memberships.value
+    if (!list || !list.some(m => m.supportUntil)) return
+    const staff = list.filter(m => !m.supportUntil)
+    const support = await supportMemberships(staff.map(m => m.operator.id))
+    memberships.value = [...staff, ...support].sort((a, b) => a.operator.slug.localeCompare(b.operator.slug))
+    const ids = memberships.value.map(m => m.operator.id)
+    if (!currentId.value || !ids.includes(currentId.value)) currentId.value = ids[0] ?? null
+  }
+
   function select(id: string) {
     if (memberships.value?.some(m => m.operator.id === id)) {
       currentId.value = id
@@ -125,6 +140,7 @@ export function useOperator() {
     languages,
     timezone,
     load,
+    refreshSupport,
     select,
     updateOperator,
     reset,

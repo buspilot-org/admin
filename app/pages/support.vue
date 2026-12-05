@@ -22,6 +22,8 @@ const busy = ref(false)
 const now = ref(new Date())
 const open = computed(() => openGrant(grants.value, now.value))
 const when = (iso: string) => formatSupportTime(iso, locale.value, op.timezone.value)
+// The history spans years: with the year there.
+const whenLong = (iso: string) => formatSupportTime(iso, locale.value, op.timezone.value, true)
 // Changes shown, newest first.
 const CHANGE_LIMIT = 200
 
@@ -84,6 +86,7 @@ async function end() {
             :color="open ? undefined : 'primary'"
             :variant="open ? 'tonal' : 'flat'"
             :loading="busy"
+            :disabled="loading || !!error"
             :data-testid="`support-grant-${d}`"
             @click="grant(d)"
           >
@@ -110,7 +113,7 @@ async function end() {
           </thead>
           <tbody>
             <tr v-for="c in changes" :key="c.id" data-testid="support-change">
-              <td class="tabular">{{ when(c.changed_at) }}</td>
+              <td class="tabular">{{ whenLong(c.changed_at) }}</td>
               <td>{{ t(`support.tables.${supportTableKey(c.table_name)}`) }}</td>
               <td>{{ t(`support.actions.${c.action}`) }}</td>
             </tr>
@@ -133,10 +136,10 @@ async function end() {
           </thead>
           <tbody>
             <tr v-for="g in grants" :key="g.id">
-              <td class="tabular">{{ when(g.granted_at) }}</td>
-              <td class="tabular">{{ when(g.valid_until) }}</td>
+              <td class="tabular">{{ whenLong(g.granted_at) }}</td>
+              <td class="tabular">{{ whenLong(g.valid_until) }}</td>
               <td>
-                {{ grantState(g, now) === 'ended' ? t('support.states.ended', { when: when(g.ended_at!) }) : t(`support.states.${grantState(g, now)}`) }}
+                {{ grantState(g, now) === 'ended' ? t('support.states.ended', { when: whenLong(g.ended_at!) }) : t(`support.states.${grantState(g, now)}`) }}
               </td>
             </tr>
           </tbody>

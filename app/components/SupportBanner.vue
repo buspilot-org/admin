@@ -3,6 +3,7 @@
 // see until when; owners get a link to the support page. A support account
 // sees that it works as support and that its changes are recorded.
 const { t, locale } = useI18n()
+const route = useRoute()
 const op = useOperator()
 const { grant, reload } = useSupportAccess()
 
@@ -32,7 +33,7 @@ const open = computed(() => !!until.value && new Date(until.value).getTime() > n
     {{ t('support.bannerSelf', { when }) }}
   </v-alert>
   <v-alert
-    v-else-if="open && op.canEdit.value"
+    v-else-if="open && op.canEdit.value && route.path !== '/support'"
     type="info"
     variant="tonal"
     density="compact"

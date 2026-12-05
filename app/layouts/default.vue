@@ -31,6 +31,21 @@ const me = computed(() => user.value?.sub ? { userId: user.value.sub, name: myNa
 
 const nav = computed(() => navFor(op.role.value, !!op.supportUntil.value))
 
+// Support accounts: an owner may end or renew the grant while Office is open
+// (office#96). Re-read on focus and every few minutes.
+function refreshSupport() {
+  void op.refreshSupport().catch(() => {})
+}
+let supportTimer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  window.addEventListener('focus', refreshSupport)
+  supportTimer = setInterval(refreshSupport, 5 * 60_000)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', refreshSupport)
+  clearInterval(supportTimer)
+})
+
 async function signOut() {
   await supabase.auth.signOut()
   op.reset()
