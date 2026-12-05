@@ -1,0 +1,57 @@
+// The no-access page: its own text for a Buspilot support account (office#98).
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import NoAccess from '~/pages/no-access.vue'
+
+const rpc = vi.fn()
+mockNuxtImport('useSupabaseClient', () => () => ({ rpc: (...a: unknown[]) => rpc(...a), auth: { signOut: vi.fn() } }))
+
+async function text() {
+  const wrapper = await mountSuspended(NoAccess)
+  await flushPromises()
+  expect(rpc).toHaveBeenCalledWith('is_support_account')
+  return wrapper.text()
+}
+
+beforeEach(async () => {
+  await useNuxtApp().$i18n.setLocale('ja')
+  rpc.mockReset()
+})
+
+describe('no-access page', () => {
+  it('support account: says no operator has let the team edit', async () => {
+    rpc.mockResolvedValue({ data: true, error: null })
+    const shown = await text()
+    expect(shown).toContain('サポートを任されている事業者はありません')
+    expect(shown).toContain('「サポート」画面')
+    expect(shown).not.toContain('オーナーに追加を依頼')
+  })
+
+  it('support account in English', async () => {
+    await useNuxtApp().$i18n.setLocale('en')
+    rpc.mockResolvedValue({ data: true, error: null })
+    const shown = await text()
+    expect(shown).toContain('No operator has let the Buspilot team edit right now')
+    expect(shown).toContain('Reload this page')
+  })
+
+  it('anyone else: asks them to be added', async () => {
+    rpc.mockResolvedValue({ data: false, error: null })
+    expect(await text()).toContain('オーナーに追加を依頼')
+  })
+
+  it('check fails: the usual text', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'not found' } })
+    expect(await text()).toContain('オーナーに追加を依頼')
+  })
+
+  it('until the check answers: only the title, no advice', async () => {
+    rpc.mockReturnValue(new Promise(() => {}))
+    const wrapper = await mountSuspended(NoAccess)
+    await flushPromises()
+    expect(wrapper.text()).toContain('事業者へのアクセス権がありません')
+    expect(wrapper.text()).not.toContain('オーナーに追加を依頼')
+    expect(wrapper.text()).not.toContain('「サポート」画面')
+  })
+})

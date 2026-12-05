@@ -2015,6 +2015,8 @@ isOneToOne: false
 "issue_vehicle_phone_id":
 { Args: { "p_replace"?: boolean,"p_vehicle_id": string }; Returns: string
                            },
+"is_support_account":
+{ Args: Record<PropertyKey, never>; Returns: boolean },
 "join_public_route":
 { Args: { "p_route_id": string }; Returns: {
               "operator_id": string,"route_id": string,"status": string
